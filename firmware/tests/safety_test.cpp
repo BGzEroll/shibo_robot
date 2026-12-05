@@ -1,5 +1,6 @@
 #include "controller/control.h"
 #include "config.h"
+#include "board.h"
 #include "hw/sensor.h"
 #include "hw/wheel.h"
 #include "controller/leg.h"
@@ -123,6 +124,7 @@ namespace leg
      */
     package get()
     {
+        assert(board::drive_servos);
         package out;
         out.left.valid = true;
         out.right.valid = true;
@@ -138,6 +140,7 @@ namespace leg
      */
     void set_pose(int16_t, int16_t, uint16_t, uint8_t)
     {
+        assert(board::drive_servos);
         pose_updates++;
     }
 
@@ -146,6 +149,7 @@ namespace leg
      */
     void reset()
     {
+        assert(board::drive_servos);
     }
 
     /**
@@ -153,6 +157,7 @@ namespace leg
      */
     void update(float, int8_t, int8_t, bool, uint32_t)
     {
+        assert(board::drive_servos);
         pose_updates++;
     }
 
@@ -161,6 +166,7 @@ namespace leg
      */
     void set_mode(uint8_t)
     {
+        assert(board::drive_servos);
     }
 
     /**
@@ -168,6 +174,7 @@ namespace leg
      */
     void calibrate_middle()
     {
+        assert(board::drive_servos);
     }
 }
 
@@ -178,6 +185,7 @@ namespace aux_servo
      */
     void set_camera(uint16_t)
     {
+        assert(board::drive_servos);
     }
 
 
@@ -192,7 +200,7 @@ namespace battery
      */
     state get()
     {
-        return {8.0f, true, false};
+        return {8.0f, true, !board::drive_servos && tick_ms >= 6600};
     }
 }
 
@@ -241,7 +249,7 @@ namespace host
         out.timestamp_us = clock_us;
         out.stream_id = 1;
         out.buttons = control::buttons::RB;
-        out.press_count[9] = 1;
+        out.press_count[9] = tick_ms < 6550 ? 1 : 2;
         return true;
     }
 
@@ -297,6 +305,18 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
         input.buttons = control::buttons::RB;
     }
     if(tick_ms == 150){input.buttons = 0;}
+    if(tick_ms == 400 && !board::drive_servos)
+    {
+        assert(enabled && current.mode == control::mode::BALANCE);
+        assert(current.measured.avg_leg_height == settings.balance.model_height_m);
+        input.press_count[3]++;
+        input.buttons = control::buttons::Y | control::buttons::SELECT | control::buttons::UP;
+    }
+    if(tick_ms == 420 && !board::drive_servos)
+    {
+        assert(enabled && current.mode == control::mode::BALANCE);
+        input.buttons = 0;
+    }
     if(tick_ms == 700){assert(enabled);}
     if(tick_ms == 711){assert(enabled);}
     if(tick_ms == 741)
@@ -410,7 +430,7 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
         input.buttons = control::buttons::RB;
     }
     if(tick_ms == 5010){input.buttons = 0;}
-    if(tick_ms == 5050){assert(current.mode == control::mode::BOOT && !enabled);}
+    if(tick_ms == 5050){assert(current.mode == control::mode::BOOT && enabled == !board::drive_servos);}
     if(tick_ms == 5051){assert(control::get_status().state == control::arm_state::tripped_pitch);}
     if(tick_ms == 5700)
     {
@@ -424,6 +444,13 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     {
         assert(!enabled && current.mode == control::mode::STOP && current.can_arm);
         assert(current.source == control::input_source::HOST);
+        if(board::drive_servos){throw finished{};}
+    }
+    if(tick_ms == 6599){assert(enabled && current.mode == control::mode::BOOT);}
+    if(tick_ms == 6620)
+    {
+        assert(!enabled && current.mode == control::mode::STOP && !current.can_arm);
+        assert(current.state == control::arm_state::low_battery);
         throw finished{};
     }
 }
@@ -436,6 +463,7 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
 int32_t main()
 {
     assert(!control::begin_configuration()); // 启动校准期间不能重启保存。
+    settings.balance.model_height_m = 0.050f;
     const int8_t directions[] = {-1, 1};
     for(int8_t left : directions)
     {

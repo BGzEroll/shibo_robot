@@ -1,4 +1,5 @@
 #include "monitor.h"
+#include "board.h"
 
 #include "controller/control.h"
 #include "hw/sensor.h"
@@ -79,7 +80,7 @@ namespace monitor
 
             while(true)
             {
-                const leg::package servos = leg::get();
+                const leg::package servos = board::drive_servos ? leg::get() : leg::package{};
                 left_servo = servos.left;
                 right_servo = servos.right;
                 const control::status control_status = control::get_status();

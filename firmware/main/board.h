@@ -4,6 +4,12 @@
 
 namespace board
 {
+#ifdef SHIBO_DRIVE_SERVOS
+    constexpr bool drive_servos = true;
+#else
+    constexpr bool drive_servos = false;
+#endif
+
     // FOC A/B/C on M0 are IN3/IN2/IN1. M1 uses IN1/IN2/IN3.
     constexpr gpio_num_t left_pwm[] = {GPIO_NUM_32, GPIO_NUM_33, GPIO_NUM_25};
     constexpr gpio_num_t right_pwm[] = {GPIO_NUM_26, GPIO_NUM_27, GPIO_NUM_14};

@@ -8,6 +8,7 @@ import sys
 import termios
 import time
 import zlib
+from collections import deque
 from pathlib import Path
 from typing import NamedTuple
 
@@ -92,6 +93,7 @@ def record(port, writer, duration, wait_start):
     buffer = bytearray()
     opened = time.monotonic()
     first_frame = last_frame = started = None
+    prestart = deque(maxlen=100)
     last = None
     next_send = 0
     saw_boot = False
@@ -104,7 +106,10 @@ def record(port, writer, duration, wait_start):
                 send(port, RB if started is not None and now - started < 0.12 else 0)
                 next_send = now + 0.04
             for sample in receive(port, buffer):
-                writer.writerow(sample)
+                if wait_start and started is None:
+                    prestart.append(sample)
+                else:
+                    writer.writerow(sample)
                 if last is not None and sample.time_us < last.time_us:
                     raise RuntimeError("board restarted during acquisition")
                 last = sample
@@ -148,9 +153,12 @@ def record(port, writer, duration, wait_start):
                     if last is None or not last.ready() or now - last_frame > 0.1:
                         print("Start declined by current board state", flush=True)
                     else:
+                        writer.writerows(prestart)
+                        prestart.clear()
                         started = now
                         next_send = 0
     finally:
+        writer.writerows(prestart)
         if started is not None:
             stop_and_record(port, buffer, writer, last.time_us)
 

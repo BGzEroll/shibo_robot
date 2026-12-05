@@ -1,4 +1,5 @@
 #include "config.h"
+#include "board.h"
 #include "hw/wheel.h"
 #include "hw/sensor.h"
 #include "controller/leg.h"
@@ -24,13 +25,13 @@ extern "C" void app_main(void)
 
     const bool web_ready = web::init();
     const bool battery_ready = battery::init();
-    const bool legs_ready = leg::init();
-    const bool aux_ready = aux_servo::init();
+    const bool legs_ready = board::drive_servos && leg::init();
+    const bool aux_ready = board::drive_servos && aux_servo::init();
     const bool sensors_ready = sensor::init();
     const bool motors_ready = battery_ready && sensors_ready && wheel::init(config::get().motor);
     const bool host_ready = host::init();
     const bool gamepad_ready = gamepad::init();
-    const bool control_ready = control::init(battery_ready && legs_ready && motors_ready);
+    const bool control_ready = control::init(motors_ready && (!board::drive_servos || legs_ready));
 
     ESP_LOGI("app", "web=%d battery=%d leg=%d aux=%d sensor=%d motor=%d host=%d gamepad=%d control=%d",
         web_ready, battery_ready, legs_ready, aux_ready, sensors_ready, motors_ready,

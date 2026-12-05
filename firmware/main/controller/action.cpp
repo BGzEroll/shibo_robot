@@ -1,6 +1,7 @@
 #include "action.h"
 
 #include "config.h"
+#include "board.h"
 #include "hw/aux_servo.h"
 #include <algorithm>
 #include <cmath>
@@ -59,6 +60,7 @@ namespace control::action
         void start()
         {
             enter(mode::BOOT);
+            if(!board::drive_servos){return;}
             leg::set_pose(leg::LEG_LEFT_MIN, leg::LEG_RIGHT_MIN, 450, 250);
             leg::set_mode(1);
             leg::reset();
@@ -100,7 +102,7 @@ namespace control::action
                 WAIT_LEG,
                 RECOVER
             };
-            if(value.phase == WAIT_LEG)
+            if(board::drive_servos && value.phase == WAIT_LEG)
             {
                 const float rad_per_count = 2.0f * PI / 4096.0f;
                 const bool at_start_pose =
@@ -118,7 +120,7 @@ namespace control::action
             balance_command command;
             command.mode = balance_mode::RECOVER;
             command.recover_blend = std::min(value.timer_ms / 220.0f, 1.0f);
-            update_leg(input, measured.roll_angle, false, tick_ms);
+            if(board::drive_servos){update_leg(input, measured.roll_angle, false, tick_ms);}
 
             const bool stable =
                 fabsf(measured.pitch_rad - config::get().balance.pitch_offset_rad) < 0.16f &&
@@ -308,6 +310,9 @@ namespace control::action
             command.linear_vel = input.linear;
             command.yaw_rate = input.yaw;
 
+            command.reset_reference = modifier && (input.pressed & buttons::B);
+            if(!board::drive_servos){return command;}
+
             if(!battery_low && !modifier &&
                (input.pressed & (buttons::B | buttons::X | buttons::A | buttons::Y | buttons::RS)))
             {
@@ -330,7 +335,6 @@ namespace control::action
                 leg::set_pose(leg::LEG_LEFT_MIN, leg::LEG_RIGHT_MIN, 450, 250);
                 return command;
             }
-            command.reset_reference = modifier && (input.pressed & buttons::B);
             update_leg(input, measured.roll_angle, reset_pose, tick_ms);
             return command;
         }
@@ -343,7 +347,7 @@ namespace control::action
     {
         value = {};
         stop();
-        aux_servo::set_camera(90);
+        if(board::drive_servos){aux_servo::set_camera(90);}
     }
 
     /**
@@ -354,8 +358,11 @@ namespace control::action
     output stop()
     {
         enter(mode::STOP);
-        leg::reset();
-        leg::set_mode(0);
+        if(board::drive_servos)
+        {
+            leg::reset();
+            leg::set_mode(0);
+        }
         return {};
     }
 
@@ -375,6 +382,7 @@ namespace control::action
         bool battery_low, uint32_t tick_ms)
     {
         if(input.pressed & buttons::START){return stop();}
+        if(!board::drive_servos && (battery_low || (input.pressed & buttons::LB))){return stop();}
 
         value.timer_ms += tick_ms;
         balance_command command;
@@ -398,7 +406,7 @@ namespace control::action
                 break;
         }
 
-        if((input.held & buttons::SELECT) && (input.held & (buttons::UP | buttons::DOWN)))
+        if(board::drive_servos && (input.held & buttons::SELECT) && (input.held & (buttons::UP | buttons::DOWN)))
         {
             const int8_t direction = (input.held & buttons::UP ? 1 : 0) - (input.held & buttons::DOWN ? 1 : 0);
             value.camera_deg = std::clamp(value.camera_deg + direction * 120.0f * tick_ms * 0.001f,

@@ -5,12 +5,14 @@ shibo_test_dir=$(mktemp -d)
 trap 'rm -rf "$shibo_test_dir"' EXIT
 shibo_sources="main/controller/action.cpp main/controller/balance.cpp"
 shibo_includes="-Imain -Imanaged_components/espressif__cjson/cJSON -Itests/stubs"
-g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/control_test.cpp \
+g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes -DSHIBO_DRIVE_SERVOS=1 tests/control_test.cpp \
     $shibo_sources main/controller/input.cpp main/hw/gamepad_report.cpp -o "$shibo_test_dir/control_test"
 "$shibo_test_dir/control_test"
-g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/safety_test.cpp \
-    $shibo_sources main/controller/input.cpp main/controller/control.cpp -o "$shibo_test_dir/safety_test"
-"$shibo_test_dir/safety_test"
+for servo_flags in "" "-DSHIBO_DRIVE_SERVOS=1"; do
+    g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes $servo_flags tests/safety_test.cpp \
+        $shibo_sources main/controller/input.cpp main/controller/control.cpp -o "$shibo_test_dir/safety_test"
+    "$shibo_test_dir/safety_test"
+done
 g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/leg_test.cpp \
     main/controller/leg.cpp -o "$shibo_test_dir/leg_test"
 "$shibo_test_dir/leg_test"

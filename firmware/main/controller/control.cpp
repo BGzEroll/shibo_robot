@@ -4,6 +4,7 @@
 #include "balance.h"
 #include "input.h"
 #include "config.h"
+#include "board.h"
 #include "hw/wheel.h"
 #include "hw/sensor.h"
 #include "leg.h"
@@ -81,7 +82,7 @@ namespace control
 
                 sensor::package snapshot;
                 const bool imu_ready = sensor::get_package(snapshot);
-                const leg::package legs = leg::get();
+                const leg::package legs = board::drive_servos ? leg::get() : leg::package{};
                 const battery::state battery = battery::get();
                 const uint64_t sampled_us = sys_time::get_us_tick();
 
@@ -97,15 +98,15 @@ namespace control
                 measured.roll_angle = snapshot.imu.angle[0];
                 measured.speed_m_s = wheel::forward_speed_mrad_s(snapshot.left_encoder.speed_mrad_s,
                     snapshot.right_encoder.speed_mrad_s) * 0.001f * settings.balance.wheel_radius_m;
-                measured.avg_leg_height = legs.height_m;
+                measured.avg_leg_height = board::drive_servos ? legs.height_m : settings.balance.model_height_m;
 
                 const bool sensors_ready = imu_ready && fresh(snapshot.imu.timestamp_us, sampled_us, 15000) &&
                     fresh(snapshot.left_encoder.timestamp_us, sampled_us, 5000) &&
                     fresh(snapshot.right_encoder.timestamp_us, sampled_us, 5000);
 
-                const bool leg_ready = legs.left.valid && legs.right.valid &&
+                const bool leg_ready = !board::drive_servos || (legs.left.valid && legs.right.valid &&
                     fresh(legs.left.timestamp_us, sampled_us, 100000) && fresh(legs.right.timestamp_us, sampled_us, 100000) &&
-                    !legs.io_failed && legs.left.status_bits == 0 && legs.right.status_bits == 0;
+                    !legs.io_failed && legs.left.status_bits == 0 && legs.right.status_bits == 0);
                 const bool input_ready = input.fresh &&
                     (sampled_us - input.timestamp_us) <= 250000;
 
