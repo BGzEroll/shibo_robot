@@ -203,7 +203,24 @@ int32_t main()
     };
 
     assert(step().mode == balance_mode::OFF);
-    start();
+    // One leg still at its crouched position: no wheel torque, then stop.
+    legs.right.position_rad = leg::LEG_RIGHT_CROUCH * (6.28318530718f / 4096);
+    input.pressed = buttons::RB;
+    step();
+    for(unsigned i = 0; i < 205; ++i){assert(step().mode == balance_mode::OFF);}
+    assert(actions.current_mode == mode::STOP && leg_mode == 0);
+    legs.right.position_rad = leg::LEG_RIGHT_MIN * (6.28318530718f / 4096);
+    // A delayed leg can still reach the target inside the two-second window.
+    input.pressed = buttons::RB;
+    step();
+    legs.left.position_rad = leg::LEG_LEFT_CROUCH * (6.28318530718f / 4096);
+    advance(80);
+    assert(actions.current_mode == mode::BOOT && actions.command.mode == balance_mode::OFF);
+    legs.left.position_rad = leg::LEG_LEFT_MIN * (6.28318530718f / 4096);
+    advance(16);
+    assert(actions.current_mode == mode::BOOT && actions.command.recover_blend < 1);
+    advance(8);
+    assert(actions.current_mode == mode::BALANCE);
 
     // 腿部仅接收操作方向，SELECT 组合键不会调整腿部目标。
     input.held = buttons::DOWN | buttons::RIGHT;

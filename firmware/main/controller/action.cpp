@@ -51,7 +51,6 @@ namespace control::action
             value = {};
             value.current_mode = next;
             value.camera_deg = camera;
-
         }
 
         /**
@@ -93,7 +92,8 @@ namespace control::action
          *
          * @return 本周期平衡指令
          */
-        balance_command boot(const control_input &input, const feedback &measured, uint32_t tick_ms)
+        balance_command boot(const control_input &input, const feedback &measured,
+            const leg::package &legs, uint32_t tick_ms)
         {
             enum : uint8_t
             {
@@ -102,11 +102,16 @@ namespace control::action
             };
             if(value.phase == WAIT_LEG)
             {
-                if(value.timer_ms >= 350)
+                const float rad_per_count = 2.0f * PI / 4096.0f;
+                const bool at_start_pose =
+                    fabsf(legs.left.position_rad - leg::LEG_LEFT_MIN * rad_per_count) <= 20 * rad_per_count &&
+                    fabsf(legs.right.position_rad - leg::LEG_RIGHT_MIN * rad_per_count) <= 20 * rad_per_count;
+                if(value.timer_ms >= 350 && at_start_pose)
                 {
                     value.phase = RECOVER;
                     value.timer_ms = 0;
                 }
+                else if(value.timer_ms >= 2000){return stop().command;}
                 return {};
             }
 
@@ -119,7 +124,7 @@ namespace control::action
                 fabsf(measured.pitch_rad - config::get().balance.pitch_offset_rad) < 0.16f &&
                 fabsf(measured.pitch_rate) < 1.2f;
             value.stable_ms = stable ? value.stable_ms + tick_ms : 0;
-            if(value.stable_ms >= 140)
+            if(value.stable_ms >= 140 && value.timer_ms >= 220)
             {
                 enter(mode::BALANCE);
                 command.reset_reference = true;
@@ -379,7 +384,7 @@ namespace control::action
                 if((input.pressed & buttons::RB) && !battery_low){start();}
                 break;
             case mode::BOOT:
-                command = boot(input, measured, tick_ms);
+                command = boot(input, measured, legs, tick_ms);
                 break;
             case mode::SIT:
             case mode::MIDDLE_CALIBRATION:

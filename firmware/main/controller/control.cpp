@@ -110,9 +110,10 @@ namespace control
                 portENTER_CRITICAL(&lock);
                 const bool configuring = maintenance;
                 portEXIT_CRITICAL(&lock);
+                const bool monitoring_pitch = was_enabled || actions.current_mode == mode::BOOT;
                 const bool ready = !configuring && input_ready && sensors_ready && leg_ready &&
-                    battery.valid && !timed_out && !(was_enabled && pitch_trip);
-                if(!ready && was_enabled)
+                    battery.valid && !timed_out && !(monitoring_pitch && pitch_trip);
+                if(!ready && monitoring_pitch)
                 {
                     faulted = true;
                     fault_reason = pitch_trip ? arm_state::tripped_pitch : arm_state::tripped_sensor;

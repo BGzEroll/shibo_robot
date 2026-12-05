@@ -69,7 +69,7 @@ namespace sensor
     {
         out = {};
         out.imu.timestamp_us = clock_us;
-        if(tick_ms >= 3500 && tick_ms < 3510){out.imu.angle[1] = 0.6f;}
+        if((tick_ms >= 3500 && tick_ms < 3510) || tick_ms == 5050){out.imu.angle[1] = 0.6f;}
         if(tick_ms >= 740 && tick_ms < 760){out.imu.timestamp_us -= 15001;}
         if(tick_ms == 4690){out.imu.gyro[1] = NAN;}
         // Core 1 completes an encoder read after the cycle starts on core 0.
@@ -399,9 +399,17 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
         assert(state.mode == control::mode::STOP && state.phase == 0);
         assert(state.left_torque_Nm == 0 && state.right_torque_Nm == 0);
     }
-    if(tick_ms == 4800)
+    if(tick_ms == 5000)
     {
-        assert(!enabled);
+        input.press_count[9]++;
+        input.buttons = control::buttons::RB;
+    }
+    if(tick_ms == 5010){input.buttons = 0;}
+    if(tick_ms == 5050){assert(current.mode == control::mode::BOOT && !enabled);}
+    if(tick_ms == 5051){assert(control::get_status().state == control::arm_state::tripped_pitch);}
+    if(tick_ms == 5700)
+    {
+        assert(!enabled && current.mode == control::mode::STOP);
         throw finished{};
     }
 }

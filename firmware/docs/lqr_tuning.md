@@ -61,7 +61,7 @@ cd('/home/bgzerol/embedded_project/shibo_robot/matlab/K矩阵计算')
 wip_gain_export
 ```
 
-需要 Control System Toolbox，生成 `gain_poly_candidate.json`，可直接导入网页。输出采用明确的左右轮/状态/系数嵌套向量。MATLAB `jsonencode` 的数组/嵌套向量规则见 [官方说明](https://www.mathworks.com/help/matlab/ref/jsonencode.html)。当前环境没有 MATLAB，仓库候选 JSON 和固件默认系数由 `tests/check_lqr.py` 使用 SciPy 独立复算得到；未声称在 MATLAB 本身执行过。
+需要 Control System Toolbox，生成 `gain_poly_candidate.json`，可直接导入网页。输出采用明确的左右轮/状态/系数嵌套向量。MATLAB `jsonencode` 的数组/嵌套向量规则见 [官方说明](https://www.mathworks.com/help/matlab/ref/jsonencode.html)。在 Win10 上用 MATLAB R2025b 和 Control System Toolbox 25.2 实际运行了导出脚本。与 SciPy 候选 JSON 比较，48 个 float32 系数中 46 个完全一致，最大绝对差为 4.77×10⁻⁷。
 
 新权重按允许偏差设置：俯仰 5°、角速度 150°/s、线速度 0.30 m/s、偏航速度 2 rad/s、线积分 0.08 m、偏航积分 0.30 rad，允许输入力矩 0.020 N·m。Q 为各偏差平方倒数，R 为两轮单位阵除以允许力矩平方。需要更改模型设计时修改脚本中的这些明确数值，再导出，而不是逐个猜 48 个多项式系数。
 
@@ -74,4 +74,4 @@ R [0.235025, 0.015965, 0.121996, -0.008052, -0.169837,  0.046103]
 
 1001 个高度点、float32 系数/Horner 运算的离散线性闭环最大极点模为 0.998332154；三次拟合最大绝对增益误差约 0.000235。此结果只覆盖理想模型及假定的力矩实现，不包含电压饱和、电机电感、摩擦、轮胎打滑、供电跌落、采样延迟和跳跃接触变化。
 
-实机调参顺序：先可靠地读取编码器/IMU，确认 R/Kt/Ke/供电和低力矩输出方向；再确认俯仰与偏航反馈方向、固定质心高度下的平衡；随后验证速度/偏航参考与积分；最后标定高度反馈、验证坐下/跳跃动作。阶段之间一次只改变一组参数，分别保留稳定的配置 JSON。本次没有执行这些实机步骤或烧录。
+实机调参顺序：先可靠地读取编码器/IMU，确认 R/Kt/Ke/供电和低力矩输出方向；再确认俯仰与偏航反馈方向、固定质心高度下的平衡；随后验证速度/偏航参考与积分；最后标定高度反馈、验证坐下/跳跃动作。阶段之间一次只改变一组参数，分别保留稳定的配置 JSON。12 V 悬空台架的轮端测量见 [固件验证记录](../README.md)。

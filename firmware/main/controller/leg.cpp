@@ -50,25 +50,30 @@ namespace leg
                 portEXIT_CRITICAL(&lock);
 
                 bool written = true;
-                if(current.mode_sequence != mode_sequence)
+                const bool mode_changed = current.mode_sequence != mode_sequence;
+                if(current.mode == 1 && (mode_changed || current.pose_sequence != pose_sequence))
+                {
+                    // Load this start's target before enabling position control.
+                    written = leg_servo::set_target(current.left, current.right);
+                    if(written){pose_sequence = current.pose_sequence;}
+                }
+                if(mode_changed && written)
                 {
                     written = leg_servo::set_torque_mode(current.mode, current.mode);
-                    mode_sequence = current.mode_sequence;
+                    if(written){mode_sequence = current.mode_sequence;}
                 }
 
                 if(current.calibration_sequence != calibration_sequence)
                 {
-                    const bool left_sent = leg_servo::calibrate_middle(leg_servo::side::left);
-                    const bool right_sent = leg_servo::calibrate_middle(leg_servo::side::right);
-                    state.calibration_sent = left_sent && right_sent;
+                    state.calibration_sent = false;
+                    if(written && current.mode == 0)
+                    {
+                        const bool left_sent = leg_servo::calibrate_middle(leg_servo::side::left);
+                        const bool right_sent = leg_servo::calibrate_middle(leg_servo::side::right);
+                        state.calibration_sent = left_sent && right_sent;
+                    }
                     written = state.calibration_sent && written;
                     calibration_sequence = current.calibration_sequence;
-                }
-
-                if(current.pose_sequence != pose_sequence)
-                {
-                    written = leg_servo::set_target(current.left, current.right) && written;
-                    pose_sequence = current.pose_sequence;
                 }
 
                 if((ticks++ % 2) == 0)
