@@ -1,0 +1,17 @@
+idf_component_register(SRCS "app_main.cpp" "config.cpp"
+                             "sys_time.cpp"
+                             "hw/sensor.cpp" "hw/wheel.cpp" "hw/wheel_math.cpp"
+                             "hw/leg_servo.cpp"
+                             "hw/aux_servo.cpp" "hw/battery.cpp"
+                             "hw/gamepad.cpp"
+                             "controller/control.cpp" "controller/leg.cpp"
+                             "controller/balance.cpp"
+                             "controller/action.cpp" "controller/input.cpp"
+                             "io/web.cpp" "io/remote_uart.cpp" "hw/gamepad_report.cpp"
+                             "io/monitor.cpp"
+                    INCLUDE_DIRS "."
+                    REQUIRES esp_adc esp_driver_gpio esp_driver_i2c esp_driver_uart
+                             esp_driver_mcpwm esp_driver_ledc
+                             esp_timer esp_http_server esp_wifi esp_netif esp_event
+                             esp_hid bt nvs_flash espressif__cjson
+                    EMBED_FILES "io/index.html")

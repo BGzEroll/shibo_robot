@@ -1,5 +1,5 @@
 function result = wip_gain_export(output_file)
-% 为 esp32/test 的实际反馈状态生成离散 LQR 高度调度参数。
+% 为 firmware 的实际反馈状态生成离散 LQR 高度调度参数。
 % 需要 Control System Toolbox。输出可直接导入参数网页。
 % 左右轮输入力矩均以前进为正；右正/左负力矩对应正 IMU 偏航。
 % 固件通过左右轮方向配置转换到 FOC 坐标，IMU 坐标仍需实机确认。
@@ -85,7 +85,7 @@ for i = 1:numel(L_vec)
     max_pole_radius = max(max_pole_radius,max(abs(eig(models{i,1}+models{i,2}*fitted))));
 end
 assert(max_pole_radius < 1,'三次拟合后的闭环不稳定，请缩小范围或调整权重。');
-result.version = 1;
+result.version = 2;
 % 显式嵌套向量，保证 JSON 次序为 [左/右][六状态][四系数]。
 result.balance.gain_poly = cell(1,2);
 for side = 1:2

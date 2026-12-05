@@ -1,0 +1,30 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+shibo_test_dir=$(mktemp -d)
+trap 'rm -rf "$shibo_test_dir"' EXIT
+shibo_sources="main/controller/action.cpp main/controller/balance.cpp"
+shibo_includes="-Imain -Imanaged_components/espressif__cjson/cJSON -Itests/stubs"
+g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/control_test.cpp \
+    $shibo_sources main/controller/input.cpp main/hw/gamepad_report.cpp -o "$shibo_test_dir/control_test"
+"$shibo_test_dir/control_test"
+g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/safety_test.cpp \
+    $shibo_sources main/controller/input.cpp main/controller/control.cpp -o "$shibo_test_dir/safety_test"
+"$shibo_test_dir/safety_test"
+g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/leg_test.cpp \
+    main/controller/leg.cpp -o "$shibo_test_dir/leg_test"
+"$shibo_test_dir/leg_test"
+g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes  \
+    tests/motor_test.cpp main/hw/wheel_math.cpp -o "$shibo_test_dir/motor_test"
+"$shibo_test_dir/motor_test"
+gcc -std=c11 -Imanaged_components/espressif__cjson/cJSON -c \
+    managed_components/espressif__cjson/cJSON/cJSON.c -o "$shibo_test_dir/cjson.o"
+g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/config_test.cpp \
+    main/config.cpp "$shibo_test_dir/cjson.o" -o "$shibo_test_dir/config_test"
+"$shibo_test_dir/config_test"
+g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/sensor_test.cpp \
+    main/hw/sensor.cpp -o "$shibo_test_dir/sensor_test"
+"$shibo_test_dir/sensor_test"
+g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/remote_test.cpp \
+    main/io/remote_uart.cpp -o "$shibo_test_dir/remote_test"
+"$shibo_test_dir/remote_test"
