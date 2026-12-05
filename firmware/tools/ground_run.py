@@ -98,7 +98,7 @@ def record(port, writer, duration, wait_start):
     next_send = 0
     saw_boot = False
     balanced_us = None
-    ready = None
+    waiting = None
     try:
         while True:
             now = time.monotonic()
@@ -116,9 +116,11 @@ def record(port, writer, duration, wait_start):
                 last_frame = time.monotonic()
                 if first_frame is None:
                     first_frame = last_frame
-                if wait_start and ready != sample.ready() and started is None:
-                    ready = sample.ready()
-                    print("Ready for start" if ready else f"Waiting, state={sample.state}", flush=True)
+                if wait_start and started is None and waiting != (sample.ready(), sample.state):
+                    waiting = (sample.ready(), sample.state)
+                    print("Ready for start" if sample.ready() else
+                          f"Waiting, state={sample.state}, pitch={math.degrees(sample.pitch_urad * 1e-6):.1f} deg,"
+                          f" VIN={sample.bus_mV / 1000:.2f} V, upright={sample.upright_ms} ms", flush=True)
                 if started is not None:
                     if sample.mode == BOOT_MODE and not saw_boot:
                         saw_boot = True
@@ -143,7 +145,7 @@ def record(port, writer, duration, wait_start):
                     raise RuntimeError("board did not enter BOOT")
                 if balanced_us is None and now - started > 5:
                     raise RuntimeError("board did not reach BALANCE")
-                if balanced_us is not None and last.time_us - balanced_us >= duration * 1e6:
+                if duration is not None and balanced_us is not None and last.time_us - balanced_us >= duration * 1e6:
                     return
             if wait_start and select.select([sys.stdin], [], [], 0)[0]:
                 line = sys.stdin.readline()
@@ -167,10 +169,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--seconds", type=float, default=5,
-                        help="capture duration in observe mode, or time to hold BALANCE")
+    limit = parser.add_mutually_exclusive_group()
+    limit.add_argument("--seconds", type=float, default=5,
+                       help="capture duration in observe mode, or time to hold BALANCE")
+    limit.add_argument("--hold", action="store_true", help="hold BALANCE until stop or an interruption")
     parser.add_argument("--wait-start", action="store_true")
     args = parser.parse_args()
+    if args.hold and not args.wait_start:
+        parser.error("--hold requires --wait-start")
     if not math.isfinite(args.seconds) or args.seconds <= 0:
         parser.error("--seconds must be finite and positive")
     port = serial.Serial(baudrate=115200, timeout=0.01, write_timeout=0.2, exclusive=True)
@@ -182,7 +188,7 @@ def main():
         termios.tcsetattr(port.fileno(), termios.TCSANOW, attrs)
         writer = csv.writer(output, lineterminator="\n")
         writer.writerow(Sample._fields)
-        record(port, writer, args.seconds, args.wait_start)
+        record(port, writer, None if args.hold else args.seconds, args.wait_start)
 
 
 if __name__ == "__main__":

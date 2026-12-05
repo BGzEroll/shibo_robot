@@ -22,9 +22,10 @@ class GroundRunTest(unittest.TestCase):
             master, slave = pty.openpty()
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
+            limit = ["--hold"] if scenario == "hold" else ["--seconds", "0.15"]
             with subprocess.Popen(
                 [sys.executable, str(RECORDER), "--port", os.ttyname(slave), "--wait-start",
-                 "--seconds", "0.15", "--output", str(output)],
+                 *limit, "--output", str(output)],
                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             ) as process:
                 try:
@@ -51,6 +52,9 @@ class GroundRunTest(unittest.TestCase):
                 self.assertIn("lost telemetry", log)
             else:
                 self.assertEqual(process.returncode, 0, log)
+            if scenario == "hold":
+                active = [int(r["time_us"]) for r in rows if r["mode"] == "1"]
+                self.assertGreater(active[-1] - active[0], 5_000_000)
 
     def emulate(self, process, master, scenario):
         commands = []
@@ -80,7 +84,7 @@ class GroundRunTest(unittest.TestCase):
                 process.stdin.write(b"start\n")
                 process.stdin.flush()
                 asked = True
-            if scenario == "unready" and not cancelled and tick == 35:
+            if ((scenario == "unready" and tick == 35) or (scenario == "hold" and tick == 80)) and not cancelled:
                 process.stdin.write(b"stop\n")
                 process.stdin.flush()
                 cancelled = True
@@ -92,7 +96,8 @@ class GroundRunTest(unittest.TestCase):
                     mode, state, flags = 1, 5, 15
                 if scenario == "lost" and tick > armed_at + 8:
                     continue
-            packet = struct.pack("<2sQ6i2h2H2I4B", b"ST", tick * 10000, *([0] * 12),
+            period_us = 100000 if scenario == "hold" else 10000
+            packet = struct.pack("<2sQ6i2h2H2I4B", b"ST", tick * period_us, *([0] * 12),
                                  state, mode, 0, flags)
             frame = packet + struct.pack("<I", zlib.crc32(packet))
             if tick == 2:
@@ -102,6 +107,9 @@ class GroundRunTest(unittest.TestCase):
 
     def test_balance_then_stop(self):
         self.run_trial("balanced")
+
+    def test_hold_until_stop(self):
+        self.run_trial("hold")
 
     def test_lost_telemetry_stops_board(self):
         self.run_trial("lost")
