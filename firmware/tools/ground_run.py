@@ -1,0 +1,181 @@
+"""Record the board's 100 Hz UART telemetry. --wait-start accepts one "start" on stdin."""
+import argparse
+import csv
+import math
+import select
+import struct
+import sys
+import termios
+import time
+import zlib
+from pathlib import Path
+from typing import NamedTuple
+
+import serial
+
+PACKET = struct.Struct("<2sQ6i2h2H2I4BI")
+STOP_BUTTON = 1 << 5
+RB = 1 << 9
+STOP_MODE = 4
+BOOT_MODE = 0
+BALANCE_MODE = 1
+WHEELS_ENABLED = 1
+HOST_SELECTED = 1 << 3
+CAN_ARM = 1 << 4
+
+
+class Sample(NamedTuple):
+    time_us: int
+    pitch_urad: int
+    pitch_rate_mrad_s: int
+    speed_mm_s: int
+    yaw_rate_mrad_s: int
+    left_uNm: int
+    right_uNm: int
+    left_leg_count: int
+    right_leg_count: int
+    bus_mV: int
+    upright_ms: int
+    wheel_late: int
+    control_max_us: int
+    state: int
+    mode: int
+    phase: int
+    flags: int
+
+    def ready(self):
+        required = HOST_SELECTED | CAN_ARM
+        return (self.mode == STOP_MODE and self.flags & required == required
+                and not self.flags & WHEELS_ENABLED)
+
+
+def send(port, buttons):
+    payload = struct.pack("<H6h", buttons, 0, 0, 0, 0, 0, 0)
+    port.write(b"SR" + payload + bytes([sum(payload) & 255]))
+
+
+def receive(port, buffer):
+    buffer.extend(port.read(port.in_waiting or 1))
+    while len(buffer) >= PACKET.size:
+        pos = buffer.find(b"ST")
+        if pos < 0:
+            del buffer[:-1]
+            break
+        del buffer[:pos]
+        if len(buffer) < PACKET.size:
+            break
+        fields = PACKET.unpack_from(buffer)
+        if zlib.crc32(buffer[:PACKET.size - 4]) != fields[-1]:
+            del buffer[:1]
+            continue
+        del buffer[:PACKET.size]
+        yield Sample(*fields[1:-1])
+
+
+def stop_and_record(port, buffer, writer, last_us):
+    deadline = time.monotonic() + 1
+    next_send = 0
+    while time.monotonic() < deadline:
+        now = time.monotonic()
+        if now >= next_send:
+            send(port, STOP_BUTTON)
+            next_send = now + 0.04
+        for sample in receive(port, buffer):
+            writer.writerow(sample)
+            if sample.time_us > last_us and sample.mode == STOP_MODE and not sample.flags & WHEELS_ENABLED:
+                print("STOP confirmed by board", flush=True)
+                return
+    raise RuntimeError("no board confirmation of STOP")
+
+
+def record(port, writer, duration, wait_start):
+    buffer = bytearray()
+    opened = time.monotonic()
+    first_frame = last_frame = started = None
+    last = None
+    next_send = 0
+    saw_boot = False
+    balanced_us = None
+    ready = None
+    try:
+        while True:
+            now = time.monotonic()
+            if now >= next_send:
+                send(port, RB if started is not None and now - started < 0.12 else 0)
+                next_send = now + 0.04
+            for sample in receive(port, buffer):
+                writer.writerow(sample)
+                if last is not None and sample.time_us < last.time_us:
+                    raise RuntimeError("board restarted during acquisition")
+                last = sample
+                last_frame = time.monotonic()
+                if first_frame is None:
+                    first_frame = last_frame
+                if wait_start and ready != sample.ready() and started is None:
+                    ready = sample.ready()
+                    print("Ready for start" if ready else f"Waiting, state={sample.state}", flush=True)
+                if started is not None:
+                    if sample.mode == BOOT_MODE and not saw_boot:
+                        saw_boot = True
+                        print("BOOT confirmed by board", flush=True)
+                    if sample.mode == BALANCE_MODE and sample.flags & WHEELS_ENABLED and balanced_us is None:
+                        balanced_us = sample.time_us
+                        print("BALANCE confirmed by board", flush=True)
+                    if (not sample.flags & HOST_SELECTED or (saw_boot and sample.mode == STOP_MODE)
+                            or (balanced_us is not None and (sample.mode != BALANCE_MODE
+                                or not sample.flags & WHEELS_ENABLED))):
+                        raise RuntimeError(f"trial interrupted, state={sample.state}, mode={sample.mode}")
+            now = time.monotonic()
+            if first_frame is None:
+                if now - opened > 20:
+                    raise RuntimeError("no telemetry after startup")
+            elif now - last_frame > 0.25:
+                raise RuntimeError("lost telemetry")
+            elif not wait_start and now - first_frame >= duration:
+                return
+            if started is not None:
+                if not saw_boot and now - started > 0.5:
+                    raise RuntimeError("board did not enter BOOT")
+                if balanced_us is None and now - started > 5:
+                    raise RuntimeError("board did not reach BALANCE")
+                if balanced_us is not None and last.time_us - balanced_us >= duration * 1e6:
+                    return
+            if wait_start and select.select([sys.stdin], [], [], 0)[0]:
+                line = sys.stdin.readline()
+                if not line or line.strip() == "stop":
+                    return
+                if line.strip() == "start" and started is None:
+                    if last is None or not last.ready() or now - last_frame > 0.1:
+                        print("Start declined by current board state", flush=True)
+                    else:
+                        started = now
+                        next_send = 0
+    finally:
+        if started is not None:
+            stop_and_record(port, buffer, writer, last.time_us)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--seconds", type=float, default=5,
+                        help="capture duration in observe mode, or time to hold BALANCE")
+    parser.add_argument("--wait-start", action="store_true")
+    args = parser.parse_args()
+    if not math.isfinite(args.seconds) or args.seconds <= 0:
+        parser.error("--seconds must be finite and positive")
+    port = serial.Serial(baudrate=115200, timeout=0.01, write_timeout=0.2, exclusive=True)
+    port.port = args.port
+    port.dtr = port.rts = False
+    with args.output.open("x", newline="") as output, port:
+        attrs = termios.tcgetattr(port.fileno())
+        attrs[2] &= ~termios.HUPCL
+        termios.tcsetattr(port.fileno(), termios.TCSANOW, attrs)
+        writer = csv.writer(output, lineterminator="\n")
+        writer.writerow(Sample._fields)
+        record(port, writer, args.seconds, args.wait_start)
+
+
+if __name__ == "__main__":
+    main()

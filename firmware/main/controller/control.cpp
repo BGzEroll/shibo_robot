@@ -68,7 +68,16 @@ namespace control
                 previous_us = now;
                 const bool timed_out = dt <= 0.0f || dt > 0.005f;
                 const bool action_due = now - action_time_us >= 10000;
-                if(action_due){input_router::update(input);}
+                if(action_due)
+                {
+                    const auto previous_source = input.source;
+                    input_router::update(input);
+                    if(previous_source != input.source && actions.current_mode != mode::STOP)
+                    {
+                        actions = action::stop();
+                        was_enabled = false;
+                    }
+                }
 
                 sensor::package snapshot;
                 const bool imu_ready = sensor::get_package(snapshot);
@@ -77,6 +86,8 @@ namespace control
                 const uint64_t sampled_us = sys_time::get_us_tick();
 
                 status next;
+                next.timestamp_us = now;
+                next.source = input.fresh ? input.source : input_source::NONE;
                 next.max_period_us = max_period_us;
                 feedback &measured = next.measured;
                 measured.pitch_rad = snapshot.imu.angle[1];
@@ -113,6 +124,7 @@ namespace control
                 const bool monitoring_pitch = was_enabled || actions.current_mode == mode::BOOT;
                 const bool ready = !configuring && input_ready && sensors_ready && leg_ready &&
                     battery.valid && !timed_out && !(monitoring_pitch && pitch_trip);
+                next.can_arm = actions.current_mode == mode::STOP && ready && !battery.low && next.upright_ms == 100;
                 if(!ready && monitoring_pitch)
                 {
                     faulted = true;
@@ -127,8 +139,7 @@ namespace control
                     {
                         // 启动预留和配置锁定共用锁，避免停止检查与起身请求交错。
                         portENTER_CRITICAL(&lock);
-                        const bool can_start = ready && !maintenance && !battery.low &&
-                            next.upright_ms == 100 && !(input.pressed & buttons::START);
+                        const bool can_start = next.can_arm && !maintenance && !(input.pressed & buttons::START);
                         if(can_start)
                         {
                             faulted = false;
@@ -185,6 +196,7 @@ namespace control
                 else{next.state = arm_state::arming;}
 
                 portENTER_CRITICAL(&lock);
+                next.can_arm = next.can_arm && next.mode == mode::STOP && !maintenance;
                 if(maintenance){next.enabled = false;}
                 wheel::set_target(static_cast<int32_t>(roundf(torque.left_Nm * 1.0e6f)),
                     static_cast<int32_t>(roundf(torque.right_Nm * 1.0e6f)), next.enabled);

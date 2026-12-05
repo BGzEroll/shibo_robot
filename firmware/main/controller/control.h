@@ -2,6 +2,7 @@
 #define CONTROL_H
 
 #include <stdint.h>
+#include "input.h"
 
 namespace control
 {
@@ -46,6 +47,8 @@ namespace control
 
     struct status
     {
+        uint64_t timestamp_us = 0;
+        input_source source = input_source::NONE;
         arm_state state = arm_state::preparing;
         control::mode mode = control::mode::STOP;
         uint8_t phase = 0;
@@ -59,6 +62,7 @@ namespace control
         uint32_t upright_ms = 0;
 
         bool enabled = false;
+        bool can_arm = false;
         bool calibration_sent = false;
     };
 

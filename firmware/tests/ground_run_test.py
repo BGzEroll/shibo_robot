@@ -1,0 +1,114 @@
+"""Run the ground recorder against a simulated board on a Linux pseudoterminal."""
+import csv
+import os
+import pty
+import select
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+import unittest
+import zlib
+from pathlib import Path
+
+RECORDER = Path(__file__).resolve().parents[1] / "tools" / "ground_run.py"
+
+
+class GroundRunTest(unittest.TestCase):
+    def run_trial(self, scenario):
+        with tempfile.TemporaryDirectory() as tmp:
+            output = Path(tmp) / "trial.csv"
+            master, slave = pty.openpty()
+            self.addCleanup(os.close, master)
+            self.addCleanup(os.close, slave)
+            with subprocess.Popen(
+                [sys.executable, str(RECORDER), "--port", os.ttyname(slave), "--wait-start",
+                 "--seconds", "0.15", "--output", str(output)],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            ) as process:
+                try:
+                    commands = self.emulate(process, master, scenario)
+                    log = process.communicate(timeout=2)[0].decode()
+                finally:
+                    if process.poll() is None:
+                        process.kill()
+            rows = list(csv.DictReader(output.read_text().splitlines()))
+            self.assertTrue(rows)
+            if scenario == "unready":
+                self.assertIn("Start declined", log)
+                self.assertEqual(set(commands), {0})
+                self.assertEqual(process.returncode, 0, log)
+                return
+            self.assertIn(512, commands)
+            self.assertEqual(commands[-1], 32)
+            self.assertIn("BALANCE confirmed", log)
+            self.assertIn("STOP confirmed", log)
+            self.assertEqual(rows[-1]["mode"], "4")
+            self.assertTrue(any(int(r["flags"]) & 1 for r in rows))
+            if scenario == "lost":
+                self.assertNotEqual(process.returncode, 0)
+                self.assertIn("lost telemetry", log)
+            else:
+                self.assertEqual(process.returncode, 0, log)
+
+    def emulate(self, process, master, scenario):
+        commands = []
+        rx = bytearray()
+        start = time.monotonic()
+        asked = cancelled = stopped = False
+        armed_at = None
+        tick = 0
+        while process.poll() is None and time.monotonic() - start < 5:
+            if select.select([master], [], [], 0.01)[0]:
+                rx.extend(os.read(master, 1024))
+            while len(rx) >= 17:
+                self.assertEqual(rx[:2], b"SR")
+                self.assertEqual(sum(rx[2:16]) & 255, rx[16])
+                buttons = int.from_bytes(rx[2:4], "little")
+                self.assertEqual(rx[4:16], bytes(12))
+                del rx[:17]
+                commands.append(buttons)
+                if buttons == 512 and armed_at is None:
+                    armed_at = tick
+                if buttons == 32:
+                    stopped = True
+            if not commands:
+                continue
+            tick += 1
+            if not asked and tick == 12:
+                process.stdin.write(b"start\n")
+                process.stdin.flush()
+                asked = True
+            if scenario == "unready" and not cancelled and tick == 35:
+                process.stdin.write(b"stop\n")
+                process.stdin.flush()
+                cancelled = True
+            mode, state, flags = (4, 2, 8) if scenario == "unready" and tick < 20 else (4, 8, 30)
+            if armed_at is not None and not stopped:
+                if tick < armed_at + 5:
+                    mode, state, flags = 0, 4, 14
+                else:
+                    mode, state, flags = 1, 5, 15
+                if scenario == "lost" and tick > armed_at + 8:
+                    continue
+            packet = struct.pack("<2sQ6i2h2H2I4B", b"ST", tick * 10000, *([0] * 12),
+                                 state, mode, 0, flags)
+            frame = packet + struct.pack("<I", zlib.crc32(packet))
+            if tick == 2:
+                os.write(master, b"boot log\n" + frame[:-1] + bytes([frame[-1] ^ 1]))
+            os.write(master, frame)
+        return commands
+
+    def test_balance_then_stop(self):
+        self.run_trial("balanced")
+
+    def test_lost_telemetry_stops_board(self):
+        self.run_trial("lost")
+
+    def test_declined_start_does_not_arm_later(self):
+        self.run_trial("unready")
+
+
+if __name__ == "__main__":
+    unittest.main()

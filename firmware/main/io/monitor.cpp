@@ -7,6 +7,11 @@
 #include "hw/leg_servo.h"
 #include "controller/leg.h"
 #include "esp_log.h"
+#include "driver/uart.h"
+#include "esp_rom_crc.h"
+#include "sys_time.h"
+#include <cmath>
+#include <cstddef>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include <inttypes.h>
@@ -23,6 +28,48 @@ namespace monitor
             "ARMING", "ACTIVE", "TRIP_SENSOR", "TRIP_PITCH", "STOPPED", "WAIT_INPUT", "LOW_BATTERY"
         };
 
+        // Little-endian UART record. Keep the checksum last for stream resynchronization.
+        struct __attribute__((packed)) sample
+        {
+            char sync[2] = {'S', 'T'};
+            uint64_t time_us;
+            int32_t pitch_urad, pitch_rate_mrad_s, speed_mm_s, yaw_rate_mrad_s;
+            int32_t left_uNm, right_uNm;
+            int16_t left_leg_count, right_leg_count;
+            uint16_t bus_mV, upright_ms;
+            uint32_t wheel_late, control_max_us;
+            uint8_t state, mode, phase, flags;
+            uint32_t crc;
+        };
+        static_assert(sizeof(sample) == 58);
+
+        void transmit(const control::status &ctrl, const leg::package &legs, const wheel::timing &pwm)
+        {
+            const auto supply = battery::get();
+            sample s{};
+            s.time_us = ctrl.timestamp_us;
+            s.pitch_urad = lroundf(ctrl.measured.pitch_rad * 1e6f);
+            s.pitch_rate_mrad_s = lroundf(ctrl.measured.pitch_rate * 1000);
+            s.speed_mm_s = lroundf(ctrl.measured.speed_m_s * 1000);
+            s.yaw_rate_mrad_s = lroundf(ctrl.measured.yaw_rate * 1000);
+            s.left_uNm = lroundf(ctrl.left_torque_Nm * 1e6f);
+            s.right_uNm = lroundf(ctrl.right_torque_Nm * 1e6f);
+            constexpr float counts_per_rad = 4096.0f / 6.28318530718f;
+            s.left_leg_count = lroundf(legs.left.position_rad * counts_per_rad);
+            s.right_leg_count = lroundf(legs.right.position_rad * counts_per_rad);
+            s.bus_mV = lroundf(supply.voltage_V * 1000);
+            s.upright_ms = ctrl.upright_ms;
+            s.wheel_late = pwm.late_updates;
+            s.control_max_us = ctrl.max_period_us;
+            s.state = static_cast<uint8_t>(ctrl.state);
+            s.mode = static_cast<uint8_t>(ctrl.mode);
+            s.phase = ctrl.phase;
+            s.flags = ctrl.enabled | (legs.left.valid << 1) | (legs.right.valid << 2) |
+                ((ctrl.source == control::input_source::HOST) << 3) | (ctrl.can_arm << 4);
+            s.crc = esp_rom_crc32_le(0, reinterpret_cast<const uint8_t *>(&s), offsetof(sample, crc));
+            uart_write_bytes(UART_NUM_0, &s, sizeof(s));
+        }
+
         void task(void *)
         {
             sensor::package snapshot{};
@@ -32,12 +79,20 @@ namespace monitor
 
             while(true)
             {
-                sensor::get_package(snapshot);
                 const leg::package servos = leg::get();
                 left_servo = servos.left;
                 right_servo = servos.right;
                 const control::status control_status = control::get_status();
                 const auto pwm = wheel::get_timing();
+                control::remote_input remote;
+                if(host::get_input(remote) && sys_time::get_us_tick() - remote.timestamp_us <= 250000)
+                {
+                    transmit(control_status, servos, pwm);
+                    vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(10));
+                    continue;
+                }
+
+                sensor::get_package(snapshot);
                 ESP_LOGI(
                         TAG,
                         "\033[2J\033[H"

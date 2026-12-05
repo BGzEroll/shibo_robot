@@ -205,7 +205,7 @@ namespace gamepad
      */
     bool connected()
     {
-        return true;
+        return tick_ms < 6500;
     }
 
     /**
@@ -237,7 +237,12 @@ namespace host
     bool get_input(control::remote_input &out)
     {
         out = {};
-        return false;
+        out.valid = true;
+        out.timestamp_us = clock_us;
+        out.stream_id = 1;
+        out.buttons = control::buttons::RB;
+        out.press_count[9] = 1;
+        return true;
     }
 
 
@@ -409,7 +414,16 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 5051){assert(control::get_status().state == control::arm_state::tripped_pitch);}
     if(tick_ms == 5700)
     {
-        assert(!enabled && current.mode == control::mode::STOP);
+        assert(!enabled && current.mode == control::mode::STOP && current.can_arm);
+        input.press_count[9]++;
+        input.buttons = control::buttons::RB;
+    }
+    if(tick_ms == 5710){input.buttons = 0;}
+    if(tick_ms == 6490){assert(enabled && !current.can_arm);}
+    if(tick_ms == 6530)
+    {
+        assert(!enabled && current.mode == control::mode::STOP && current.can_arm);
+        assert(current.source == control::input_source::HOST);
         throw finished{};
     }
 }
