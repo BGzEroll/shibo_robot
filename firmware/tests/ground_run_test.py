@@ -22,7 +22,7 @@ class GroundRunTest(unittest.TestCase):
             master, slave = pty.openpty()
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
-            limit = ["--hold"] if scenario == "hold" else ["--seconds", "0.15"]
+            limit = ["--hold"] if scenario in ("hold", "probe") else ["--seconds", "0.15"]
             with subprocess.Popen(
                 [sys.executable, str(RECORDER), "--port", os.ttyname(slave), "--wait-start",
                  *limit, "--output", str(output)],
@@ -61,6 +61,7 @@ class GroundRunTest(unittest.TestCase):
         rx = bytearray()
         start = time.monotonic()
         asked = cancelled = stopped = False
+        moving = release = None
         armed_at = None
         tick = 0
         while process.poll() is None and time.monotonic() - start < 5:
@@ -70,7 +71,18 @@ class GroundRunTest(unittest.TestCase):
                 self.assertEqual(rx[:2], b"SR")
                 self.assertEqual(sum(rx[2:16]) & 255, rx[16])
                 buttons = int.from_bytes(rx[2:4], "little")
-                self.assertEqual(rx[4:16], bytes(12))
+                axes = struct.unpack("<6h", rx[4:16])
+                if scenario == "probe" and any(axes):
+                    self.assertIsNotNone(armed_at)
+                    self.assertEqual(axes, (0, 0, 0, 129, 0, 0))
+                    if moving is None:
+                        moving = time.monotonic()
+                else:
+                    self.assertEqual(axes, (0,) * 6)
+                    if moving is not None and release is None:
+                        release = time.monotonic()
+                        process.stdin.write(b"stop\n")
+                        process.stdin.flush()
                 del rx[:17]
                 commands.append(buttons)
                 if buttons == 512 and armed_at is None:
@@ -96,6 +108,9 @@ class GroundRunTest(unittest.TestCase):
                     mode, state, flags = 1, 5, 15
                 if scenario == "lost" and tick > armed_at + 8:
                     continue
+            if scenario == "probe" and armed_at is not None and tick == armed_at + 10:
+                process.stdin.write(b"probe\n")
+                process.stdin.flush()
             period_us = 100000 if scenario == "hold" else 10000
             fields = [0] * 14
             if scenario == "drift" and armed_at is not None and tick > armed_at + 8:
@@ -106,6 +121,9 @@ class GroundRunTest(unittest.TestCase):
             if tick == 2:
                 os.write(master, b"boot log\n" + frame[:-1] + bytes([frame[-1] ^ 1]))
             os.write(master, frame)
+        if scenario == "probe":
+            self.assertIsNotNone(release)
+            self.assertTrue(0.75 < release - moving < 1.0)
         return commands
 
     def test_balance_then_stop(self):
@@ -113,6 +131,9 @@ class GroundRunTest(unittest.TestCase):
 
     def test_encoder_drift_stops_zero_speed_trial(self):
         self.run_trial("drift")
+
+    def test_probe_pulse_returns_to_neutral(self):
+        self.run_trial("probe")
 
     def test_hold_until_stop(self):
         self.run_trial("hold")

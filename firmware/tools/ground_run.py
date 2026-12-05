@@ -1,4 +1,4 @@
-"""Record the board's 100 Hz UART telemetry. --wait-start accepts one "start" on stdin."""
+"""Record the board's 100 Hz UART telemetry. --wait-start accepts start, probe and stop on stdin."""
 import argparse
 import csv
 import math
@@ -52,8 +52,18 @@ class Sample(NamedTuple):
                 and not self.flags & WHEELS_ENABLED)
 
 
-def send(port, buttons):
-    payload = struct.pack("<H6h", buttons, 0, 0, 0, 0, 0, 0)
+# Raw UART axes, in thousandths. Forward and reverse use different speed scales.
+# Each 0.8 s pulse is followed by a zero-input settling interval.
+PROBE = (
+    (0.8, 129, 0), (4.0, 0, 0),
+    (0.8, -149, 0), (4.0, 0, 0),
+    (0.8, 0, -164), (4.0, 0, 0),
+    (0.8, 0, 164), (4.0, 0, 0),
+)
+
+
+def send(port, buttons, linear_axis=0, yaw_axis=0):
+    payload = struct.pack("<H6h", buttons, yaw_axis, 0, 0, linear_axis, 0, 0)
     port.write(b"SR" + payload + bytes([sum(payload) & 255]))
 
 
@@ -101,11 +111,25 @@ def record(port, writer, duration, wait_start):
     saw_boot = False
     balanced_us = None
     waiting = None
+    probe_steps = deque()
+    step_end = None
+    linear_axis = yaw_axis = 0
     try:
         while True:
             now = time.monotonic()
             if now >= next_send:
-                send(port, RB if started is not None and now - started < 0.12 else 0)
+                changed = step_end is not None and now >= step_end
+                if changed:
+                    if probe_steps:
+                        seconds, linear_axis, yaw_axis = probe_steps.popleft()
+                        step_end = now + seconds
+                    else:
+                        step_end = None
+                send(port, RB if started is not None and now - started < 0.12 else 0,
+                     linear_axis, yaw_axis)
+                if changed:
+                    print(f"probe board_us={last.time_us} host_s={time.time():.6f} "
+                          f"linear_axis={linear_axis} yaw_axis={yaw_axis}", flush=True)
                 next_send = now + 0.04
             for sample in receive(port, buffer):
                 if wait_start and started is None:
@@ -136,7 +160,7 @@ def record(port, writer, duration, wait_start):
                         left_m = (sample.left_count - balance_origin.left_count) * metres_per_count
                         right_m = (sample.right_count - balance_origin.right_count) * metres_per_count
                         if abs((left_m + right_m) / 2) > 0.15 or abs(right_m - left_m) / 0.1142 > 0.8:
-                            raise RuntimeError(f"zero-speed trial drifted, L={left_m:.3f} R={right_m:.3f} m")
+                            raise RuntimeError(f"ground trial drifted, L={left_m:.3f} R={right_m:.3f} m")
                     if (not sample.flags & HOST_SELECTED or (saw_boot and sample.mode == STOP_MODE)
                             or (balanced_us is not None and (sample.mode != BALANCE_MODE
                                 or not sample.flags & WHEELS_ENABLED))):
@@ -160,6 +184,9 @@ def record(port, writer, duration, wait_start):
                 line = sys.stdin.readline()
                 if not line or line.strip() == "stop":
                     return
+                if line.strip() == "probe" and balanced_us is not None and step_end is None:
+                    probe_steps.extend(PROBE)
+                    step_end = next_send = now
                 if line.strip() == "start" and started is None:
                     if last is None or not last.ready() or now - last_frame > 0.1:
                         print("Start declined by current board state", flush=True)
