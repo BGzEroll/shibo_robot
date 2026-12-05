@@ -1,4 +1,5 @@
 #include "aux_servo.h"
+#include "board.h"
 
 #include "driver/ledc.h"
 #include <algorithm>
@@ -29,9 +30,9 @@ namespace aux_servo
     }
 
     /**
-     * @brief 初始化摄像头的 PWM 舵机
+     * @brief 双轮版固定前挡板；轮足版初始化摄像头舵机
      *
-     * @return true 摄像头通道初始化成功
+     * @return true 对应的 PWM 通道初始化成功
      * @return false LEDC 定时器或通道配置失败
      */
     bool init()
@@ -45,15 +46,17 @@ namespace aux_servo
         if(ledc_timer_config(&timer) != ESP_OK){return false;}
 
         ledc_channel_config_t channel{};
-        channel.gpio_num = 4;
+        channel.gpio_num = board::drive_servos ? GPIO_NUM_4 : GPIO_NUM_15;
         channel.speed_mode = LEDC_LOW_SPEED_MODE;
         channel.channel = LEDC_CHANNEL_0;
         channel.timer_sel = LEDC_TIMER_0;
-        channel.duty = 5145;
+        // 双轮版 820 µs 对应实测 +28° 前支撑俯仰。首次输出即为固定目标。
+        constexpr uint32_t front_support_us = 820;
+        const uint32_t pulse_us = board::drive_servos ? 1570 : front_support_us;
+        channel.duty = pulse_us * 65536 / 20000;
         if(ledc_channel_config(&channel) != ESP_OK){return false;}
 
-        ready = true;
-        set_camera(90);
+        ready = board::drive_servos;
         return true;
     }
 

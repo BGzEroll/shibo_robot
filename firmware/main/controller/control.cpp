@@ -57,6 +57,7 @@ namespace control
             uint64_t supported_since_us = 0;
             uint64_t departure_us = 0;
             float departure_pitch = 0.0f;
+            float toward_upright = 1.0f;
             uint64_t overspeed_since_us = 0;
 
             bool faulted = false;
@@ -125,10 +126,10 @@ namespace control
                 else if(upright_since_us == 0){upright_since_us = now;}
                 next.upright_ms = upright_now ?
                     std::min<uint64_t>((now - upright_since_us) / 1000, 100) : 0;
-                // This chassis rests on its folded legs at about -29 degrees.
+                // Fixed front plate and folded rear legs both support the body at about 29 degrees.
                 const float pitch = measured.pitch_rad - settings.balance.pitch_offset_rad;
                 const bool resting = !board::drive_servos && actions.current_mode == mode::STOP &&
-                    sensors_ready && pitch >= -0.57f && pitch <= -0.42f &&
+                    sensors_ready && fabsf(pitch) >= 0.42f && fabsf(pitch) <= 0.57f &&
                     fabsf(measured.roll_angle) < 0.20f && fabsf(measured.pitch_rate) < 0.15f &&
                     fabsf(measured.speed_m_s) < 0.06f;
                 if(!resting){supported_since_us = 0;}
@@ -138,12 +139,12 @@ namespace control
                 if(departure_us)
                 {
                     // Wheel acceleration biases accelerometer pitch while leaving the support.
-                    departure_pitch += measured.pitch_rate * dt;
+                    departure_pitch += toward_upright * measured.pitch_rate * dt;
                     if(upright_now && fabsf(departure_pitch) < settings.arm_pitch_rad){departure_us = 0;}
                 }
                 // On lift-off the wheels can briefly exceed the stationary-support speed
                 // while the gyro measures the body rotating back towards upright.
-                const float departure_speed_limit = measured.pitch_rate > 1.0f ? 0.85f : 0.65f;
+                const float departure_speed_limit = toward_upright * measured.pitch_rate > 1.0f ? 0.85f : 0.65f;
                 const bool pitch_trip = departure_us ?
                     (departure_pitch < -0.61f || departure_pitch > settings.trip_pitch_rad || fabsf(measured.roll_angle) > 0.30f ||
                      fabsf(measured.speed_m_s) > departure_speed_limit || now - departure_us > 350000 ||
@@ -183,7 +184,8 @@ namespace control
                             if(support_ready)
                             {
                                 departure_us = now;
-                                departure_pitch = pitch;
+                                toward_upright = pitch < 0.0f ? 1.0f : -1.0f;
+                                departure_pitch = -fabsf(pitch);
                             }
                             faulted = false;
                             latest.mode = mode::BOOT;

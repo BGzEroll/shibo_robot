@@ -80,6 +80,13 @@ namespace sensor
             if(elapsed < 128){out.imu.gyro[1] = 4.0f;}
             if(elapsed >= 40 && elapsed <= 50){out.left_encoder.speed_mrad_s = -53000;}
         }
+        // Exercise successful lift-off and the stuck-support timeout on both sides.
+        if(!board::drive_servos && tick_ms >= 6650 && settings.motor.right_wheel_direction == 1)
+        {
+            out.imu.angle[1] = -out.imu.angle[1];
+            out.imu.gyro[1] = -out.imu.gyro[1];
+            out.left_encoder.speed_mrad_s = -out.left_encoder.speed_mrad_s;
+        }
         if(tick_ms >= 740 && tick_ms < 760){out.imu.timestamp_us -= 15001;}
         if(tick_ms == 4690){out.imu.gyro[1] = NAN;}
         // Core 1 completes an encoder read after the cycle starts on core 0.
