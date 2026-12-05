@@ -131,7 +131,7 @@ BaseType_t xTaskCreatePinnedToCore(void (*task)(void *), const char *, uint32_t,
 
 BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, TickType_t timeout)
 {
-    if(imu_reads >= 1002)
+    if(imu_reads >= 2502)
     {
         sensor::package sample;
         assert(sensor::get_package(sample) && sample.imu.timestamp_us == imu_completed);

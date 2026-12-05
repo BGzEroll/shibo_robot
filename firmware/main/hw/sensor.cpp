@@ -260,12 +260,11 @@ namespace mpu6050
         constexpr uint8_t REG_DATA = 0x3B;
         constexpr uint8_t REG_PWR_MGMT_1 = 0x6B;
 
-        constexpr uint32_t CALIBRATION_SAMPLES = 1000;
+        constexpr uint32_t CALIBRATION_SAMPLES = 2500;
 
         constexpr float PI = 3.14159265358979323846f;
         constexpr float DEG2RAD = PI / 180.0f;
-        // At 200 Hz this is a 1 s correction time for acceleration-induced tilt error.
-        constexpr float ACC_COEF = 0.005f;
+        constexpr float ACC_CORRECTION_S = 1.0f;
 
         uint8_t reg = REG_DATA;
         uint8_t raw[14] = {};
@@ -334,7 +333,7 @@ namespace mpu6050
 
     // Each scheduled MPU slot performs one setup write or one 14-byte sample.
     constexpr uint8_t setup[][2] = {
-        {REG_PWR_MGMT_1, 0x01}, {REG_CONFIG, 0x03}, {REG_SMPLRT_DIV, 0x04},
+        {REG_PWR_MGMT_1, 0x01}, {REG_CONFIG, 0x02}, {REG_SMPLRT_DIV, 0x01},
         {REG_GYRO_CONFIG, 0x08}, {REG_ACCEL_CONFIG, 0x00}
     };
     size_t setup_index = 0;
@@ -420,22 +419,23 @@ namespace mpu6050
         {
             const float dt = static_cast<float>(now_us - last_time_us) * 1.0e-6f;
 
+            const float alpha = dt / (ACC_CORRECTION_S + dt);
             angle[0] =
-                (1.0f - ACC_COEF) *
+                (1.0f - alpha) *
                 (
                     angle[0] +
                     data.gyro[0] * dt
                 ) +
-                ACC_COEF *
+                alpha *
                 acc_roll;
 
             angle[1] =
-                (1.0f - ACC_COEF) *
+                (1.0f - alpha) *
                 (
                     angle[1] +
                     data.gyro[1] * dt
                 ) +
-                ACC_COEF *
+                alpha *
                 acc_pitch;
 
             angle[2] += data.gyro[2] * dt;
@@ -465,7 +465,7 @@ namespace sensor
 {
     namespace
     {
-        constexpr uint64_t MPU_PERIOD_US = 5000;
+        constexpr uint64_t MPU_PERIOD_US = 2000;
 
         portMUX_TYPE package_lock = portMUX_INITIALIZER_UNLOCKED;
 

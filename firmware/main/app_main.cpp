@@ -33,7 +33,7 @@ extern "C" void app_main(void)
     bool sensors_ready = sensor::init();
     if(sensors_ready)
     {
-        // The first 1000 MPU samples measure gyro bias. Keep both wheel drivers off.
+        // The first five seconds of MPU samples measure gyro bias. Keep both wheel drivers off.
         sensor::package sample{};
         const uint64_t deadline = sys_time::get_us_tick() + 8000000;
         while(!(sensors_ready = sensor::get_package(sample)) && sys_time::get_us_tick() < deadline)

@@ -14,6 +14,7 @@ namespace balance
         float linear_integral_m = 0.0f;
         float yaw_integral_rad = 0.0f;
         float linear_reference = 0.0f;
+        float slow_speed_error = 0.0f;
         float yaw_reference = 0.0f;
         wheel_counts origin{};
         bool have_origin = false;
@@ -62,6 +63,7 @@ namespace balance
         distance_target_m = heading_target_rad = pitch_trim_rad = 0.0f;
         linear_reference = 0.0f;
         yaw_reference = 0.0f;
+        slow_speed_error = 0.0f;
     }
 
     /**
@@ -103,7 +105,7 @@ namespace balance
         yaw_reference += alpha * (command.yaw_rate - yaw_reference);
 
         const bool recovering = command.mode == control::balance_mode::RECOVER;
-        const float linear_error = command.linear_feedback && !recovering ?
+        float linear_error = command.linear_feedback && !recovering ?
             linear_speed_m_s - linear_reference : 0.0f;
         const float yaw_error = command.yaw_feedback && !recovering ?
             yaw_rate_rad_s - yaw_reference : 0.0f;
@@ -134,18 +136,33 @@ namespace balance
             const float heading_error = heading_target_rad - (right_m - left_m) / 0.1142f;
             linear_integral_m = std::clamp(distance_error, -settings.linear_integral_limit_m, settings.linear_integral_limit_m);
             yaw_integral_rad = std::clamp(heading_error, -settings.yaw_integral_limit_rad, settings.yaw_integral_limit_rad);
-            if(command.linear_vel == 0.0f && command.yaw_rate == 0.0f)
+            // 静摩擦能让车停在目标附近，此时继续积累倾角会让车再次滚动。
+            if(command.linear_vel == 0.0f && command.yaw_rate == 0.0f && fabsf(distance_error) > 0.005f)
             {
                 pitch_trim_rad = std::clamp(pitch_trim_rad + 0.30f * linear_integral_m * dt_s, -0.10f, 0.10f);
             }
         }
 
+        float pitch_target = settings.pitch_offset_rad + pitch_trim_rad;
+        float pitch_rate = pitch_rate_rad_s;
+        float position = linear_integral_m;
+        float heading = yaw_integral_rad;
+        if(!board::drive_servos && !recovering)
+        {
+            // 用慢速轮速分量抑制停车后的纵向往复，保留快速扶正时的原始速度反馈。
+            slow_speed_error += dt_s / (0.16f + dt_s) * (linear_error - slow_speed_error);
+            linear_error += 0.65f * std::clamp(slow_speed_error, -0.06f, 0.06f);
+            const float acceleration = (command.linear_vel - linear_reference) / settings.reference_filter_s;
+            pitch_target += std::clamp(0.055f * acceleration, -0.055f, 0.055f);
+            pitch_rate *= 1.45f;
+            position *= 2.65f;
+            heading *= 1.55f;
+        }
         const float feedback[6] =
         {
-            pitch_rad - settings.pitch_offset_rad - pitch_trim_rad, pitch_rate_rad_s,
-            linear_error, yaw_error,
-            command.linear_feedback ? linear_integral_m : 0.0f,
-            command.yaw_feedback ? yaw_integral_rad : 0.0f
+            pitch_rad - pitch_target, pitch_rate, linear_error, yaw_error,
+            command.linear_feedback ? position : 0.0f,
+            command.yaw_feedback ? heading : 0.0f
         };
 
         float torque[2] = {};
