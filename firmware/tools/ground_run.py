@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 import serial
 
-PACKET = struct.Struct("<2sQ6i2h2H2I4BI")
+PACKET = struct.Struct("<2sQ8i2h2H2I4BI")
 STOP_BUTTON = 1 << 5
 RB = 1 << 9
 STOP_MODE = 4
@@ -33,6 +33,8 @@ class Sample(NamedTuple):
     yaw_rate_mrad_s: int
     left_uNm: int
     right_uNm: int
+    left_count: int
+    right_count: int
     left_leg_count: int
     right_leg_count: int
     bus_mV: int
@@ -127,7 +129,14 @@ def record(port, writer, duration, wait_start):
                         print("BOOT confirmed by board", flush=True)
                     if sample.mode == BALANCE_MODE and sample.flags & WHEELS_ENABLED and balanced_us is None:
                         balanced_us = sample.time_us
+                        balance_origin = sample
                         print("BALANCE confirmed by board", flush=True)
+                    if balanced_us is not None:
+                        metres_per_count = 0.0263 * math.tau / 4096
+                        left_m = (sample.left_count - balance_origin.left_count) * metres_per_count
+                        right_m = (sample.right_count - balance_origin.right_count) * metres_per_count
+                        if abs((left_m + right_m) / 2) > 0.15 or abs(right_m - left_m) / 0.1142 > 0.8:
+                            raise RuntimeError(f"zero-speed trial drifted, L={left_m:.3f} R={right_m:.3f} m")
                     if (not sample.flags & HOST_SELECTED or (saw_boot and sample.mode == STOP_MODE)
                             or (balanced_us is not None and (sample.mode != BALANCE_MODE
                                 or not sample.flags & WHEELS_ENABLED))):

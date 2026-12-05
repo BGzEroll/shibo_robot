@@ -36,13 +36,14 @@ namespace monitor
             uint64_t time_us;
             int32_t pitch_urad, pitch_rate_mrad_s, speed_mm_s, yaw_rate_mrad_s;
             int32_t left_uNm, right_uNm;
+            int32_t left_count, right_count;
             int16_t left_leg_count, right_leg_count;
             uint16_t bus_mV, upright_ms;
             uint32_t wheel_late, control_max_us;
             uint8_t state, mode, phase, flags;
             uint32_t crc;
         };
-        static_assert(sizeof(sample) == 58);
+        static_assert(sizeof(sample) == 66);
 
         void transmit(const control::status &ctrl, const leg::package &legs, const wheel::timing &pwm)
         {
@@ -59,6 +60,8 @@ namespace monitor
             s.left_leg_count = lroundf(legs.left.position_rad * counts_per_rad);
             s.right_leg_count = lroundf(legs.right.position_rad * counts_per_rad);
             s.bus_mV = lroundf(supply.voltage_V * 1000);
+            s.left_count = ctrl.measured.left_count;
+            s.right_count = ctrl.measured.right_count;
             s.upright_ms = ctrl.upright_ms;
             s.wheel_late = pwm.late_updates;
             s.control_max_us = ctrl.max_period_us;

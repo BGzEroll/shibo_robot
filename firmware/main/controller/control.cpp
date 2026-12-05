@@ -101,8 +101,11 @@ namespace control
                 measured.yaw_angle = snapshot.imu.angle[2];
                 measured.yaw_rate = snapshot.imu.gyro[2];
                 measured.roll_angle = snapshot.imu.angle[0];
-                measured.speed_m_s = wheel::forward_speed_mrad_s(snapshot.left_encoder.speed_mrad_s,
-                    snapshot.right_encoder.speed_mrad_s) * 0.001f * settings.balance.wheel_radius_m;
+                const auto speed = wheel::forward_pair(snapshot.left_encoder.speed_mrad_s, snapshot.right_encoder.speed_mrad_s);
+                const auto counts = wheel::forward_pair(snapshot.left_encoder.full_count, snapshot.right_encoder.full_count);
+                measured.speed_m_s = (speed.left + speed.right) * 0.0005f * settings.balance.wheel_radius_m;
+                measured.left_count = counts.left;
+                measured.right_count = counts.right;
                 measured.avg_leg_height = board::drive_servos ? legs.height_m : settings.balance.model_height_m;
 
                 const uint8_t stale = (!imu_ready || !fresh(snapshot.imu.timestamp_us, sampled_us, 15000)) |
@@ -207,7 +210,8 @@ namespace control
                 {
                     if(!board::drive_servos){actions.command.feedback_scale = departure_us ? 1.0f : 0.40f;}
                     torque = balance::step(measured.avg_leg_height, measured.pitch_rad, measured.pitch_rate,
-                        measured.speed_m_s, measured.yaw_rate, dt, actions.command, settings.motor.torque_limit_Nm);
+                        measured.speed_m_s, measured.yaw_rate, dt, actions.command, settings.motor.torque_limit_Nm,
+                        {measured.left_count, measured.right_count});
                     actions.command.reset_reference = false;
                     if(!std::isfinite(torque.left_Nm) || !std::isfinite(torque.right_Nm))
                     {

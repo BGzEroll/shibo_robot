@@ -37,6 +37,7 @@ namespace control
         float pitch_rate = 0.0f;
 
         float speed_m_s = 0.0f;
+        int32_t left_count = 0, right_count = 0;
 
         float yaw_angle = 0.0f;
         float yaw_rate = 0.0f;

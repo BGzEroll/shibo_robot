@@ -36,6 +36,8 @@ namespace control
 
 namespace balance
 {
+    struct wheel_counts { int32_t left, right; };
+
     struct output
     {
         float left_Nm = 0.0f;
@@ -87,7 +89,7 @@ namespace balance
     void reset();
     output step(float height_m, float pitch_rad, float pitch_rate_rad_s,
         float linear_speed_m_s, float yaw_rate_rad_s, float dt_s,
-        const control::balance_command &command = {}, float torque_limit_Nm = 0.025f);
+        const control::balance_command &command = {}, float torque_limit_Nm = 0.025f, wheel_counts counts = {});
 }
 
 #endif

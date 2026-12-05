@@ -103,9 +103,9 @@ namespace wheel
      *
      * @return 左轮为正向、右轮为反向
      */
-    float forward_speed_mrad_s(int32_t left_raw, int32_t right_raw)
+    pair forward_pair(int32_t left_raw, int32_t right_raw)
     {
-        return 0.5f * (::settings.motor.left_wheel_direction * left_raw - ::settings.motor.right_wheel_direction * right_raw);
+        return {::settings.motor.left_wheel_direction * left_raw, -::settings.motor.right_wheel_direction * right_raw};
     }
 
     /**
@@ -492,6 +492,24 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
  */
 int32_t main()
 {
+    if(!board::drive_servos)
+    {
+        balance::init(settings.balance);
+        control::balance_command hold;
+        hold.mode = control::balance_mode::BALANCE;
+        hold.yaw_feedback = true;
+        const auto at = [&](int32_t left, int32_t right) {
+            return balance::step(0.048f, 0, 0, 0, 0, 0.001f, hold, 0.025f, {left, right});
+        };
+        auto output = at(8500, -4200);
+        assert(output.left_Nm == 0 && output.right_Nm == 0);
+        output = at(7500, -5200);
+        assert(output.left_Nm < 0 && output.left_Nm == output.right_Nm);
+        balance::reset();
+        at(8500, -4200);
+        output = at(8200, -3900);
+        assert(output.left_Nm > 0 && output.right_Nm < 0);
+    }
     assert(!control::begin_configuration()); // 启动校准期间不能重启保存。
     settings.balance.model_height_m = 0.050f;
     const int8_t directions[] = {-1, 1};

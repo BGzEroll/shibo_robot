@@ -452,10 +452,10 @@ namespace wheel
         return result;
     }
 
-    float forward_speed_mrad_s(int32_t left_raw, int32_t right_raw)
+    pair forward_pair(int32_t left_raw, int32_t right_raw)
     {
-        return 0.5f * (settings.left_wheel_direction * left.direction * left_raw +
-                       settings.right_wheel_direction * right.direction * right_raw);
+        return {settings.left_wheel_direction * left.direction * left_raw,
+                settings.right_wheel_direction * right.direction * right_raw};
     }
 
     /**

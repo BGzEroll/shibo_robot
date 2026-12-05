@@ -1,4 +1,5 @@
 #include "balance.h"
+#include "board.h"
 
 #include <algorithm>
 #include <cmath>
@@ -14,6 +15,10 @@ namespace balance
         float yaw_integral_rad = 0.0f;
         float linear_reference = 0.0f;
         float yaw_reference = 0.0f;
+        wheel_counts origin{};
+        bool have_origin = false;
+        float distance_target_m = 0.0f, heading_target_rad = 0.0f;
+        float pitch_trim_rad = 0.0f;
 
         /**
          * @brief 在模型的有效质心高度范围内计算反馈增益
@@ -53,6 +58,8 @@ namespace balance
     {
         linear_integral_m = 0.0f;
         yaw_integral_rad = 0.0f;
+        have_origin = false;
+        distance_target_m = heading_target_rad = pitch_trim_rad = 0.0f;
         linear_reference = 0.0f;
         yaw_reference = 0.0f;
     }
@@ -73,7 +80,7 @@ namespace balance
      */
     output step(float height_m, float pitch_rad, float pitch_rate_rad_s,
         float linear_speed_m_s, float yaw_rate_rad_s, float dt_s,
-        const control::balance_command &command, float torque_limit_Nm)
+        const control::balance_command &command, float torque_limit_Nm, wheel_counts counts)
     {
         if(command.mode == control::balance_mode::OFF)
         {
@@ -103,19 +110,39 @@ namespace balance
 
         const float old_linear = linear_integral_m;
         const float old_yaw = yaw_integral_rad;
-        linear_integral_m = std::clamp(linear_integral_m - linear_error * dt_s,
-            -settings.linear_integral_limit_m, settings.linear_integral_limit_m);
-        yaw_integral_rad = command.yaw_feedback ? std::clamp(yaw_integral_rad - yaw_error * dt_s,
-            -settings.yaw_integral_limit_rad, settings.yaw_integral_limit_rad) : 0.0f;
         if(recovering)
         {
             linear_integral_m = 0.0f;
             yaw_integral_rad = 0.0f;
         }
+        else if(board::drive_servos)
+        {
+            linear_integral_m = std::clamp(old_linear - linear_error * dt_s,
+                -settings.linear_integral_limit_m, settings.linear_integral_limit_m);
+            yaw_integral_rad = command.yaw_feedback ? std::clamp(old_yaw - yaw_error * dt_s,
+                -settings.yaw_integral_limit_rad, settings.yaw_integral_limit_rad) : 0.0f;
+        }
+        else
+        {
+            if(!have_origin){origin = counts; have_origin = true;}
+            const float metres_per_count = settings.wheel_radius_m * (6.28318530718f / 4096.0f);
+            const float left_m = (counts.left - origin.left) * metres_per_count;
+            const float right_m = (counts.right - origin.right) * metres_per_count;
+            distance_target_m += linear_reference * dt_s;
+            heading_target_rad += yaw_reference * dt_s;
+            const float distance_error = distance_target_m - (left_m + right_m) * 0.5f;
+            const float heading_error = heading_target_rad - (right_m - left_m) / 0.1142f;
+            linear_integral_m = std::clamp(distance_error, -settings.linear_integral_limit_m, settings.linear_integral_limit_m);
+            yaw_integral_rad = std::clamp(heading_error, -settings.yaw_integral_limit_rad, settings.yaw_integral_limit_rad);
+            if(command.linear_vel == 0.0f && command.yaw_rate == 0.0f)
+            {
+                pitch_trim_rad = std::clamp(pitch_trim_rad + 0.30f * linear_integral_m * dt_s, -0.10f, 0.10f);
+            }
+        }
 
         const float feedback[6] =
         {
-            pitch_rad - settings.pitch_offset_rad, pitch_rate_rad_s,
+            pitch_rad - settings.pitch_offset_rad - pitch_trim_rad, pitch_rate_rad_s,
             linear_error, yaw_error,
             command.linear_feedback ? linear_integral_m : 0.0f,
             command.yaw_feedback ? yaw_integral_rad : 0.0f
@@ -134,7 +161,7 @@ namespace balance
         }
 
         // 饱和时只接受减少饱和程度的积分，避免长期积累恢复冲击。
-        if(saturated)
+        if(board::drive_servos && saturated)
         {
             if(fabsf(linear_integral_m) > fabsf(old_linear)){linear_integral_m = old_linear;}
             if(fabsf(yaw_integral_rad) > fabsf(old_yaw)){yaw_integral_rad = old_yaw;}

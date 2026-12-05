@@ -47,9 +47,9 @@ class GroundRunTest(unittest.TestCase):
             self.assertIn("STOP confirmed", log)
             self.assertEqual(rows[-1]["mode"], "4")
             self.assertTrue(any(int(r["flags"]) & 1 for r in rows))
-            if scenario == "lost":
+            if scenario in ("lost", "drift"):
                 self.assertNotEqual(process.returncode, 0)
-                self.assertIn("lost telemetry", log)
+                self.assertIn("lost telemetry" if scenario == "lost" else "trial drifted", log)
             else:
                 self.assertEqual(process.returncode, 0, log)
             if scenario == "hold":
@@ -97,7 +97,10 @@ class GroundRunTest(unittest.TestCase):
                 if scenario == "lost" and tick > armed_at + 8:
                     continue
             period_us = 100000 if scenario == "hold" else 10000
-            packet = struct.pack("<2sQ6i2h2H2I4B", b"ST", tick * period_us, *([0] * 12),
+            fields = [0] * 14
+            if scenario == "drift" and armed_at is not None and tick > armed_at + 8:
+                fields[6] = fields[7] = -4200
+            packet = struct.pack("<2sQ8i2h2H2I4B", b"ST", tick * period_us, *fields,
                                  state, mode, 0, flags)
             frame = packet + struct.pack("<I", zlib.crc32(packet))
             if tick == 2:
@@ -107,6 +110,9 @@ class GroundRunTest(unittest.TestCase):
 
     def test_balance_then_stop(self):
         self.run_trial("balanced")
+
+    def test_encoder_drift_stops_zero_speed_trial(self):
+        self.run_trial("drift")
 
     def test_hold_until_stop(self):
         self.run_trial("hold")

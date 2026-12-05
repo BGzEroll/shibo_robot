@@ -26,7 +26,8 @@ namespace wheel
 
     timing get_timing();
     bool init(const config &settings = {});
-    float forward_speed_mrad_s(int32_t left_raw, int32_t right_raw);
+    struct pair { int32_t left, right; };
+    pair forward_pair(int32_t left_raw, int32_t right_raw);
     void set_target(int32_t left_uNm, int32_t right_uNm, bool enabled);
 }
 
