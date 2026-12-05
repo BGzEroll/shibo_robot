@@ -122,7 +122,7 @@ namespace balance
         };
 
         float torque[2] = {};
-        const float scale = settings.torque_scale *
+        const float scale = settings.torque_scale * command.feedback_scale *
             (recovering ? command.recover_blend : 1.0f);
         bool saturated = false;
         for(uint32_t side = 0; side < 2; side++)

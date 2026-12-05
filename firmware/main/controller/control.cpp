@@ -54,8 +54,13 @@ namespace control
             uint64_t previous_us = sys_time::get_us_tick();
             uint64_t action_time_us = previous_us;
             uint64_t upright_since_us = 0;
+            uint64_t supported_since_us = 0;
+            uint64_t departure_us = 0;
+            float departure_pitch = 0.0f;
+            uint64_t overspeed_since_us = 0;
 
             bool faulted = false;
+            uint8_t stale_at_trip = 0;
             arm_state fault_reason = arm_state::tripped_sensor;
             bool was_enabled = false;
             TickType_t wake = xTaskGetTickCount();
@@ -100,9 +105,10 @@ namespace control
                     snapshot.right_encoder.speed_mrad_s) * 0.001f * settings.balance.wheel_radius_m;
                 measured.avg_leg_height = board::drive_servos ? legs.height_m : settings.balance.model_height_m;
 
-                const bool sensors_ready = imu_ready && fresh(snapshot.imu.timestamp_us, sampled_us, 15000) &&
-                    fresh(snapshot.left_encoder.timestamp_us, sampled_us, 5000) &&
-                    fresh(snapshot.right_encoder.timestamp_us, sampled_us, 5000);
+                const uint8_t stale = (!imu_ready || !fresh(snapshot.imu.timestamp_us, sampled_us, 15000)) |
+                    (!fresh(snapshot.left_encoder.timestamp_us, sampled_us, 5000) << 1) |
+                    (!fresh(snapshot.right_encoder.timestamp_us, sampled_us, 5000) << 2);
+                const bool sensors_ready = stale == 0;
 
                 const bool leg_ready = !board::drive_servos || (legs.left.valid && legs.right.valid &&
                     fresh(legs.left.timestamp_us, sampled_us, 100000) && fresh(legs.right.timestamp_us, sampled_us, 100000) &&
@@ -116,18 +122,46 @@ namespace control
                 else if(upright_since_us == 0){upright_since_us = now;}
                 next.upright_ms = upright_now ?
                     std::min<uint64_t>((now - upright_since_us) / 1000, 100) : 0;
-                const bool pitch_trip =
-                    fabsf(measured.pitch_rad - settings.balance.pitch_offset_rad) > settings.trip_pitch_rad;
+                // This chassis rests on its folded legs at about -29 degrees.
+                const float pitch = measured.pitch_rad - settings.balance.pitch_offset_rad;
+                const bool resting = !board::drive_servos && actions.current_mode == mode::STOP &&
+                    sensors_ready && pitch >= -0.57f && pitch <= -0.42f &&
+                    fabsf(measured.roll_angle) < 0.20f && fabsf(measured.pitch_rate) < 0.15f &&
+                    fabsf(measured.speed_m_s) < 0.06f;
+                if(!resting){supported_since_us = 0;}
+                else if(!supported_since_us){supported_since_us = now;}
+                const bool support_ready = supported_since_us && now - supported_since_us >= 100000;
+                if(actions.current_mode != mode::BOOT){departure_us = 0;}
+                if(departure_us)
+                {
+                    // Wheel acceleration biases accelerometer pitch while leaving the support.
+                    departure_pitch += measured.pitch_rate * dt;
+                    if(upright_now && fabsf(departure_pitch) < settings.arm_pitch_rad){departure_us = 0;}
+                }
+                // On lift-off the wheels can briefly exceed the stationary-support speed
+                // while the gyro measures the body rotating back towards upright.
+                const float departure_speed_limit = measured.pitch_rate > 1.0f ? 0.85f : 0.65f;
+                const bool pitch_trip = departure_us ?
+                    (departure_pitch < -0.61f || departure_pitch > settings.trip_pitch_rad || fabsf(measured.roll_angle) > 0.30f ||
+                     fabsf(measured.speed_m_s) > departure_speed_limit || now - departure_us > 350000 ||
+                     (now - departure_us > 150000 && departure_pitch < -0.44f)) :
+                    fabsf(pitch) > settings.trip_pitch_rad;
 
                 portENTER_CRITICAL(&lock);
                 const bool configuring = maintenance;
                 portEXIT_CRITICAL(&lock);
                 const bool monitoring_pitch = was_enabled || actions.current_mode == mode::BOOT;
-                const bool ready = !configuring && input_ready && sensors_ready && leg_ready &&
+                const bool overspeed = !board::drive_servos && was_enabled &&
+                    fabsf(actions.command.linear_vel) < 0.01f && fabsf(measured.speed_m_s) > 0.85f;
+                if(!overspeed){overspeed_since_us = 0;}
+                else if(!overspeed_since_us){overspeed_since_us = now;}
+                const bool speed_trip = overspeed_since_us && now - overspeed_since_us >= 60000;
+                const bool ready = !speed_trip && !configuring && input_ready && sensors_ready && leg_ready &&
                     battery.valid && !timed_out && !(monitoring_pitch && pitch_trip);
-                next.can_arm = actions.current_mode == mode::STOP && ready && !battery.low && next.upright_ms == 100;
+                next.can_arm = actions.current_mode == mode::STOP && ready && !battery.low && (next.upright_ms == 100 || support_ready);
                 if(!ready && monitoring_pitch)
                 {
+                    stale_at_trip = stale;
                     faulted = true;
                     fault_reason = pitch_trip ? arm_state::tripped_pitch : arm_state::tripped_sensor;
                 }
@@ -143,6 +177,11 @@ namespace control
                         const bool can_start = next.can_arm && !maintenance && !(input.pressed & buttons::START);
                         if(can_start)
                         {
+                            if(support_ready)
+                            {
+                                departure_us = now;
+                                departure_pitch = pitch;
+                            }
                             faulted = false;
                             latest.mode = mode::BOOT;
                         }
@@ -162,10 +201,11 @@ namespace control
                 }
 
                 const bool enable = ready && !faulted && !pitch_trip &&
-                    actions.command.mode != balance_mode::OFF && (was_enabled || next.upright_ms == 100);
+                    actions.command.mode != balance_mode::OFF && (was_enabled || next.upright_ms == 100 || departure_us);
                 balance::output torque;
                 if(enable)
                 {
+                    if(!board::drive_servos){actions.command.feedback_scale = departure_us ? 1.0f : 0.40f;}
                     torque = balance::step(measured.avg_leg_height, measured.pitch_rad, measured.pitch_rate,
                         measured.speed_m_s, measured.yaw_rate, dt, actions.command, settings.motor.torque_limit_Nm);
                     actions.command.reset_reference = false;
@@ -180,11 +220,12 @@ namespace control
                 }
                 else{balance::reset();}
 
+                next.stale_sensors = faulted ? stale_at_trip : stale;
                 next.enabled = enable && !faulted;
                 next.left_torque_Nm = torque.left_Nm;
                 next.right_torque_Nm = torque.right_Nm;
                 next.mode = actions.current_mode;
-                next.phase = actions.phase;
+                next.phase = departure_us && next.mode == mode::BOOT ? 2 : actions.phase;
                 next.calibration_sent = legs.calibration_sent;
 
                 if(faulted){next.state = fault_reason;}

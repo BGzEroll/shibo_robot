@@ -139,7 +139,7 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
         assert(sample.left_encoder.full_count > sample.right_encoder.full_count);
         assert(sample.right_encoder.speed_mrad_s > 0);
         assert(setup_writes == 6 && missed_imu);
-        assert(selects == 3 && sensor::right_max_interval_us() >= 3000);
+        assert(selects == 3 && sensor::right_max_interval_us() >= 1000 && sensor::right_max_interval_us() < 2500);
         throw finished{};
     }
     uint64_t next = clock_us + timeout * 1000;

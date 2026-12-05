@@ -66,7 +66,7 @@ namespace monitor
             s.mode = static_cast<uint8_t>(ctrl.mode);
             s.phase = ctrl.phase;
             s.flags = ctrl.enabled | (legs.left.valid << 1) | (legs.right.valid << 2) |
-                ((ctrl.source == control::input_source::HOST) << 3) | (ctrl.can_arm << 4);
+                ((ctrl.source == control::input_source::HOST) << 3) | (ctrl.can_arm << 4) | (ctrl.stale_sensors << 5);
             s.crc = esp_rom_crc32_le(0, reinterpret_cast<const uint8_t *>(&s), offsetof(sample, crc));
             uart_write_bytes(UART_NUM_0, &s, sizeof(s));
         }

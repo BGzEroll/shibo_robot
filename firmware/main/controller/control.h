@@ -61,6 +61,7 @@ namespace control
         uint32_t max_period_us = 0;
         uint32_t upright_ms = 0;
 
+        uint8_t stale_sensors = 0; // bit 0 = IMU, 1 = left encoder, 2 = right encoder
         bool enabled = false;
         bool can_arm = false;
         bool calibration_sent = false;

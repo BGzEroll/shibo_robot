@@ -25,6 +25,7 @@ namespace control
         float direct_right = 0.0f;
 
         float recover_blend = 1.0f;
+        float feedback_scale = 1.0f;
 
         bool yaw_feedback = false;
         bool linear_feedback = true;

@@ -117,7 +117,7 @@ namespace i2c
     // Retry only once the peripheral is idle and its interrupt has been serviced.
     bool stalled(const context &bus, uint64_t now)
     {
-        return now - bus.submit_time_us >= 3000 && !bus.hardware->status_reg.bus_busy &&
+        return now - bus.submit_time_us >= 1000 && !bus.hardware->status_reg.bus_busy &&
             !bus.hardware->int_status.val && bus.pending;
     }
 
@@ -264,7 +264,8 @@ namespace mpu6050
 
         constexpr float PI = 3.14159265358979323846f;
         constexpr float DEG2RAD = PI / 180.0f;
-        constexpr float ACC_COEF = 0.02f;
+        // At 200 Hz this is a 1 s correction time for acceleration-induced tilt error.
+        constexpr float ACC_COEF = 0.005f;
 
         uint8_t reg = REG_DATA;
         uint8_t raw[14] = {};
@@ -593,7 +594,7 @@ namespace sensor
                     0,
                     UINT32_MAX,
                     &notification,
-                    pdMS_TO_TICKS(3));
+                    pdMS_TO_TICKS(1));
 
                 if(notification & i2c::LEFT_DONE)
                 {
@@ -626,6 +627,7 @@ namespace sensor
                 {
                     if(right_reading_imu)
                     {
+                        next_imu_time_us = now_us;
                         resume_right_encoder();
                     }
                     else

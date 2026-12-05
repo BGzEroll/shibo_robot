@@ -9,6 +9,7 @@
 #include "hw/gamepad.h"
 #include "controller/input.h"
 #include "freertos/task.h"
+#include <algorithm>
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -71,6 +72,14 @@ namespace sensor
         out = {};
         out.imu.timestamp_us = clock_us;
         if((tick_ms >= 3500 && tick_ms < 3510) || tick_ms == 5050){out.imu.angle[1] = 0.6f;}
+        if(!board::drive_servos && tick_ms >= 6650){out.imu.angle[1] = -0.51f;}
+        if(!board::drive_servos && settings.motor.left_wheel_direction == 1 && tick_ms >= 6830)
+        {
+            const uint32_t elapsed = std::min(128U, tick_ms - 6830);
+            out.imu.angle[1] = -0.51f + elapsed * 0.004f;
+            if(elapsed < 128){out.imu.gyro[1] = 4.0f;}
+            if(elapsed >= 40 && elapsed <= 50){out.left_encoder.speed_mrad_s = -53000;}
+        }
         if(tick_ms >= 740 && tick_ms < 760){out.imu.timestamp_us -= 15001;}
         if(tick_ms == 4690){out.imu.gyro[1] = NAN;}
         // Core 1 completes an encoder read after the cycle starts on core 0.
@@ -200,7 +209,7 @@ namespace battery
      */
     state get()
     {
-        return {8.0f, true, !board::drive_servos && tick_ms >= 6600};
+        return {8.0f, true, !board::drive_servos && tick_ms >= 6600 && tick_ms < 6640};
     }
 }
 
@@ -249,7 +258,7 @@ namespace host
         out.timestamp_us = clock_us;
         out.stream_id = 1;
         out.buttons = control::buttons::RB;
-        out.press_count[9] = tick_ms < 6550 ? 1 : 2;
+        out.press_count[9] = tick_ms < 6550 ? 1 : tick_ms < 6800 ? 2 : 3;
         return true;
     }
 
@@ -321,7 +330,7 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 711){assert(enabled);}
     if(tick_ms == 741)
     {
-        assert(!enabled && control::get_status().state == control::arm_state::tripped_sensor);
+        assert(!enabled && current.state == control::arm_state::tripped_sensor && current.stale_sensors == 1);
     }
     if(tick_ms == 940)
     {
@@ -451,6 +460,27 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     {
         assert(!enabled && current.mode == control::mode::STOP && !current.can_arm);
         assert(current.state == control::arm_state::low_battery);
+    }
+    if(tick_ms == 6680){assert(!current.can_arm);}
+    if(tick_ms == 6770){assert(current.can_arm && !current.enabled && !current.upright_ms);}
+    if(tick_ms == 6850)
+    {
+        assert(enabled && current.phase == 2 && current.mode == control::mode::BOOT);
+        assert(fabsf(current.left_torque_Nm) <= settings.motor.torque_limit_Nm);
+    }
+    if(tick_ms == 6970)
+    {
+        if(settings.motor.left_wheel_direction == 1){assert(enabled && current.mode == control::mode::BOOT);}
+        else
+        {
+            assert(!enabled && current.mode == control::mode::STOP && current.state == control::arm_state::tripped_pitch);
+            throw finished{};
+        }
+    }
+    if(tick_ms == 7240)
+    {
+        assert(enabled && current.mode == control::mode::BALANCE);
+        input.buttons = 0;
         throw finished{};
     }
 }
@@ -485,7 +515,7 @@ int32_t main()
             catch(const finished &)
             {
             }
-            assert(!enabled);
+            assert(!enabled || (!board::drive_servos && left == 1 && tick_ms == 7240));
         }
     }
     puts("safety tests passed: wheel directions, elapsed time, stale IMU, rearm, config lock, input loss, pitch, deadline, torque guard");
