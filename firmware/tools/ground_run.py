@@ -1,4 +1,4 @@
-"""Record the board's 100 Hz UART telemetry. --wait-start accepts start, probe and stop on stdin."""
+"""Record the board's 100 Hz UART telemetry. --wait-start accepts start, probe, stop and abort on stdin."""
 import argparse
 import csv
 import math
@@ -16,10 +16,12 @@ import serial
 
 PACKET = struct.Struct("<2sQ8i2h2H2I4B2h2BI")
 STOP_BUTTON = 1 << 5
+PARK_BUTTON = 1 << 4
 RB = 1 << 9
 STOP_MODE = 4
 BOOT_MODE = 0
 BALANCE_MODE = 1
+SIT_MODE = 2
 WHEELS_ENABLED = 1
 HOST_SELECTED = 1 << 3
 CAN_ARM = 1 << 4
@@ -105,6 +107,42 @@ def stop_and_record(port, buffer, writer, last_us):
     raise RuntimeError("no board confirmation of STOP")
 
 
+def park_on_rear(port, buffer, writer):
+    start = time.monotonic()
+    next_send = start
+    request_time = settled_from = None
+    sitting = stopped = False
+    while time.monotonic() - start < 3.0:
+        now = time.monotonic()
+        if select.select([sys.stdin], [], [], 0)[0]:
+            line = sys.stdin.readline()
+            if not line or line.strip() == "abort":
+                raise InterruptedError("rear parking aborted")
+        if now >= next_send:
+            send(port, PARK_BUTTON if request_time is not None and now - request_time < .14 else 0)
+            next_send = now + .04
+        for sample in receive(port, buffer):
+            writer.writerow(sample)
+            if request_time is None and sample.mode == BALANCE_MODE and abs(sample.speed_mm_s) < 100:
+                request_time = now
+                next_send = now
+            if sitting and sample.mode == BALANCE_MODE and sample.flags & WHEELS_ENABLED:
+                print("Rear tilt not reached, continuing balance", flush=True)
+                return False
+            sitting |= sample.mode == SIT_MODE
+            stopped = sample.mode == STOP_MODE and not sample.flags & WHEELS_ENABLED
+            on_rear = -570000 <= sample.pitch_urad <= -420000
+            if sitting and stopped and on_rear and abs(sample.pitch_rate_mrad_s) < 100 and abs(sample.speed_mm_s) < 40:
+                if settled_from is None:
+                    settled_from = sample.time_us
+            else:
+                settled_from = None
+            if settled_from is not None and sample.time_us - settled_from >= 250000:
+                print(f"Parked at {math.degrees(sample.pitch_urad * 1e-6):.1f} deg", flush=True)
+                return True
+    raise RuntimeError(f"rear parking incomplete, SIT={sitting}, STOP={stopped}")
+
+
 def record(port, writer, duration, wait_start):
     buffer = bytearray()
     opened = time.monotonic()
@@ -182,12 +220,16 @@ def record(port, writer, duration, wait_start):
                     raise RuntimeError("board did not enter BOOT")
                 if balanced_us is None and now - started > 5:
                     raise RuntimeError("board did not reach BALANCE")
-                if duration is not None and balanced_us is not None and last.time_us - balanced_us >= duration * 1e6:
-                    return
+            park_due = (duration is not None and balanced_us is not None
+                        and last.time_us - balanced_us >= duration * 1e6)
             if wait_start and select.select([sys.stdin], [], [], 0)[0]:
                 line = sys.stdin.readline()
-                if not line or line.strip() == "stop":
+                if not line or line.strip() == "abort":
                     return
+                if line.strip() in ("stop", "park"):
+                    if balanced_us is None:
+                        return
+                    park_due = True
                 if line.strip() == "probe" and balanced_us is not None and step_end is None:
                     probe_steps.extend(PROBE)
                     step_end = next_send = now
@@ -199,6 +241,13 @@ def record(port, writer, duration, wait_start):
                         prestart.clear()
                         started = now
                         next_send = 0
+            if park_due:
+                if park_on_rear(port, buffer, writer):
+                    return
+                probe_steps.clear()
+                step_end = duration = None
+                linear_axis = yaw_axis = 0
+                last_frame = time.monotonic()
     finally:
         writer.writerows(prestart)
         if started is not None:

@@ -22,6 +22,7 @@ namespace control::action
             int8_t jump_linear = 0;
             int8_t jump_turn = 0;
             float target_yaw = 0.0f;
+            float park_start_pitch = 0.0f;
 
             float camera_deg = 90.0f;
         };
@@ -313,6 +314,13 @@ namespace control::action
             command.reset_reference = modifier && (input.pressed & buttons::B);
             if(!board::drive_servos)
             {
+                if((input.pressed & buttons::SHARE) && fabsf(measured.speed_m_s) < 0.10f)
+                {
+                    enter(mode::SIT);
+                    value.park_start_pitch = measured.pitch_rad;
+                    command.linear_vel = command.yaw_rate = 0.0f;
+                    return command;
+                }
                 if(input.pressed & buttons::A){leg::nudge_fixed_pose(0);}
                 else if(input.pressed & buttons::UP){leg::nudge_fixed_pose(18);}
                 else if(input.pressed & buttons::DOWN){leg::nudge_fixed_pose(-18);}
@@ -398,6 +406,30 @@ namespace control::action
                 command = boot(input, measured, legs, tick_ms);
                 break;
             case mode::SIT:
+                if(!board::drive_servos)
+                {
+                    if(measured.pitch_rad <= -0.44f && measured.pitch_rate <= 0.0f){return stop();}
+                    if(value.timer_ms >= 650 && measured.pitch_rad <= -0.20f){return stop();}
+                    if(value.timer_ms >= 650 || measured.pitch_rate > 0.9f)
+                    {
+                        enter(mode::BALANCE);
+                        command.mode = balance_mode::BALANCE;
+                        command.yaw_feedback = command.reset_reference = true;
+                        break;
+                    }
+                    // Slow the rearward rotation before contact at about -0.50 rad.
+                    const float rear_rate = std::clamp(6.0f * (measured.pitch_rad + 0.46f), 0.7f, 1.7f);
+                    const float gravity = 0.030f * (measured.pitch_rad - value.park_start_pitch);
+                    const float braking = 0.012f * (measured.pitch_rate + rear_rate);
+                    const float wheel_brake = std::clamp(-0.040f * measured.speed_m_s, -0.009f, 0.009f);
+                    const float common = std::clamp(gravity + braking + wheel_brake, -0.023f, 0.012f);
+                    const float yaw_brake = std::clamp(0.005f * measured.yaw_rate, -0.006f, 0.006f);
+                    command.mode = balance_mode::DIRECT;
+                    command.direct_left = common + yaw_brake;
+                    command.direct_right = common - yaw_brake;
+                    break;
+                }
+                [[fallthrough]];
             case mode::MIDDLE_CALIBRATION:
                 command = sit(input, measured, legs, battery_low);
                 break;

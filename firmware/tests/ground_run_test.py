@@ -22,7 +22,7 @@ class GroundRunTest(unittest.TestCase):
             master, slave = pty.openpty()
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
-            limit = ["--hold"] if scenario in ("hold", "probe") else ["--seconds", "0.15"]
+            limit = ["--hold"] if scenario in ("hold", "probe", "park") else ["--seconds", "0.15"]
             with subprocess.Popen(
                 [sys.executable, str(RECORDER), "--port", os.ttyname(slave), "--wait-start",
                  *limit, "--output", str(output)],
@@ -54,6 +54,9 @@ class GroundRunTest(unittest.TestCase):
                 self.assertIn("lost telemetry" if scenario == "lost" else "trial drifted", log)
             else:
                 self.assertEqual(process.returncode, 0, log)
+            if scenario == "park":
+                self.assertIn("Parked at -28.6 deg", log)
+                self.assertIn(16, commands)
             if scenario == "hold":
                 active = [int(r["time_us"]) for r in rows if r["mode"] == "1"]
                 self.assertGreater(active[-1] - active[0], 5_000_000)
@@ -64,7 +67,7 @@ class GroundRunTest(unittest.TestCase):
         start = time.monotonic()
         asked = cancelled = stopped = False
         moving = release = None
-        armed_at = None
+        armed_at = parked_at = None
         tick = 0
         while process.poll() is None and time.monotonic() - start < 5:
             if select.select([master], [], [], 0.01)[0]:
@@ -89,6 +92,8 @@ class GroundRunTest(unittest.TestCase):
                 commands.append(buttons)
                 if buttons == 512 and armed_at is None:
                     armed_at = tick
+                if buttons == 16 and parked_at is None:
+                    parked_at = tick
                 if buttons == 32:
                     stopped = True
             if not commands:
@@ -110,11 +115,17 @@ class GroundRunTest(unittest.TestCase):
                     mode, state, flags = 1, 5, 15
                 if scenario == "lost" and tick > armed_at + 8:
                     continue
-            if scenario == "probe" and armed_at is not None and tick == armed_at + 10:
-                process.stdin.write(b"probe\n")
+            if scenario in ("probe", "park") and armed_at is not None and tick == armed_at + 10:
+                process.stdin.write((scenario + "\n").encode())
                 process.stdin.flush()
             period_us = 100000 if scenario == "hold" else 10000
             fields = [0] * 14
+            if parked_at is not None:
+                if tick < parked_at + 4:
+                    mode, state, flags = 2, 5, 15
+                else:
+                    mode, state, flags = 4, 8, 30
+                    fields[0] = -500000
             if scenario == "drift" and armed_at is not None and tick > armed_at + 8:
                 fields[6] = fields[7] = -4200
             packet = struct.pack("<2sQ8i2h2H2I4B2h2B", b"ST", tick * period_us, *fields,
@@ -136,6 +147,9 @@ class GroundRunTest(unittest.TestCase):
 
     def test_probe_pulse_returns_to_neutral(self):
         self.run_trial("probe")
+
+    def test_park_on_rear_support(self):
+        self.run_trial("park")
 
     def test_hold_until_stop(self):
         self.run_trial("hold")

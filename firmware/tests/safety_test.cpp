@@ -87,6 +87,11 @@ namespace sensor
             out.imu.rate[1] = -out.imu.rate[1];
             out.left_encoder.speed_mrad_s = -out.left_encoder.speed_mrad_s;
         }
+        if(!board::drive_servos && tick_ms >= 7280 && settings.motor.right_wheel_direction == -1)
+        {
+            out.imu.angle[1] = tick_ms < 7300 ? -0.23f : -0.45f;
+            out.imu.rate[1] = -2.0f;
+        }
         if(tick_ms >= 740 && tick_ms < 760){out.imu.timestamp_us -= 15001;}
         if(tick_ms == 4690){out.imu.rate[1] = NAN;}
         // Core 1 completes an encoder read after the cycle starts on core 0.
@@ -267,6 +272,11 @@ namespace host
         out.timestamp_us = clock_us;
         out.stream_id = 1;
         out.buttons = control::buttons::RB;
+        if(tick_ms >= 7240)
+        {
+            out.press_count[4] = 1;
+            out.buttons = tick_ms < 7260 ? control::buttons::SHARE : 0;
+        }
         out.press_count[9] = tick_ms < 6550 ? 1 : tick_ms < 6800 ? 2 : 3;
         return true;
     }
@@ -490,6 +500,25 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     {
         assert(enabled && current.mode == control::mode::BALANCE);
         input.buttons = 0;
+    }
+    if(tick_ms == 7272)
+    {
+        assert(enabled && current.mode == control::mode::SIT);
+        assert(fabsf(current.left_torque_Nm - 0.012f) < 1e-6f);
+        assert(current.left_torque_Nm == current.right_torque_Nm);
+    }
+    if(tick_ms == 7295 && settings.motor.right_wheel_direction == -1)
+    {
+        assert(enabled && current.left_torque_Nm < 0 && current.right_torque_Nm < 0);
+    }
+    if(tick_ms == 7320 && settings.motor.right_wheel_direction == -1)
+    {
+        assert(!enabled && current.mode == control::mode::STOP);
+        throw finished{};
+    }
+    if(tick_ms == 7920)
+    {
+        assert(enabled && current.mode == control::mode::BALANCE);
         throw finished{};
     }
 }
@@ -542,7 +571,7 @@ int32_t main()
             catch(const finished &)
             {
             }
-            assert(!enabled || (!board::drive_servos && left == 1 && tick_ms == 7240));
+            assert(!enabled || (!board::drive_servos && left == 1 && tick_ms == 7920));
         }
     }
     puts("safety tests passed: wheel directions, elapsed time, stale IMU, rearm, config lock, input loss, pitch, deadline, torque guard");
