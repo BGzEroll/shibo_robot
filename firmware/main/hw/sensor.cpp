@@ -304,14 +304,13 @@ namespace mpu6050
     unsigned group_index = 0;
     bool discard = false, have_previous = false;
     float previous[4]{};
-    unsigned reads = 0, counts = 0, discarded = 0, resets = 0;
 
     void start_transfer()
     {
         switch(next)
         {
-            case transfer::count: ++counts; i2c::read(i2c::right, &count_reg, count, sizeof count); break;
-            case transfer::packet: ++reads; i2c::read(i2c::right, &fifo_reg, packet, sizeof packet); break;
+            case transfer::count: i2c::read(i2c::right, &count_reg, count, sizeof count); break;
+            case transfer::packet: i2c::read(i2c::right, &fifo_reg, packet, sizeof packet); break;
             case transfer::reset:
             case transfer::enable:
                 i2c::begin(i2c::right);
@@ -326,12 +325,11 @@ namespace mpu6050
         next = transfer::reset;
         deadline = 0;
         have_previous = false;
-        ++resets;
     }
 
     bool decode(uint64_t now, sensor::imu_data &out)
     {
-        float q[4], norm = 0, dot = 0;
+        float q[4], norm = 0;
         for(unsigned i = 0; i < 4; ++i)
         {
             const uint8_t *p = packet + 4*i;
@@ -339,14 +337,20 @@ namespace mpu6050
                 (uint32_t(p[2]) << 8) | p[3];
             q[i] = int32_t(word) * (1.0f / 1073741824.0f);
             norm += q[i]*q[i];
-            dot += previous[i]*q[i];
         }
         if(fabsf(norm - 1) > 0.02f){resync(); return false;}
+        if(!first_sample){first_sample = now;}
+        if(!have_previous || now - first_sample < 18000000)
+        {
+            memcpy(previous, q, sizeof q);
+            have_previous = true;
+            return false;
+        }
         const float w=q[0], x=q[1], y=q[2], z=q[3];
         // Vector part of conjugate(previous) * current gives body-axis rates.
         // The MPU samples every 5 ms irrespective of I²C scheduling jitter.
-        const float scale = dot < 0 ? -400.0f : 400.0f;
         const float a=previous[0], b=previous[1], c=previous[2], d=previous[3];
+        const float scale = a*w + b*x + c*y + d*z < 0 ? -400.0f : 400.0f;
         out.rate[0] = scale * (a*x - b*w - c*z + d*y);
         out.rate[1] = scale * (a*y + b*z - c*w - d*x);
         out.rate[2] = scale * (a*z - b*y + c*x - d*w);
@@ -354,18 +358,8 @@ namespace mpu6050
         out.angle[1] = asinf(std::clamp(2*(w*y-z*x), -1.0f, 1.0f));
         out.angle[2] = atan2f(2*(w*z+x*y), 1-2*(y*y+z*z));
         memcpy(previous, q, sizeof q);
-        if(!first_sample){first_sample = now;}
-        static bool reported = false;
-        if(!reported && now - first_sample >= 18000000)
-        {
-            std::printf("DMP 16B: %u FIFO reads, %u count reads, %u discarded, %u resets in %llu us\n",
-                reads, counts, discarded, resets, (unsigned long long)(now - first_sample));
-            reported = true;
-        }
-        const bool ready = have_previous && now-first_sample >= 18000000;
-        have_previous = true;
         out.timestamp_us = now;
-        return ready;
+        return true;
     }
 
     bool complete(uint64_t now, sensor::imu_data &data)
@@ -386,7 +380,6 @@ namespace mpu6050
         }
         if(discard)
         {
-            ++discarded;
             have_previous = false;
             next = transfer::count;
             deadline = now;
