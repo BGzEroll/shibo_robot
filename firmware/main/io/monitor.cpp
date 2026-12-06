@@ -32,10 +32,10 @@ namespace monitor
         // Little-endian UART record. Keep the checksum last for stream resynchronization.
         struct __attribute__((packed)) sample
         {
-            char sync[2] = {'S', 'T'};
+            char sync[2] = {'S', 'V'};
             uint64_t time_us;
             int32_t pitch_urad, pitch_rate_mrad_s, speed_mm_s, yaw_rate_mrad_s;
-            int32_t left_uNm, right_uNm;
+            int32_t left_mV, right_mV, requested_left_mV, requested_right_mV;
             int32_t left_count, right_count;
             int16_t left_leg_count, right_leg_count;
             uint16_t bus_mV, upright_ms;
@@ -45,23 +45,24 @@ namespace monitor
             uint8_t left_leg_c, right_leg_c;
             uint32_t crc;
         };
-        static_assert(sizeof(sample) == 72);
+        static_assert(sizeof(sample) == 80);
 
         void transmit(const control::status &ctrl, const leg::package &legs, const wheel::timing &pwm)
         {
-            const auto supply = battery::get();
             sample s{};
             s.time_us = ctrl.timestamp_us;
             s.pitch_urad = lroundf(ctrl.measured.pitch_rad * 1e6f);
             s.pitch_rate_mrad_s = lroundf(ctrl.measured.pitch_rate * 1000);
             s.speed_mm_s = lroundf(ctrl.measured.speed_m_s * 1000);
             s.yaw_rate_mrad_s = lroundf(ctrl.measured.yaw_rate * 1000);
-            s.left_uNm = lroundf(ctrl.left_torque_Nm * 1e6f);
-            s.right_uNm = lroundf(ctrl.right_torque_Nm * 1e6f);
+            s.left_mV = lroundf(ctrl.left_voltage_V * 1000);
+            s.right_mV = lroundf(ctrl.right_voltage_V * 1000);
+            s.requested_left_mV = lroundf(ctrl.requested_left_V * 1000);
+            s.requested_right_mV = lroundf(ctrl.requested_right_V * 1000);
             constexpr float counts_per_rad = 4096.0f / 6.28318530718f;
             s.left_leg_count = lroundf(legs.left.position_rad * counts_per_rad);
             s.right_leg_count = lroundf(legs.right.position_rad * counts_per_rad);
-            s.bus_mV = lroundf(supply.voltage_V * 1000);
+            s.bus_mV = lroundf(ctrl.bus_V * 1000);
             s.left_count = ctrl.measured.left_count;
             s.right_count = ctrl.measured.right_count;
             s.upright_ms = ctrl.upright_ms;

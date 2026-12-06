@@ -82,6 +82,8 @@ namespace battery
                     normal_count = 0;
                 }
 
+                current.q15_per_mV = current.valid && current.voltage_V > 0.0f ?
+                    32.768f / current.voltage_V : 0.0f;
                 portENTER_CRITICAL(&lock);
                 latest = current;
                 portEXIT_CRITICAL(&lock);

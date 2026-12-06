@@ -119,7 +119,7 @@ class GroundRunTest(unittest.TestCase):
                 process.stdin.write((scenario + "\n").encode())
                 process.stdin.flush()
             period_us = 100000 if scenario == "hold" else 10000
-            fields = [0] * 14
+            fields = [0] * 16
             if parked_at is not None:
                 if tick < parked_at + 4:
                     mode, state, flags = 2, 5, 15
@@ -127,8 +127,8 @@ class GroundRunTest(unittest.TestCase):
                     mode, state, flags = 4, 8, 30
                     fields[0] = -500000
             if scenario == "drift" and armed_at is not None and tick > armed_at + 8:
-                fields[6] = fields[7] = -4200
-            packet = struct.pack("<2sQ8i2h2H2I4B2h2B", b"ST", tick * period_us, *fields,
+                fields[8] = fields[9] = -4200
+            packet = struct.pack("<2sQ10i2h2H2I4B2h2B", b"SV", tick * period_us, *fields,
                                  state, mode, 0, flags, -31, 42, 36, 37)
             frame = packet + struct.pack("<I", zlib.crc32(packet))
             if tick == 2:

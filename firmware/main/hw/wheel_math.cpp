@@ -1,5 +1,5 @@
 #include "wheel_math.h"
-#include "battery.h"
+#include <cmath>
 #include <algorithm>
 #include "esp_attr.h"
 
@@ -84,33 +84,8 @@ namespace wheel
         return result;
     }
 
-    bool voltage_model::refresh(uint64_t now_us, const config &settings)
+    int32_t normalize_mV(int32_t requested_mV, float q15_per_mV)
     {
-        if(now_us - voltage_time_us < 50000){return voltage_ready;}
-        voltage_time_us = now_us;
-        return update(settings);
-    }
-
-    bool voltage_model::update(const config &settings)
-    {
-        const battery::state voltage = battery::get();
-        voltage_ready = voltage.valid && voltage.voltage_V > 0.0f;
-        if(!voltage_ready){return false;}
-
-        const float scale = Q15_ONE / voltage.voltage_V;
-        alignment_uq = static_cast<int32_t>(3.0f * scale + 0.5f);
-        torque_gain_q16 = static_cast<int32_t>(settings.phase_resistance_ohm /
-            settings.kt_Nm_A * scale / 1000000.0f * 65536.0f + 0.5f);
-        bemf_gain_q14 = static_cast<int32_t>(settings.ke_V_s_rad *
-            scale / 1000.0f * 16384.0f + 0.5f);
-        return true;
-    }
-
-
-    int32_t IRAM_ATTR voltage_model::q_voltage(int32_t torque_uNm, int32_t speed_mrad_s) const
-    {
-        const int64_t uq = (static_cast<int64_t>(torque_uNm) * torque_gain_q16 >> 16) +
-            (static_cast<int64_t>(speed_mrad_s) * bemf_gain_q14 >> 14);
-        return std::clamp<int64_t>(uq, -OUTPUT_LIMIT, OUTPUT_LIMIT);
+        return std::clamp<int32_t>(std::lround(requested_mV * q15_per_mV), -OUTPUT_LIMIT, OUTPUT_LIMIT);
     }
 }

@@ -32,9 +32,9 @@ Jc_poly = polyfit(vecnorm(yz_mm,2,2) * 1e-3, Jc_data, 3);
 % Iv_dot=v_ref-v，Iyaw_dot=yaw_ref-yaw_dot。
 % Bryson 权重表示允许偏差；单轮力矩按当前电机的可用物理力矩设置。
 allowable_state = [deg2rad(5), deg2rad(150), 0.30, 2.0, 0.08, 0.30];
-allowable_torque_Nm = 0.020;
+allowable_voltage_V = 3.08;
 Q = diag(1 ./ allowable_state.^2);
-Ru = eye(2) / allowable_torque_Nm^2;
+Ru = eye(2) / allowable_voltage_V^2;
 G = zeros(2,6,numel(L_vec));
 models = cell(numel(L_vec),2);
 for i = 1:numel(L_vec)
@@ -52,9 +52,12 @@ for i = 1:numel(L_vec)
     yaw_gain = D*r / (m*D^2*r^2 + Iw*D^2 + 2*Iyaw*r^2);
     B(4,:) = [-yaw_gain, yaw_gain];
     C = [0 0 1 0; 0 0 0 1]; % 两路积分跟踪轮线速度和偏航角速度
+    B = B * 0.0065; % 初始低速输入增益，N·m/V，待整车辨识
+    wheel_rate = [0,0,1/r,-D/r; 0,0,1/r,D/r];
+    A = A - B * (0.0634 * wheel_rate); % 悬空扫压的速度阻尼，单位 V/(rad/s)
     plant = c2d(ss(A,B,C,zeros(2)), Ts, 'zoh');
     K = lqi(plant,Q,Ru);
-    G(:,:,i) = -K; % 固件直接执行 torque = gain * feedback。
+    G(:,:,i) = -K; % 固件直接执行 voltage = gain * feedback。
     % 离散 lqi 用前向欧拉更新速度误差积分。
     models{i,1} = [plant.A, zeros(4,2); -Ts*C, eye(2)];
     models{i,2} = [plant.B; zeros(2,2)];
@@ -85,7 +88,7 @@ for i = 1:numel(L_vec)
     max_pole_radius = max(max_pole_radius,max(abs(eig(models{i,1}+models{i,2}*fitted))));
 end
 assert(max_pole_radius < 1,'三次拟合后的闭环不稳定，请缩小范围或调整权重。');
-result.version = 2;
+result.version = 3;
 % 显式嵌套向量，保证 JSON 次序为 [左/右][六状态][四系数]。
 result.balance.gain_poly = cell(1,2);
 for side = 1:2
@@ -98,13 +101,13 @@ end
 result.balance.height_min_m = min(L_vec);
 result.balance.height_max_m = max(L_vec);
 result.balance.model_height_m = 0.048;
-result.balance.torque_scale = 1;
-result.motor.torque_limit_Nm = 0.025;
+result.balance.voltage_scale = 1;
+result.motor.voltage_limit_V = 3.85;
 fid = fopen(output_file,'w');
 assert(fid >= 0,'无法打开输出文件。');
 cleanup = onCleanup(@() fclose(fid));
 fprintf(fid,'%s\n',jsonencode(result,PrettyPrint=true));
 fprintf('已导出 %s\n最大拟合误差 %.6g，最大离散极点模 %.9f\n', ...
     output_file,max_fit_error,max_pole_radius);
-fprintf('这是物理模型候选值，需要验证转矩常数、坐标方向、质心高度和实机效果。\n');
+fprintf('这是物理模型候选值，需要验证电压输入增益、坐标方向、质心高度和实机效果。\n');
 end

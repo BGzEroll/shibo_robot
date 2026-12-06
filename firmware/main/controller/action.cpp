@@ -188,8 +188,8 @@ namespace control::action
             if(value.phase == DAMP)
             {
                 command.mode = balance_mode::DIRECT;
-                command.direct_left = 0.005f;
-                command.direct_right = 0.005f;
+                command.direct_left_V = 0.77f;
+                command.direct_right_V = 0.77f;
                 if(fabsf(measured.pitch_rad) >= 0.25f || value.timer_ms >= 1000)
                 {
                     value.phase = SEATED;
@@ -419,14 +419,14 @@ namespace control::action
                     }
                     // Slow the rearward rotation before contact at about -0.50 rad.
                     const float rear_rate = std::clamp(6.0f * (measured.pitch_rad + 0.46f), 0.7f, 1.7f);
-                    const float gravity = 0.030f * (measured.pitch_rad - value.park_start_pitch);
-                    const float braking = 0.012f * (measured.pitch_rate + rear_rate);
-                    const float wheel_brake = std::clamp(-0.040f * measured.speed_m_s, -0.009f, 0.009f);
-                    const float common = std::clamp(gravity + braking + wheel_brake, -0.023f, 0.012f);
-                    const float yaw_brake = std::clamp(0.005f * measured.yaw_rate, -0.006f, 0.006f);
+                    const float gravity = 4.62f * (measured.pitch_rad - value.park_start_pitch);
+                    const float braking = 1.85f * (measured.pitch_rate + rear_rate);
+                    const float wheel_brake = std::clamp(-6.16f * measured.speed_m_s, -1.39f, 1.39f);
+                    const float common = std::clamp(gravity + braking + wheel_brake, -3.54f, 1.85f);
+                    const float yaw_brake = std::clamp(0.77f * measured.yaw_rate, -0.92f, 0.92f);
                     command.mode = balance_mode::DIRECT;
-                    command.direct_left = common + yaw_brake;
-                    command.direct_right = common - yaw_brake;
+                    command.direct_left_V = common + yaw_brake;
+                    command.direct_right_V = common - yaw_brake;
                     break;
                 }
                 [[fallthrough]];

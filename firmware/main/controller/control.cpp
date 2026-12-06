@@ -6,6 +6,7 @@
 #include "config.h"
 #include "board.h"
 #include "hw/wheel.h"
+#include "hw/wheel_math.h"
 #include "hw/sensor.h"
 #include "leg.h"
 #include "hw/battery.h"
@@ -207,32 +208,37 @@ namespace control
 
                 const bool enable = ready && !faulted && !pitch_trip &&
                     actions.command.mode != balance_mode::OFF && (was_enabled || next.upright_ms == 100 || departure_us);
-                balance::output torque;
+                balance::output voltage;
                 if(enable)
                 {
                     if(!board::drive_servos){actions.command.feedback_scale = departure_us ? 1.0f : 0.40f;}
                     // Advance the last 200 Hz pitch sample to this 1 kHz control tick.
                     const float age_s = std::min<uint64_t>(sampled_us - snapshot.imu.timestamp_us, 5000) * 1e-6f;
                     const float pitch_now = measured.pitch_rad + measured.pitch_rate * age_s;
-                    torque = balance::step(measured.avg_leg_height, pitch_now, measured.pitch_rate,
-                        measured.speed_m_s, measured.yaw_rate, dt, actions.command, settings.motor.torque_limit_Nm,
+                    const float limit_V = std::min(settings.motor.voltage_limit_V,
+                        battery.voltage_V * wheel::max_bus_fraction);
+                    voltage = balance::step(measured.avg_leg_height, pitch_now, measured.pitch_rate,
+                        measured.speed_m_s, measured.yaw_rate, dt, actions.command, limit_V,
                         {measured.left_count, measured.right_count});
                     actions.command.reset_reference = false;
-                    if(!std::isfinite(torque.left_Nm) || !std::isfinite(torque.right_Nm))
+                    if(!std::isfinite(voltage.requested_left_V) || !std::isfinite(voltage.requested_right_V))
                     {
                         faulted = true;
                         fault_reason = arm_state::tripped_sensor;
                         actions = action::stop();
                         balance::reset();
-                        torque = {};
+                        voltage = {};
                     }
                 }
                 else{balance::reset();}
 
                 next.stale_sensors = faulted ? stale_at_trip : stale;
                 next.enabled = enable && !faulted;
-                next.left_torque_Nm = torque.left_Nm;
-                next.right_torque_Nm = torque.right_Nm;
+                next.bus_V = battery.voltage_V;
+                next.requested_left_V = voltage.requested_left_V;
+                next.requested_right_V = voltage.requested_right_V;
+                next.left_voltage_V = voltage.left_V;
+                next.right_voltage_V = voltage.right_V;
                 next.mode = actions.current_mode;
                 next.phase = departure_us && next.mode == mode::BOOT ? 2 : actions.phase;
                 next.calibration_sent = legs.calibration_sent;
@@ -249,8 +255,8 @@ namespace control
                 portENTER_CRITICAL(&lock);
                 next.can_arm = next.can_arm && next.mode == mode::STOP && !maintenance;
                 if(maintenance){next.enabled = false;}
-                wheel::set_target(static_cast<int32_t>(roundf(torque.left_Nm * 1.0e6f)),
-                    static_cast<int32_t>(roundf(torque.right_Nm * 1.0e6f)), next.enabled);
+                wheel::set_target(static_cast<int32_t>(roundf(voltage.left_V * 1000)),
+                    static_cast<int32_t>(roundf(voltage.right_V * 1000)), next.enabled, battery.q15_per_mV);
                 latest = next;
                 portEXIT_CRITICAL(&lock);
 

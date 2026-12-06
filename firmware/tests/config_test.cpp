@@ -108,7 +108,7 @@ int32_t main()
         std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
     json = cJSON_Parse(candidate.c_str());
     assert(config::from_json(json, copy));
-    assert(copy.balance.torque_scale == 1 && copy.balance.height_min_m == 0.031f);
+    assert(copy.balance.voltage_scale == 1 && copy.balance.height_min_m == 0.031f);
     for(uint32_t side = 0; side < 2; side++)
     {
         for(uint32_t row = 0; row < 6; row++)
@@ -124,7 +124,7 @@ int32_t main()
 
     // 局部更新、错误矩阵和错误标量不会部分写入配置。
     json = cJSON_Parse(
-        "{\"version\":2,\"network\":{\"wifi_ssid\":\"robot\",\"wifi_password\":\"secret\","
+        "{\"version\":3,\"network\":{\"wifi_ssid\":\"robot\",\"wifi_password\":\"secret\","
         "\"gamepad_address\":\"aa:bb:cc:dd:ee:ff\"},"
         "\"balance\":{\"pitch_offset_rad\":0.01},"
         "\"motor\":{\"left_wheel_direction\":1,\"right_wheel_direction\":-1}}");
@@ -136,19 +136,19 @@ int32_t main()
     const float previous = copy.balance.pitch_offset_rad;
     const char *invalid_configs[] =
     {
-        "{\"version\":2,\"balance\":{\"pitch_offset_rad\":0.1,\"gain_poly\":[1,2]}}",
+        "{\"version\":3,\"balance\":{\"pitch_offset_rad\":0.1,\"gain_poly\":[1,2]}}",
         "{}",
         "{\"version\":1}",
-        "{\"version\":2,\"motor\":{\"kt_Nm_A\":0}}",
-        "{\"version\":2,\"leg\":{\"height_feedback\":1}}",
-        "{\"version\":2,\"network\":{\"gamepad_address\":\"no-address\"}}",
-        "{\"version\":2,\"balance\":{\"height_min_m\":0.09,\"height_max_m\":0.04}}",
-        "{\"version\":2,\"motor\":{\"left_wheel_direction\":0}}",
-        "{\"version\":2,\"motor\":{\"right_wheel_direction\":0.5}}",
-        "{\"version\":2,\"motor\":{\"left_wheel_direction\":1.5}}",
-        "{\"version\":2,\"motor\":{\"right_wheel_direction\":2}}",
-        "{\"version\":2,\"motor\":{\"left_wheel_direction\":true}}",
-        "{\"version\":2,\"motor\":{\"left_wheel_direction\":-1,\"right_wheel_direction\":0}}"
+        "{\"version\":3,\"motor\":{\"voltage_limit_V\":0}}",
+        "{\"version\":3,\"leg\":{\"height_feedback\":1}}",
+        "{\"version\":3,\"network\":{\"gamepad_address\":\"no-address\"}}",
+        "{\"version\":3,\"balance\":{\"height_min_m\":0.09,\"height_max_m\":0.04}}",
+        "{\"version\":3,\"motor\":{\"left_wheel_direction\":0}}",
+        "{\"version\":3,\"motor\":{\"right_wheel_direction\":0.5}}",
+        "{\"version\":3,\"motor\":{\"left_wheel_direction\":1.5}}",
+        "{\"version\":3,\"motor\":{\"right_wheel_direction\":2}}",
+        "{\"version\":3,\"motor\":{\"left_wheel_direction\":true}}",
+        "{\"version\":3,\"motor\":{\"left_wheel_direction\":-1,\"right_wheel_direction\":0}}"
     };
     for(const char *bad : invalid_configs)
     {
@@ -163,14 +163,14 @@ int32_t main()
     const double invalid_numbers[] = {NAN, INFINITY, -INFINITY};
     for(double number : invalid_numbers)
     {
-        json = cJSON_Parse("{\"version\":2,\"balance\":{\"pitch_offset_rad\":0}}");
+        json = cJSON_Parse("{\"version\":3,\"balance\":{\"pitch_offset_rad\":0}}");
         cJSON_SetNumberValue(cJSON_GetObjectItem(cJSON_GetObjectItem(json, "balance"),
             "pitch_offset_rad"), number);
         assert(!config::from_json(json, copy));
         assert(copy.balance.pitch_offset_rad == previous);
         cJSON_Delete(json);
 
-        json = cJSON_Parse("{\"version\":2,\"leg\":{\"height_poly\":[0,0,0,0]}}");
+        json = cJSON_Parse("{\"version\":3,\"leg\":{\"height_poly\":[0,0,0,0]}}");
         cJSON_SetNumberValue(cJSON_GetArrayItem(cJSON_GetObjectItem(cJSON_GetObjectItem(json, "leg"),
             "height_poly"), 0), number);
         assert(!config::from_json(json, copy));

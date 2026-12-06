@@ -7,13 +7,9 @@ namespace wheel
 {
     struct config
     {
-        float phase_resistance_ohm = 12.27166f;
-        float kt_Nm_A = 0.0796f;
-        float ke_V_s_rad = 0.0796f;
-
         int8_t left_wheel_direction = -1;
         int8_t right_wheel_direction = -1;
-        float torque_limit_Nm = 0.025f;
+        float voltage_limit_V = 3.85f;
     };
 
     struct timing
@@ -28,7 +24,7 @@ namespace wheel
     bool init(const config &settings = {});
     struct pair { int32_t left, right; };
     pair forward_pair(int32_t left_raw, int32_t right_raw);
-    void set_target(int32_t left_uNm, int32_t right_uNm, bool enabled);
+    void set_target(int32_t left_mV, int32_t right_mV, bool enabled, float q15_per_mV);
 }
 
 #endif

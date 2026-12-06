@@ -20,9 +20,9 @@ namespace control
         float linear_vel = 0.0f;
         float yaw_rate = 0.0f;
 
-        // 左右轮目标力矩均以前进为正，单位 N·m。
-        float direct_left = 0.0f;
-        float direct_right = 0.0f;
+        // 左右轮目标电压均以前进为正，单位 V。
+        float direct_left_V = 0.0f;
+        float direct_right_V = 0.0f;
 
         float recover_blend = 1.0f;
         float feedback_scale = 1.0f;
@@ -40,8 +40,10 @@ namespace balance
 
     struct output
     {
-        float left_Nm = 0.0f;
-        float right_Nm = 0.0f;
+        float left_V = 0.0f;
+        float right_V = 0.0f;
+        float requested_left_V = 0.0f;
+        float requested_right_V = 0.0f;
     };
 
     struct config
@@ -52,20 +54,20 @@ namespace balance
         float gain_poly[2][6][4] =
         {
             {
-                {24.68240166f, -6.43085289f, 1.335113049f, 0.183026284f},
-                {-7.616827011f, 1.993671179f, -0.0162033122f, 0.01299167611f},
-                {-111.8216476f, 25.30939102f, -1.995349765f, 0.1719118208f},
-                {0.0f, 0.0f, 0.0f, 0.008074741811f},
-                {7.148843765f, -1.419345975f, 0.06916838884f, -0.1706775278f},
-                {0.0f, 0.0f, 0.0f, -0.04610298574f}
+                {3829.104004f, -1000.155396f, 210.1267548f, 28.21607971f},
+                {-1182.341187f, 310.2153931f, -2.234579563f, 2.006257534f},
+                {-17109.89844f, 3868.537842f, -304.0461121f, 29.02061844f},
+                {0.0f, 0.0f, 0.0f, 1.115859151f},
+                {1032.383911f, -198.019104f, 8.456412315f, -26.30652618f},
+                {0.0f, 0.0f, 0.0f, -7.116026878f}
             },
             {
-                {24.68240166f, -6.43085289f, 1.335113049f, 0.183026284f},
-                {-7.616827011f, 1.993671179f, -0.0162033122f, 0.01299167611f},
-                {-111.8216476f, 25.30939102f, -1.995349765f, 0.1719118208f},
-                {0.0f, 0.0f, 0.0f, -0.008074741811f},
-                {7.148843765f, -1.419345975f, 0.06916838884f, -0.1706775278f},
-                {0.0f, 0.0f, 0.0f, 0.04610298574f}
+                {3829.104004f, -1000.155396f, 210.1267548f, 28.21607971f},
+                {-1182.341187f, 310.2153931f, -2.234579563f, 2.006257534f},
+                {-17109.89844f, 3868.537842f, -304.0461121f, 29.02061844f},
+                {0.0f, 0.0f, 0.0f, -1.115859151f},
+                {1032.383911f, -198.019104f, 8.456412315f, -26.30652618f},
+                {0.0f, 0.0f, 0.0f, 7.116026878f}
             }
         };
 
@@ -76,8 +78,8 @@ namespace balance
 
         float pitch_offset_rad = 0.0f;
 
-        // 物理力矩增益的调试比例；不用于补偿错误的电机参数。
-        float torque_scale = 1.0f;
+        // 电压反馈增益的整体比例。
+        float voltage_scale = 1.0f;
 
         float reference_filter_s = 0.08f;
 
@@ -89,7 +91,7 @@ namespace balance
     void reset();
     output step(float height_m, float pitch_rad, float pitch_rate_rad_s,
         float linear_speed_m_s, float yaw_rate_rad_s, float dt_s,
-        const control::balance_command &command = {}, float torque_limit_Nm = 0.025f, wheel_counts counts = {});
+        const control::balance_command &command = {}, float voltage_limit_V = 3.85f, wheel_counts counts = {});
 }
 
 #endif

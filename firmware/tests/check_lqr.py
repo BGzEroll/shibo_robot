@@ -1,4 +1,4 @@
-"""独立复算前进力矩坐标下的 MATLAB 候选模型和 float32 调度闭环。
+"""独立复算前进电压坐标下的 MATLAB 候选模型和 float32 调度闭环。
 运行：python tests/check_lqr.py（需要 numpy / scipy）。
 """
 import json
@@ -17,7 +17,7 @@ samples = np.array([
 jc = np.polyfit(np.linalg.norm(samples, axis=1) * 1e-3,
     np.array([310700,315200,320500,327000,334300,345200,358300,372200,381300]) * 1e-9, 3)
 Q = np.diag(1 / np.array([np.deg2rad(5), np.deg2rad(150), .30, 2., .08, .30]) ** 2)
-Ru = np.eye(2) / .020 ** 2
+Ru = np.eye(2) / 3.08 ** 2
 
 
 def model(L):
@@ -31,6 +31,9 @@ def model(L):
     B[2,:] = r*(M*L*L + M*r*L + J)/den
     c = D*r/(m*D*D*r*r + Iw*D*D + 2*Iyaw*r*r)
     B[3,:] = [-c, c]
+    B *= 0.0065  # 首次上车的低速输入增益估计，N·m/V
+    wheel_rate = np.array([[0., 0., 1/r, -D/r], [0., 0., 1/r, D/r]])
+    A -= B @ (0.0634 * wheel_rate)  # 悬空扫压得到的轮速阻尼，只进入离线对象模型
     zoh = expm(np.block([[A, B], [np.zeros((2,6))]]) * .001)
     Ad = np.eye(6)
     Ad[:4,:4] = zoh[:4,:4]

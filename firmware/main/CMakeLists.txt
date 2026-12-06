@@ -1,4 +1,11 @@
-idf_component_register(SRCS "app_main.cpp" "config.cpp"
+option(SHIBO_WHEEL_BENCH "Build the suspended-wheel voltage test entry point" OFF)
+if(SHIBO_WHEEL_BENCH)
+    set(app_entry "../tests/wheel_bench.cpp")
+else()
+    set(app_entry "app_main.cpp")
+endif()
+
+idf_component_register(SRCS "${app_entry}" "config.cpp"
                              "sys_time.cpp"
                              "hw/sensor.cpp" "hw/wheel.cpp" "hw/wheel_math.cpp"
                              "hw/leg_servo.cpp"

@@ -25,8 +25,8 @@ namespace
     uint32_t tick_ms = 0;
     void (*control_task)(void *) = nullptr;
     bool enabled = false;
-    int32_t left_foc_uNm = 0;
-    int32_t right_foc_uNm = 0;
+    int32_t left_foc_mV = 0;
+    int32_t right_foc_mV = 0;
     uint32_t pose_updates = 0;
     uint32_t pose_before_trip = 0;
     control::remote_input input;
@@ -123,16 +123,16 @@ namespace wheel
     /**
      * @brief 记录控制任务的电机使能状态
      *
-     * @param[in] left_uNm 左轮目标力矩，单位 μN·m
-     * @param[in] right_uNm 右轮目标力矩，单位 μN·m
+     * @param[in] left_mV 左轮目标电压，单位 mV
+     * @param[in] right_mV 右轮目标电压，单位 mV
      * @param[in] active 是否使能输出
      */
-    void set_target(int32_t left_uNm, int32_t right_uNm, bool active)
+    void set_target(int32_t left_mV, int32_t right_mV, bool active, float)
     {
-        assert(std::abs(left_uNm) <= 25000 && std::abs(right_uNm) <= 25000);
+        assert(std::abs(left_mV) <= 3850 && std::abs(right_mV) <= 3850);
         enabled = active;
-        left_foc_uNm = ::settings.motor.left_wheel_direction * left_uNm;
-        right_foc_uNm = ::settings.motor.right_wheel_direction * right_uNm;
+        left_foc_mV = ::settings.motor.left_wheel_direction * left_mV;
+        right_foc_mV = ::settings.motor.right_wheel_direction * right_mV;
     }
 }
 
@@ -317,10 +317,10 @@ BaseType_t xTaskCreatePinnedToCore(
 void vTaskDelayUntil(TickType_t *, TickType_t)
 {
     const control::status current = control::get_status();
-    assert(left_foc_uNm == settings.motor.left_wheel_direction *
-        static_cast<int32_t>(roundf(current.left_torque_Nm * 1.0e6f)));
-    assert(right_foc_uNm == settings.motor.right_wheel_direction *
-        static_cast<int32_t>(roundf(current.right_torque_Nm * 1.0e6f)));
+    assert(left_foc_mV == settings.motor.left_wheel_direction *
+        static_cast<int32_t>(roundf(current.left_voltage_V * 1000)));
+    assert(right_foc_mV == settings.motor.right_wheel_direction *
+        static_cast<int32_t>(roundf(current.right_voltage_V * 1000)));
 
     tick_ms++;
     clock_us += tick_ms <= 100 ? 2000 : 1000;
@@ -425,7 +425,7 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 4001)
     {
         assert(fabsf(current.measured.speed_m_s - settings.balance.wheel_radius_m * 1.5f) < 1e-7f);
-        assert(current.left_torque_Nm != 0 && current.right_torque_Nm != 0);
+        assert(current.left_voltage_V != 0 && current.right_voltage_V != 0);
     }
     if(tick_ms == 4110)
     {
@@ -450,7 +450,7 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
         const control::status state = control::get_status();
         assert(!enabled && state.state == control::arm_state::tripped_sensor);
         assert(state.mode == control::mode::STOP && state.phase == 0);
-        assert(state.left_torque_Nm == 0 && state.right_torque_Nm == 0);
+        assert(state.left_voltage_V == 0 && state.right_voltage_V == 0);
     }
     if(tick_ms == 5000)
     {
@@ -485,7 +485,7 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 6850)
     {
         assert(enabled && current.phase == 2 && current.mode == control::mode::BOOT);
-        assert(fabsf(current.left_torque_Nm) <= settings.motor.torque_limit_Nm);
+        assert(fabsf(current.left_voltage_V) <= settings.motor.voltage_limit_V);
     }
     if(tick_ms == 6970)
     {
@@ -504,12 +504,12 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 7272)
     {
         assert(enabled && current.mode == control::mode::SIT);
-        assert(fabsf(current.left_torque_Nm - 0.012f) < 1e-6f);
-        assert(current.left_torque_Nm == current.right_torque_Nm);
+        assert(fabsf(current.left_voltage_V - 1.85f) < 1e-6f);
+        assert(current.left_voltage_V == current.right_voltage_V);
     }
     if(tick_ms == 7295 && settings.motor.right_wheel_direction == -1)
     {
-        assert(enabled && current.left_torque_Nm < 0 && current.right_torque_Nm < 0);
+        assert(enabled && current.left_voltage_V < 0 && current.right_voltage_V < 0);
     }
     if(tick_ms == 7320 && settings.motor.right_wheel_direction == -1)
     {
@@ -537,16 +537,16 @@ int32_t main()
         hold.mode = control::balance_mode::BALANCE;
         hold.yaw_feedback = true;
         const auto at = [&](int32_t left, int32_t right) {
-            return balance::step(0.048f, 0, 0, 0, 0, 0.001f, hold, 0.025f, {left, right});
+            return balance::step(0.048f, 0, 0, 0, 0, 0.001f, hold, 3.85f, {left, right});
         };
         auto output = at(8500, -4200);
-        assert(output.left_Nm == 0 && output.right_Nm == 0);
+        assert(output.left_V == 0 && output.right_V == 0);
         output = at(7500, -5200);
-        assert(output.left_Nm < 0 && output.left_Nm == output.right_Nm);
+        assert(output.left_V < 0 && output.left_V == output.right_V);
         balance::reset();
         at(8500, -4200);
         output = at(8200, -3900);
-        assert(output.left_Nm > 0 && output.right_Nm < 0);
+        assert(output.left_V > 0 && output.right_V < 0);
     }
     assert(!control::begin_configuration()); // 启动校准期间不能重启保存。
     settings.balance.model_height_m = 0.050f;
@@ -574,5 +574,5 @@ int32_t main()
             assert(!enabled || (!board::drive_servos && left == 1 && tick_ms == 7920));
         }
     }
-    puts("safety tests passed: wheel directions, elapsed time, stale IMU, rearm, config lock, input loss, pitch, deadline, torque guard");
+    puts("safety tests passed: wheel directions, elapsed time, stale IMU, rearm, config lock, input loss, pitch, deadline, voltage limit");
 }

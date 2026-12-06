@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 import serial
 
-PACKET = struct.Struct("<2sQ8i2h2H2I4B2h2BI")
+PACKET = struct.Struct("<2sQ10i2h2H2I4B2h2BI")
 STOP_BUTTON = 1 << 5
 PARK_BUTTON = 1 << 4
 RB = 1 << 9
@@ -33,8 +33,10 @@ class Sample(NamedTuple):
     pitch_rate_mrad_s: int
     speed_mm_s: int
     yaw_rate_mrad_s: int
-    left_uNm: int
-    right_uNm: int
+    left_mV: int
+    right_mV: int
+    requested_left_mV: int
+    requested_right_mV: int
     left_count: int
     right_count: int
     left_leg_count: int
@@ -76,7 +78,7 @@ def send(port, buttons, linear_axis=0, yaw_axis=0):
 def receive(port, buffer):
     buffer.extend(port.read(port.in_waiting or 1))
     while len(buffer) >= PACKET.size:
-        pos = buffer.find(b"ST")
+        pos = buffer.find(b"SV")
         if pos < 0:
             del buffer[:-1]
             break

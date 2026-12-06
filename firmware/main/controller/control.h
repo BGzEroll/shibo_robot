@@ -56,8 +56,10 @@ namespace control
 
         feedback measured;
 
-        float left_torque_Nm = 0.0f;
-        float right_torque_Nm = 0.0f;
+        float bus_V = 0.0f;
+        float requested_left_V = 0.0f, requested_right_V = 0.0f;
+        float left_voltage_V = 0.0f;
+        float right_voltage_V = 0.0f;
 
         uint32_t max_period_us = 0;
         uint32_t upright_ms = 0;

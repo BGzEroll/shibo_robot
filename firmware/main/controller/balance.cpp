@@ -78,13 +78,13 @@ namespace balance
      * @param[in] yaw_rate_rad_s 偏航角速度，单位 rad/s
      * @param[in] dt_s 控制周期，单位 s
      * @param[in] command 本周期平衡指令
-     * @param[in] torque_limit_Nm 单轮力矩上限，单位 N·m
+     * @param[in] voltage_limit_V 单轮电压上限，单位 V
      *
-     * @return 限幅后的左右轮前进力矩，单位 N·m
+     * @return 各轮的限幅电压和原始请求，单位 V
      */
     output step(float height_m, float pitch_rad, float pitch_rate_rad_s,
         float linear_speed_m_s, float yaw_rate_rad_s, float dt_s,
-        const control::balance_command &command, float torque_limit_Nm, wheel_counts counts)
+        const control::balance_command &command, float voltage_limit_V, wheel_counts counts)
     {
         if(command.mode == control::balance_mode::OFF)
         {
@@ -97,8 +97,9 @@ namespace balance
         if(command.mode == control::balance_mode::DIRECT)
         {
             reset();
-            return {std::clamp(command.direct_left, -torque_limit_Nm, torque_limit_Nm),
-                std::clamp(command.direct_right, -torque_limit_Nm, torque_limit_Nm)};
+            return {std::clamp(command.direct_left_V, -voltage_limit_V, voltage_limit_V),
+                std::clamp(command.direct_right_V, -voltage_limit_V, voltage_limit_V),
+                command.direct_left_V, command.direct_right_V};
         }
 
         update_gain(height_m);
@@ -113,6 +114,8 @@ namespace balance
         float yaw_error = command.yaw_feedback && !recovering ?
             yaw_rate_rad_s - yaw_reference : 0.0f;
 
+        const float old_distance_target = distance_target_m, old_heading_target = heading_target_rad;
+        const float old_trim = pitch_trim_rad;
         const float old_linear = linear_integral_m;
         const float old_yaw = yaw_integral_rad;
         if(recovering)
@@ -175,16 +178,18 @@ namespace balance
             command.yaw_feedback ? heading : 0.0f
         };
 
-        float torque[2] = {};
-        const float scale = settings.torque_scale * command.feedback_scale *
+        float requested[2] = {};
+        float volts[2] = {};
+        const float scale = settings.voltage_scale * command.feedback_scale *
             (recovering ? command.recover_blend : 1.0f);
         bool saturated = false;
         for(uint32_t side = 0; side < 2; side++)
         {
-            for(uint32_t i = 0; i < 6; i++){torque[side] += gain[side][i] * feedback[i];}
-            torque[side] *= scale;
-            saturated = saturated || fabsf(torque[side]) > torque_limit_Nm;
-            torque[side] = std::clamp(torque[side], -torque_limit_Nm, torque_limit_Nm);
+            for(uint32_t i = 0; i < 6; i++){volts[side] += gain[side][i] * feedback[i];}
+            volts[side] *= scale;
+            requested[side] = volts[side];
+            saturated = saturated || fabsf(volts[side]) > voltage_limit_V;
+            volts[side] = std::clamp(volts[side], -voltage_limit_V, voltage_limit_V);
         }
 
         // 饱和时只接受减少饱和程度的积分，避免长期积累恢复冲击。
@@ -194,6 +199,13 @@ namespace balance
             if(fabsf(yaw_integral_rad) > fabsf(old_yaw)){yaw_integral_rad = old_yaw;}
         }
 
-        return {torque[0], torque[1]};
+        if(!board::drive_servos && saturated)
+        {
+            // 饱和时暂停继续拉大误差的参考位移，实测位移仍在下一拍计入。
+            if((distance_target_m - old_distance_target) * linear_integral_m > 0.0f){distance_target_m = old_distance_target;}
+            if((heading_target_rad - old_heading_target) * yaw_integral_rad > 0.0f){heading_target_rad = old_heading_target;}
+            pitch_trim_rad = old_trim;
+        }
+        return {volts[0], volts[1], requested[0], requested[1]};
     }
 }

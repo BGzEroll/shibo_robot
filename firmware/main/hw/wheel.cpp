@@ -1,4 +1,5 @@
 #include "wheel.h"
+#include "esp_log.h"
 
 #include "hw/sensor.h"
 #include "hw/battery.h"
@@ -26,7 +27,7 @@ namespace wheel
         constexpr uint32_t ZERO_SAMPLES = 32;
 
         config settings;
-        voltage_model voltage;
+        int32_t alignment_uq = 0;
         timing stats;
         portMUX_TYPE timing_lock = portMUX_INITIALIZER_UNLOCKED;
 
@@ -49,8 +50,8 @@ namespace wheel
 
         struct command
         {
-            int32_t left_uNm = 0;
-            int32_t right_uNm = 0;
+            int32_t left_q15 = 0;
+            int32_t right_q15 = 0;
             uint64_t timestamp_us = 0;
             bool enabled = false;
         };
@@ -190,7 +191,9 @@ namespace wheel
                 const sensor::encoders snapshot = sensor::get_encoders();
                 next = snapshot.*motor.encoder;
                 const uint64_t now_us = sys_time::get_us_tick();
-                if(!voltage.refresh(now_us, settings)){return false;}
+                const auto supply = battery::get();
+                if(!supply.valid || supply.low){return false;}
+                alignment_uq = normalize_mV(3000, supply.q15_per_mV);
                 if(next.timestamp_us != 0 &&
                    next.timestamp_us != motor.last_encoder_us &&
                    now_us >= next.timestamp_us &&
@@ -227,7 +230,7 @@ namespace wheel
             while(sys_time::get_us_tick() < deadline)
             {
                 if(!wait_encoder(motor, encoder, 20)){return false;}
-                output(motor, voltage.alignment_uq, 0xC000);
+                output(motor, alignment_uq, 0xC000);
             }
             return true;
         }
@@ -245,7 +248,7 @@ namespace wheel
             sensor::encoder_data encoder;
             if(!wait_encoder(motor, encoder, 100)){return false;}
 
-            output(motor, voltage.alignment_uq, 0xC000);
+            output(motor, alignment_uq, 0xC000);
             sys_time::delay_us(60);     // 等待三相比较值在 PWM 零点装载。
             gpio_set_level(motor.enable_pin, 1);
             motor.enabled = true;
@@ -256,7 +259,7 @@ namespace wheel
             {
                 const uint16_t phase = static_cast<uint16_t>(
                     0xC000 + step * 65536 / DIRECTION_STEPS);
-                output(motor, voltage.alignment_uq, phase);
+                output(motor, alignment_uq, phase);
                 vTaskDelay(pdMS_TO_TICKS(2));
                 if(!wait_encoder(motor, encoder, 20)){return false;}
             }
@@ -266,7 +269,7 @@ namespace wheel
             {
                 const uint16_t phase = static_cast<uint16_t>(
                     0xC000 + static_cast<uint32_t>(step) * 65536 / DIRECTION_STEPS);
-                output(motor, voltage.alignment_uq, phase);
+                output(motor, alignment_uq, phase);
                 vTaskDelay(pdMS_TO_TICKS(2));
                 if(!wait_encoder(motor, encoder, 20)){return false;}
             }
@@ -286,7 +289,7 @@ namespace wheel
                 return false;
             }
 
-            output(motor, voltage.alignment_uq, 0xC000);
+            output(motor, alignment_uq, 0xC000);
             if(!hold_encoder(motor, encoder, 300)){return false;}
 
             int64_t sum = 0;
@@ -298,6 +301,7 @@ namespace wheel
 
             motor.zero_phase = static_cast<uint16_t>(
                 static_cast<int32_t>(motor.direction) * POLE_PAIRS * (sum / ZERO_SAMPLES));
+            ESP_LOGI("wheel", "GPIO %d direction %d zero %u/65536", motor.enable_pin, motor.direction, motor.zero_phase);
             return true;
         }
 
@@ -306,11 +310,11 @@ namespace wheel
          *
          * @param[in, out] motor 电机上下文
          * @param[in] encoder 编码器样本
-         * @param[in] torque_uNm 目标力矩，单位 μN·m
+         * @param[in] uq 归一化 q 轴电压，Q15
          * @param[in] now_us 当前时间，单位 us
          */
         pwm_values IRAM_ATTR wheel_pwm(const context &motor, const sensor::encoder_data &encoder,
-            int32_t torque_uNm, uint64_t now_us)
+            int32_t uq, uint64_t now_us)
         {
             const uint32_t age_us = static_cast<uint32_t>(
                 now_us - encoder.timestamp_us > MAX_PREDICT_US ?
@@ -322,14 +326,13 @@ namespace wheel
             const uint16_t electrical = static_cast<uint16_t>(
                 motor.direction * POLE_PAIRS * static_cast<int32_t>(mechanical) - motor.zero_phase);
 
-            const int32_t uq = voltage.q_voltage(torque_uNm, motor.direction * encoder.speed_mrad_s);
             return modulate(uq, electrical);
         }
 
         bool prepare()
         {
             const uint64_t deadline = sys_time::get_us_tick() + 1000000;
-            while(!voltage.refresh(sys_time::get_us_tick(), settings))
+            while(!battery::get().valid)
             {
                 if(sys_time::get_us_tick() >= deadline){return false;}
                 vTaskDelay(pdMS_TO_TICKS(10));
@@ -371,7 +374,7 @@ namespace wheel
             const auto enc = sensor::get_encoders();
             const uint64_t now = sys_time::get_us_tick();
             if(!current.enabled || now - current.timestamp_us > COMMAND_TIMEOUT_US ||
-               !voltage.voltage_ready || !enc.left_encoder.timestamp_us || !enc.right_encoder.timestamp_us ||
+               !enc.left_encoder.timestamp_us || !enc.right_encoder.timestamp_us ||
                now - enc.left_encoder.timestamp_us > ENCODER_TIMEOUT_US ||
                now - enc.right_encoder.timestamp_us > ENCODER_TIMEOUT_US)
             {
@@ -390,8 +393,8 @@ namespace wheel
                 enable_after_us = 0;
             }
 
-            const auto l = wheel_pwm(left, enc.left_encoder, current.left_uNm, load_us);
-            const auto r = wheel_pwm(right, enc.right_encoder, current.right_uNm, load_us);
+            const auto l = wheel_pwm(left, enc.left_encoder, current.left_q15, load_us);
+            const auto r = wheel_pwm(right, enc.right_encoder, current.right_q15, load_us);
             // Operators are allocated in phase order, comparator A left and B right.
             MCPWM0.update_cfg.global_up_en = 0;
             for(unsigned i = 0; i < 3; ++i)
@@ -418,19 +421,7 @@ namespace wheel
         {
             calibrated = prepare();
             xTaskNotify(static_cast<TaskHandle_t>(caller), calibrated ? 1 : 2, eSetValueWithOverwrite);
-            if(!calibrated){vTaskDelete(nullptr); return;}
-
-            // Only this core publishes coefficients. Keep floating point out of the PWM ISR.
-            voltage_model next = voltage;
-            TickType_t wake = xTaskGetTickCount();
-            for(;;)
-            {
-                vTaskDelayUntil(&wake, pdMS_TO_TICKS(50));
-                next.update(settings);
-                portENTER_CRITICAL(&command_lock);
-                voltage = next;
-                portEXIT_CRITICAL(&command_lock);
-            }
+            vTaskDelete(nullptr);
         }
     }
 
@@ -459,20 +450,22 @@ namespace wheel
     }
 
     /**
-     * @brief 提交车体前向为正的左右轮力矩目标与使能状态
+     * @brief 提交车体前向为正的左右轮电压目标与使能状态
      *
-     * @param[in] left_uNm 左电机目标力矩，单位 μN·m
-     * @param[in] right_uNm 右电机目标力矩，单位 μN·m
+     * @param[in] left_mV 左电机目标电压，单位 mV
+     * @param[in] right_mV 右电机目标电压，单位 mV
      * @param[in] enabled 是否使能输出
      */
-    void set_target(int32_t left_uNm, int32_t right_uNm, bool enabled)
+    void set_target(int32_t left_mV, int32_t right_mV, bool enabled, float q15_per_mV)
     {
+        const int32_t left_q15 = normalize_mV(left_mV, q15_per_mV);
+        const int32_t right_q15 = normalize_mV(right_mV, q15_per_mV);
         const uint64_t now_us = sys_time::get_us_tick();
         portENTER_CRITICAL(&command_lock);
-        target.left_uNm = settings.left_wheel_direction * left_uNm;
-        target.right_uNm = settings.right_wheel_direction * right_uNm;
+        target.left_q15 = settings.left_wheel_direction * left_q15;
+        target.right_q15 = settings.right_wheel_direction * right_q15;
         target.timestamp_us = now_us;
-        target.enabled = enabled;
+        target.enabled = enabled && q15_per_mV > 0.0f;
         portEXIT_CRITICAL(&command_lock);
     }
 }

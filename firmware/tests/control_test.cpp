@@ -203,7 +203,7 @@ int32_t main()
     };
 
     assert(step().mode == balance_mode::OFF);
-    // One leg still at its crouched position: no wheel torque, then stop.
+    // One leg still at its crouched position: zero wheel voltage, then stop.
     legs.right.position_rad = leg::LEG_RIGHT_CROUCH * (6.28318530718f / 4096);
     input.pressed = buttons::RB;
     step();
@@ -290,7 +290,7 @@ int32_t main()
     assert(actions.current_mode == mode::SIT);
     const auto seated = step();
     assert(seated.mode == balance_mode::DIRECT && leg_mode == 2);
-    assert(seated.direct_left == 0.005f && seated.direct_right == 0.005f);
+    assert(seated.direct_left_V == 0.77f && seated.direct_right_V == 0.77f);
     measured.pitch_rad = 0.3f;
     assert(step().mode == balance_mode::OFF && actions.phase == 2);
     measured.pitch_rad = 0;
@@ -326,7 +326,7 @@ int32_t main()
     assert(step().mode == balance_mode::OFF && actions.phase == 0);
     battery_low = false;
 
-    // 两轮共模俯仰、差模偏航、实际高度调度和力矩限幅。
+    // 两轮共模俯仰、差模偏航、实际高度调度和电压限幅。
     balance::init(settings.balance);
     balance_command command;
     command.mode = balance_mode::BALANCE;
@@ -334,12 +334,14 @@ int32_t main()
     const auto low = balance::step(0.031f, 0.01f, 0, 0, 0, 0.001f, command);
     balance::reset();
     const auto high = balance::step(0.082f, 0.01f, 0, 0, 0, 0.001f, command);
-    assert(low.left_Nm == low.right_Nm && low.left_Nm > 0 && low.left_Nm != high.left_Nm);
+    assert(low.left_V == low.right_V && low.left_V > 0 && low.left_V != high.left_V);
     balance::reset();
     const auto turn = balance::step(0.048f, 0, 0, 0, 0.1f, 0.001f, command);
-    assert(turn.left_Nm > 0 && turn.right_Nm < 0 && fabsf(turn.left_Nm + turn.right_Nm) < 1e-7f);
+    assert(turn.left_V > 0 && turn.right_V < 0 && fabsf(turn.left_V + turn.right_V) < 1e-7f);
     const auto saturated = balance::step(0.048f, 1, 10, 10, 10, 0.001f, command);
-    assert(fabsf(saturated.left_Nm) <= 0.025f && fabsf(saturated.right_Nm) <= 0.025f);
+    assert(fabsf(saturated.left_V) <= 3.85f && fabsf(saturated.right_V) <= 3.85f);
+
+    assert(fabsf(saturated.requested_left_V) > fabsf(saturated.left_V));
 
     uint8_t report[16] = {};
     for(uint32_t i = 0; i < 4; i++){report[i * 2 + 1] = 128;}

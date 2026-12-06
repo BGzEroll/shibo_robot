@@ -36,15 +36,12 @@ namespace config
             FIELD("balance", balance.height_min_m, 0.01f, 0.2f)
             FIELD("balance", balance.height_max_m, 0.01f, 0.2f)
             FIELD("balance", balance.pitch_offset_rad, -0.2f, 0.2f)
-            FIELD("balance", balance.torque_scale, 0.001f, 2.0f)
+            FIELD("balance", balance.voltage_scale, 0.001f, 2.0f)
             FIELD("balance", balance.reference_filter_s, 0.001f, 1.0f)
             FIELD("balance", balance.linear_integral_limit_m, 0.001f, 3.0f)
             FIELD("balance", balance.yaw_integral_limit_rad, 0.001f, 3.0f)
 
-            FIELD("motor", motor.phase_resistance_ohm, 0.1f, 50.0f)
-            FIELD("motor", motor.kt_Nm_A, 0.001f, 1.0f)
-            FIELD("motor", motor.ke_V_s_rad, 0.001f, 1.0f)
-            FIELD("motor", motor.torque_limit_Nm, 0.001f, 0.2f)
+            FIELD("motor", motor.voltage_limit_V, 0.05f, 8.0f)
 
             FIELD("motion", max_linear_m_s, 0.01f, 1.0f)
             FIELD("motion", max_yaw_rad_s, 0.01f, 6.5f)
@@ -170,7 +167,7 @@ namespace config
         cJSON_AddStringToObject(network, "wifi_password", value.wifi_password);
         cJSON_AddStringToObject(network, "gamepad_address", value.gamepad_address);
 
-        cJSON_AddNumberToObject(json, "version", 2);
+        cJSON_AddNumberToObject(json, "version", 3);
         return json;
     }
 
@@ -189,7 +186,7 @@ namespace config
 
         settings next = value;
         const cJSON *version = cJSON_GetObjectItemCaseSensitive(json, "version");
-        if(!cJSON_IsNumber(version) || version->valuedouble != 2)
+        if(!cJSON_IsNumber(version) || version->valuedouble != 3)
         {
             return false;
         }
@@ -291,7 +288,7 @@ namespace config
         if(nvs_flash_init() != ESP_OK){return false;}
 
         nvs_handle_t handle;
-        const esp_err_t opened = nvs_open("shibo_motion", NVS_READONLY, &handle);
+        const esp_err_t opened = nvs_open("shibo_voltage", NVS_READONLY, &handle);
         if(opened == ESP_ERR_NVS_NOT_FOUND){return true;}
         if(opened != ESP_OK){return false;}
 
@@ -352,7 +349,7 @@ namespace config
         if(buffer == nullptr){return false;}
 
         nvs_handle_t handle;
-        esp_err_t result = nvs_open("shibo_motion", NVS_READWRITE, &handle);
+        esp_err_t result = nvs_open("shibo_voltage", NVS_READWRITE, &handle);
         if(result == ESP_OK)
         {
             result = nvs_set_str(handle, "config", buffer);
