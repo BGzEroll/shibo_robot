@@ -115,7 +115,7 @@ namespace balance
             command_rate += dt_s * (14.44f * (linear_command - command_lowpass) - 3.95f * command_rate);
             command_lowpass += dt_s * command_rate;
             const float correction = 0.30f * (linear_command - command_lowpass) - 0.266f * command_rate;
-            linear_command += std::clamp(correction, -0.12f, 0.12f);
+            linear_command += std::clamp(correction, -0.28f, 0.28f);
         }
         linear_reference += dt_s / (linear_filter_s + dt_s) * (linear_command - linear_reference);
         yaw_reference += alpha * (command.yaw_rate - yaw_reference);
@@ -148,9 +148,13 @@ namespace balance
             const float metres_per_count = settings.wheel_radius_m * (6.28318530718f / 4096.0f);
             const float left_m = (counts.left - origin.left) * metres_per_count;
             const float right_m = (counts.right - origin.right) * metres_per_count;
+            // 约束目标里程本身，避免松杆后继续追赶此前未走完的距离。
+            const float distance_m = (left_m + right_m) * 0.5f;
+            distance_target_m = std::clamp(distance_target_m,
+                distance_m - settings.linear_integral_limit_m, distance_m + settings.linear_integral_limit_m);
             distance_target_m += linear_reference * dt_s;
             heading_target_rad += yaw_reference * dt_s;
-            const float distance_error = distance_target_m - (left_m + right_m) * 0.5f;
+            const float distance_error = distance_target_m - distance_m;
             const float heading_error = heading_target_rad - (right_m - left_m) / 0.1142f;
             linear_integral_m = std::clamp(distance_error, -settings.linear_integral_limit_m, settings.linear_integral_limit_m);
             yaw_integral_rad = std::clamp(heading_error, -settings.yaw_integral_limit_rad, settings.yaw_integral_limit_rad);
@@ -174,7 +178,8 @@ namespace balance
             linear_error *= 1.10f;
             const float acceleration = (linear_command - linear_reference) / linear_filter_s;
             // 用目标加速度给出倾角，同时跟踪进入和退出该倾角的速度。
-            const float lean = std::clamp(1.30f * acceleration / 9.81f, -0.11f, 0.11f);
+            const float speed_gap = linear_reference - linear_speed_m_s;
+            const float lean = std::clamp(1.30f * acceleration / 9.81f + 0.06f * speed_gap, -0.13f, 0.13f);
             const float lean_rate = (lean - lean_reference) / (0.12f + dt_s);
             lean_reference += lean_rate * dt_s;
             pitch_error = 1.40f * (pitch_error - lean_reference);
