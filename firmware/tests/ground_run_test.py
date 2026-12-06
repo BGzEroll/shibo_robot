@@ -43,7 +43,7 @@ class GroundRunTest(unittest.TestCase):
                 self.assertEqual(set(commands), {0})
                 self.assertEqual(process.returncode, 0, log)
                 return
-            self.assertIn(512, commands)
+            self.assertIn(256, commands)
             self.assertEqual(commands[-1], 32)
             self.assertIn("BALANCE confirmed", log)
             self.assertIn("STOP confirmed", log)
@@ -56,7 +56,7 @@ class GroundRunTest(unittest.TestCase):
                 self.assertEqual(process.returncode, 0, log)
             if scenario == "park":
                 self.assertIn("Parked at -28.6 deg", log)
-                self.assertIn(16, commands)
+                self.assertIn(512, commands)
             if scenario == "hold":
                 active = [int(r["time_us"]) for r in rows if r["mode"] == "1"]
                 self.assertGreater(active[-1] - active[0], 5_000_000)
@@ -79,7 +79,7 @@ class GroundRunTest(unittest.TestCase):
                 axes = struct.unpack("<6h", rx[4:16])
                 if scenario == "probe" and any(axes):
                     self.assertIsNotNone(armed_at)
-                    self.assertEqual(axes, (0, 0, 0, 129, 0, 0))
+                    self.assertEqual(axes, (0, 129, 0, 0, 0, 0))
                     if moving is None:
                         moving = time.monotonic()
                 else:
@@ -90,9 +90,9 @@ class GroundRunTest(unittest.TestCase):
                         process.stdin.flush()
                 del rx[:17]
                 commands.append(buttons)
-                if buttons == 512 and armed_at is None:
+                if buttons == 256 and armed_at is None:
                     armed_at = tick
-                if buttons == 16 and parked_at is None:
+                if buttons == 512 and parked_at is None:
                     parked_at = tick
                 if buttons == 32:
                     stopped = True

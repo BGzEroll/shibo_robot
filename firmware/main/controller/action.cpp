@@ -158,7 +158,7 @@ namespace control::action
                 CALIBRATED
             };
             const bool calibration = (input.held & buttons::SELECT) && (input.pressed & buttons::LB);
-            if(!calibration && (input.pressed & buttons::RB) && !battery_low && value.phase >= SEATED)
+            if(!calibration && (input.pressed & buttons::LB) && !battery_low && value.phase >= SEATED)
             {
                 start();
                 return {};
@@ -314,9 +314,10 @@ namespace control::action
             command.reset_reference = modifier && (input.pressed & buttons::B);
             if(!board::drive_servos)
             {
-                if((input.pressed & buttons::SHARE) && fabsf(measured.speed_m_s) < 0.10f)
+                if(input.pressed & buttons::RB)
                 {
                     enter(mode::SIT);
+                    value.phase = fabsf(measured.speed_m_s) < 0.10f ? 1 : 0;
                     value.park_start_pitch = measured.pitch_rad;
                     command.linear_vel = command.yaw_rate = 0.0f;
                     return command;
@@ -343,7 +344,7 @@ namespace control::action
                 command.reset_reference = true;
                 return command;
             }
-            if(battery_low || (!modifier && (input.pressed & buttons::LB)))
+            if(battery_low || (!modifier && (input.pressed & buttons::RB)))
             {
                 enter(mode::SIT);
                 leg::set_pose(leg::LEG_LEFT_MIN, leg::LEG_RIGHT_MIN, 450, 250);
@@ -393,14 +394,16 @@ namespace control::action
         bool battery_low, uint32_t tick_ms)
     {
         if(input.pressed & buttons::START){return stop();}
-        if(!board::drive_servos && (battery_low || (input.pressed & buttons::LB))){return stop();}
+        if(!board::drive_servos && battery_low){return stop();}
+        if((input.pressed & buttons::RB) && value.current_mode != mode::BALANCE &&
+           value.current_mode != mode::SIT && value.current_mode != mode::MIDDLE_CALIBRATION){return stop();}
 
         value.timer_ms += tick_ms;
         balance_command command;
         switch(value.current_mode)
         {
             case mode::STOP:
-                if((input.pressed & buttons::RB) && !battery_low){start();}
+                if((input.pressed & buttons::LB) && !battery_low){start();}
                 break;
             case mode::BOOT:
                 command = boot(input, measured, legs, tick_ms);
@@ -408,6 +411,15 @@ namespace control::action
             case mode::SIT:
                 if(!board::drive_servos)
                 {
+                    if(value.phase == 0)
+                    {
+                        command.mode = balance_mode::BALANCE;
+                        command.yaw_feedback = true;
+                        if(fabsf(measured.speed_m_s) >= 0.10f){break;}
+                        value.phase = 1;
+                        value.timer_ms = 0;
+                        value.park_start_pitch = measured.pitch_rad;
+                    }
                     if(measured.pitch_rad <= -0.44f && measured.pitch_rate <= 0.0f){return stop();}
                     if(value.timer_ms >= 650 && measured.pitch_rad <= -0.20f){return stop();}
                     if(value.timer_ms >= 650 || measured.pitch_rate > 0.9f)

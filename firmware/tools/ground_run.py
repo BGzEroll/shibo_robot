@@ -16,8 +16,8 @@ import serial
 
 PACKET = struct.Struct("<2sQ10i2h2H2I4B2h2BI")
 STOP_BUTTON = 1 << 5
-PARK_BUTTON = 1 << 4
-RB = 1 << 9
+PARK_BUTTON = 1 << 9
+LB = 1 << 8
 STOP_MODE = 4
 BOOT_MODE = 0
 BALANCE_MODE = 1
@@ -71,7 +71,7 @@ PROBE = (
 
 
 def send(port, buttons, linear_axis=0, yaw_axis=0):
-    payload = struct.pack("<H6h", buttons, yaw_axis, 0, 0, linear_axis, 0, 0)
+    payload = struct.pack("<H6h", buttons, 0, linear_axis, yaw_axis, 0, 0, 0)
     port.write(b"SR" + payload + bytes([sum(payload) & 255]))
 
 
@@ -169,7 +169,7 @@ def record(port, writer, duration, wait_start):
                         step_end = now + seconds
                     else:
                         step_end = None
-                send(port, RB if started is not None and now - started < 0.12 else 0,
+                send(port, LB if started is not None and now - started < 0.12 else 0,
                      linear_axis, yaw_axis)
                 if changed:
                     print(f"probe board_us={last.time_us} host_s={time.time():.6f} "

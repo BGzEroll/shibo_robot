@@ -165,7 +165,6 @@ namespace config
         cJSON *network = cJSON_GetObjectItemCaseSensitive(json, "network");
         cJSON_AddStringToObject(network, "wifi_ssid", value.wifi_ssid);
         cJSON_AddStringToObject(network, "wifi_password", value.wifi_password);
-        cJSON_AddStringToObject(network, "gamepad_address", value.gamepad_address);
 
         cJSON_AddNumberToObject(json, "version", 3);
         return json;
@@ -249,22 +248,9 @@ namespace config
 
         const cJSON *network = cJSON_GetObjectItemCaseSensitive(json, "network");
         if(!read_string(network, "wifi_ssid", next.wifi_ssid, sizeof(next.wifi_ssid)) ||
-           !read_string(network, "wifi_password", next.wifi_password, sizeof(next.wifi_password)) ||
-           !read_string(network, "gamepad_address", next.gamepad_address, sizeof(next.gamepad_address)))
+           !read_string(network, "wifi_password", next.wifi_password, sizeof(next.wifi_password)))
         {
             return false;
-        }
-
-        if(next.gamepad_address[0] != '\0')
-        {
-            uint32_t bytes[6];
-            if(strlen(next.gamepad_address) != 17 ||
-               sscanf(next.gamepad_address, "%2" SCNx32 ":%2" SCNx32 ":%2" SCNx32
-                   ":%2" SCNx32 ":%2" SCNx32 ":%2" SCNx32,
-                   &bytes[0], &bytes[1], &bytes[2], &bytes[3], &bytes[4], &bytes[5]) != 6)
-            {
-                return false;
-            }
         }
 
         if(next.balance.height_min_m >= next.balance.height_max_m ||

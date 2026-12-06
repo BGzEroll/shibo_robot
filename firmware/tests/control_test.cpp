@@ -195,7 +195,7 @@ int32_t main()
     };
     const auto start = [&]()
     {
-        input.pressed = buttons::RB;
+        input.pressed = buttons::LB;
         assert(step().mode == balance_mode::OFF);
         assert(actions.current_mode == mode::BOOT && leg_mode == 1);
         advance(60);
@@ -205,13 +205,13 @@ int32_t main()
     assert(step().mode == balance_mode::OFF);
     // One leg still at its crouched position: zero wheel voltage, then stop.
     legs.right.position_rad = leg::LEG_RIGHT_CROUCH * (6.28318530718f / 4096);
-    input.pressed = buttons::RB;
+    input.pressed = buttons::LB;
     step();
     for(unsigned i = 0; i < 205; ++i){assert(step().mode == balance_mode::OFF);}
     assert(actions.current_mode == mode::STOP && leg_mode == 0);
     legs.right.position_rad = leg::LEG_RIGHT_MIN * (6.28318530718f / 4096);
     // A delayed leg can still reach the target inside the two-second window.
-    input.pressed = buttons::RB;
+    input.pressed = buttons::LB;
     step();
     legs.left.position_rad = leg::LEG_LEFT_CROUCH * (6.28318530718f / 4096);
     advance(80);
@@ -244,7 +244,7 @@ int32_t main()
     assert(actions.current_mode == mode::STOP);
 
     // 起身未稳定时等待超时必须停止。
-    input.pressed = buttons::RB;
+    input.pressed = buttons::LB;
     step();
     measured.pitch_rad = 0.3f;
     advance(300);
@@ -278,14 +278,14 @@ int32_t main()
     start();
 
     // 同时按下多个动作键时保留原有按键优先级。
-    input.pressed = buttons::B | buttons::LB;
+    input.pressed = buttons::B | buttons::RB;
     step();
     assert(actions.current_mode == mode::JUMP && step().yaw_rate < 0);
     input.pressed = buttons::START;
     step();
     start();
 
-    input.pressed = buttons::LB;
+    input.pressed = buttons::RB;
     step();
     assert(actions.current_mode == mode::SIT);
     const auto seated = step();
@@ -297,11 +297,11 @@ int32_t main()
 
     // 低电坐下后不响应起身，校准必须通过显式按键触发。
     battery_low = true;
-    input.pressed = buttons::RB;
+    input.pressed = buttons::LB;
     assert(step().mode == balance_mode::OFF && actions.current_mode == mode::SIT);
     battery_low = false;
     input.held = buttons::SELECT;
-    input.pressed = buttons::LB | buttons::RB;
+    input.pressed = buttons::RB | buttons::LB;
     step();
     assert(actions.current_mode == mode::MIDDLE_CALIBRATION);
     input.held = 0;
@@ -345,17 +345,19 @@ int32_t main()
 
     uint8_t report[16] = {};
     for(uint32_t i = 0; i < 4; i++){report[i * 2 + 1] = 128;}
-    report[13] = 0x81; // A + RB
+    report[3] = 64;  // 左纵上推半程
+    report[5] = 192; // 右横右推半程
+    report[13] = 0x41; // A + LB
     report[14] = 0x08; // Start
     report[12] = 2;    // Up + Right
     remote_input decoded;
     assert(gamepad::parse_report(report, sizeof(report), decoded));
-    assert(decoded.buttons == (buttons::A | buttons::RB | buttons::START | buttons::UP | buttons::RIGHT));
+    assert(decoded.buttons == (buttons::A | buttons::LB | buttons::START | buttons::UP | buttons::RIGHT));
     assert(decoded.press_count[0] == 1 && decoded.axes[0] == 0);
     assert(gamepad::parse_report(report, sizeof(report), decoded) && decoded.press_count[0] == 1);
     assert(!gamepad::parse_report(report, 15, decoded));
 
-    // 新连接按住 RB 不产生边沿；来源切换和重连也不能重放历史按键。
+    // 新连接按住 LB 不产生边沿；来源切换和重连也不能重放历史按键。
     input_router::init();
     gamepad_connected = true;
     gamepad_input = decoded;
@@ -363,9 +365,10 @@ int32_t main()
     gamepad_input.stream_id = 1;
     input_router::update(input);
     assert(input.fresh && input.pressed == 0);
-    gamepad_input.press_count[9]++;
+    assert(input.linear > 0.27f && input.linear < 0.30f && input.yaw < -0.9f && input.yaw > -1.0f);
+    gamepad_input.press_count[8]++;
     input_router::update(input);
-    assert(input.pressed == buttons::RB);
+    assert(input.pressed == buttons::LB);
     gamepad_input.stream_id++;
     gamepad_input.press_count[5]++;
     input_router::update(input);

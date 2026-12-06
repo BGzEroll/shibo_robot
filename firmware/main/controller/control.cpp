@@ -175,11 +175,11 @@ namespace control
                 {
                     const uint32_t tick_ms = (now - action_time_us) / 1000;
                     action_time_us = now;
-                    if(actions.current_mode == mode::STOP && (input.pressed & buttons::RB))
+                    if(actions.current_mode == mode::STOP && (input.pressed & buttons::LB))
                     {
                         // 启动预留和配置锁定共用锁，避免停止检查与起身请求交错。
                         portENTER_CRITICAL(&lock);
-                        const bool can_start = next.can_arm && !maintenance && !(input.pressed & buttons::START);
+                        const bool can_start = next.can_arm && !maintenance && !(input.pressed & (buttons::START | buttons::RB));
                         if(can_start)
                         {
                             if(support_ready)
@@ -191,7 +191,7 @@ namespace control
                             faulted = false;
                             latest.mode = mode::BOOT;
                         }
-                        else{input.pressed &= ~buttons::RB;}
+                        else{input.pressed &= ~buttons::LB;}
                         portEXIT_CRITICAL(&lock);
                     }
                     if(ready && !faulted)

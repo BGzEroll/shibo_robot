@@ -87,6 +87,11 @@ namespace sensor
             out.imu.rate[1] = -out.imu.rate[1];
             out.left_encoder.speed_mrad_s = -out.left_encoder.speed_mrad_s;
         }
+        if(!board::drive_servos && tick_ms >= 7230 && tick_ms < 7260)
+        {
+            out.left_encoder.speed_mrad_s = settings.motor.left_wheel_direction * 6000;
+            out.right_encoder.speed_mrad_s = -settings.motor.right_wheel_direction * 6000;
+        }
         if(!board::drive_servos && tick_ms >= 7280 && settings.motor.right_wheel_direction == -1)
         {
             out.imu.angle[1] = tick_ms < 7300 ? -0.23f : -0.45f;
@@ -271,13 +276,13 @@ namespace host
         out.valid = true;
         out.timestamp_us = clock_us;
         out.stream_id = 1;
-        out.buttons = control::buttons::RB;
+        out.buttons = control::buttons::LB;
         if(tick_ms >= 7240)
         {
-            out.press_count[4] = 1;
-            out.buttons = tick_ms < 7260 ? control::buttons::SHARE : 0;
+            out.press_count[9] = 1;
+            out.buttons = tick_ms < 7260 ? control::buttons::RB : 0;
         }
-        out.press_count[9] = tick_ms < 6550 ? 1 : tick_ms < 6800 ? 2 : 3;
+        out.press_count[8] = tick_ms < 6550 ? 1 : tick_ms < 6800 ? 2 : 3;
         return true;
     }
 
@@ -329,8 +334,8 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 140)
     {
         assert(!enabled);
-        input.press_count[9]++;
-        input.buttons = control::buttons::RB;
+        input.press_count[8]++;
+        input.buttons = control::buttons::LB;
     }
     if(tick_ms == 150){input.buttons = 0;}
     if(tick_ms == 400 && !board::drive_servos)
@@ -354,8 +359,8 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 940)
     {
         assert(!enabled); // 反馈恢复后不自动启动。
-        input.press_count[9]++;
-        input.buttons = control::buttons::RB;
+        input.press_count[8]++;
+        input.buttons = control::buttons::LB;
     }
     if(tick_ms == 950){input.buttons = 0;}
     if(tick_ms == 1500)
@@ -368,8 +373,8 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 1520){assert(!enabled && control::begin_configuration());}
     if(tick_ms == 1540)
     {
-        input.press_count[9]++;
-        input.buttons = control::buttons::RB;
+        input.press_count[8]++;
+        input.buttons = control::buttons::LB;
     }
     if(tick_ms == 1550){input.buttons = 0;}
     if(tick_ms == 1900)
@@ -379,8 +384,8 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     }
     if(tick_ms == 1910)
     {
-        input.press_count[9]++;
-        input.buttons = control::buttons::RB;
+        input.press_count[8]++;
+        input.buttons = control::buttons::LB;
     }
     if(tick_ms == 1920){input.buttons = 0;}
     if(tick_ms == 2500){assert(enabled);}
@@ -389,8 +394,8 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 2900){assert(!enabled);}
     if(tick_ms == 2930)
     {
-        input.press_count[9]++;
-        input.buttons = control::buttons::RB;
+        input.press_count[8]++;
+        input.buttons = control::buttons::LB;
     }
     if(tick_ms == 2940){input.buttons = 0;}
     if(tick_ms == 3500)
@@ -410,15 +415,15 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 3510){input.buttons = 0;}
     if(tick_ms == 3540)
     {
-        input.press_count[9]++;
-        input.buttons = control::buttons::RB;
+        input.press_count[8]++;
+        input.buttons = control::buttons::LB;
     }
     if(tick_ms == 3550){input.buttons = 0;}
     if(tick_ms == 3560){assert(!enabled && control::get_status().mode == control::mode::STOP);}
     if(tick_ms == 3630)
     {
-        input.press_count[9]++;
-        input.buttons = control::buttons::RB;
+        input.press_count[8]++;
+        input.buttons = control::buttons::LB;
     }
     if(tick_ms == 3640){input.buttons = 0;}
     if(tick_ms == 4100){assert(enabled);}
@@ -440,8 +445,8 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 4200){assert(!enabled);}
     if(tick_ms == 4240)
     {
-        input.press_count[9]++;
-        input.buttons = control::buttons::RB;
+        input.press_count[8]++;
+        input.buttons = control::buttons::LB;
     }
     if(tick_ms == 4250){input.buttons = 0;}
     if(tick_ms == 4690){assert(enabled);}
@@ -454,8 +459,8 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     }
     if(tick_ms == 5000)
     {
-        input.press_count[9]++;
-        input.buttons = control::buttons::RB;
+        input.press_count[8]++;
+        input.buttons = control::buttons::LB;
     }
     if(tick_ms == 5010){input.buttons = 0;}
     if(tick_ms == 5050){assert(current.mode == control::mode::BOOT && enabled == !board::drive_servos);}
@@ -463,8 +468,8 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 5700)
     {
         assert(!enabled && current.mode == control::mode::STOP && current.can_arm);
-        input.press_count[9]++;
-        input.buttons = control::buttons::RB;
+        input.press_count[8]++;
+        input.buttons = control::buttons::LB;
     }
     if(tick_ms == 5710){input.buttons = 0;}
     if(tick_ms == 6490){assert(enabled && !current.can_arm);}
@@ -500,6 +505,10 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     {
         assert(enabled && current.mode == control::mode::BALANCE);
         input.buttons = 0;
+    }
+    if(tick_ms == 7259)
+    {
+        assert(enabled && current.mode == control::mode::SIT && current.phase == 0);
     }
     if(tick_ms == 7272)
     {

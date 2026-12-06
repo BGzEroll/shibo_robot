@@ -124,8 +124,7 @@ int32_t main()
 
     // 局部更新、错误矩阵和错误标量不会部分写入配置。
     json = cJSON_Parse(
-        "{\"version\":3,\"network\":{\"wifi_ssid\":\"robot\",\"wifi_password\":\"secret\","
-        "\"gamepad_address\":\"aa:bb:cc:dd:ee:ff\"},"
+        "{\"version\":3,\"network\":{\"wifi_ssid\":\"robot\",\"wifi_password\":\"secret\"},"
         "\"balance\":{\"pitch_offset_rad\":0.01},"
         "\"motor\":{\"left_wheel_direction\":1,\"right_wheel_direction\":-1}}");
     assert(config::from_json(json, copy));
@@ -141,7 +140,6 @@ int32_t main()
         "{\"version\":1}",
         "{\"version\":3,\"motor\":{\"voltage_limit_V\":0}}",
         "{\"version\":3,\"leg\":{\"height_feedback\":1}}",
-        "{\"version\":3,\"network\":{\"gamepad_address\":\"no-address\"}}",
         "{\"version\":3,\"balance\":{\"height_min_m\":0.09,\"height_max_m\":0.04}}",
         "{\"version\":3,\"motor\":{\"left_wheel_direction\":0}}",
         "{\"version\":3,\"motor\":{\"right_wheel_direction\":0.5}}",

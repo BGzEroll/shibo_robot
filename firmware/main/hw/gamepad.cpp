@@ -1,6 +1,6 @@
 #include "gamepad.h"
 
-#include "config.h"
+#include "esp_log.h"
 #include "sys_time.h"
 #include "esp_hidh.h"
 #include "host/ble_hs.h"
@@ -20,6 +20,7 @@ namespace gamepad
 {
     namespace
     {
+        constexpr char address[] = "fc:0b:58:01:99:76";
         portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
         control::remote_input latest;
         bool linked = false;
@@ -63,9 +64,9 @@ namespace gamepad
             }
 
             device found;
-            const uint8_t *address = event->disc.addr.val;
+            const uint8_t *bytes = event->disc.addr.val;
             snprintf(found.address, sizeof(found.address), "%02x:%02x:%02x:%02x:%02x:%02x",
-                address[5], address[4], address[3], address[2], address[1], address[0]);
+                bytes[5], bytes[4], bytes[3], bytes[2], bytes[1], bytes[0]);
             if(fields.name != nullptr)
             {
                 const size_t length = std::min<size_t>(fields.name_len, sizeof(found.name) - 1);
@@ -74,8 +75,7 @@ namespace gamepad
 
             found.rssi = event->disc.rssi;
             const bool xbox = strstr(found.name, "Xbox") != nullptr;
-            const char *configured = config::get().gamepad_address;
-            const bool selected = configured[0] != '\0' ? strcasecmp(configured, found.address) == 0 : xbox;
+            const bool selected = strcmp(address, found.address) == 0;
             if(xbox || selected)
             {
                 portENTER_CRITICAL(&lock);
@@ -165,6 +165,7 @@ namespace gamepad
                         xSemaphoreTake(scan_done, portMAX_DELAY);
                         if(candidate_found)
                         {
+                            ESP_LOGI("gamepad", "Connecting to %s", address);
                             esp_hidh_dev_t *device = esp_hidh_dev_open(
                                 candidate.val, ESP_HID_TRANSPORT_BLE, candidate.type);
                             size_t count = 0;

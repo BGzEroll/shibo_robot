@@ -39,7 +39,6 @@ namespace config
         char wifi_ssid[33] = {};
         char wifi_password[65] = {};
 
-        char gamepad_address[18] = {};
     };
 
     bool init();
