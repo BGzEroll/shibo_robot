@@ -30,13 +30,20 @@ namespace aux_servo
     }
 
     /**
-     * @brief 双轮版固定前挡板；轮足版初始化摄像头舵机
+     * @brief 关闭挡板控制信号；轮足版初始化摄像头舵机
      *
      * @return true 对应的 PWM 通道初始化成功
      * @return false LEDC 定时器或通道配置失败
      */
     bool init()
     {
+        // H10 继续供电，信号脚保持低电平，挡板由手动定位。
+        gpio_config_t front{};
+        front.pin_bit_mask = 1ULL << GPIO_NUM_15;
+        front.mode = GPIO_MODE_OUTPUT;
+        if(gpio_set_level(GPIO_NUM_15, 0) != ESP_OK || gpio_config(&front) != ESP_OK){return false;}
+        if(!board::drive_servos){return true;}
+
         ledc_timer_config_t timer{};
         timer.speed_mode = LEDC_LOW_SPEED_MODE;
         timer.duty_resolution = LEDC_TIMER_16_BIT;
@@ -46,17 +53,14 @@ namespace aux_servo
         if(ledc_timer_config(&timer) != ESP_OK){return false;}
 
         ledc_channel_config_t channel{};
-        channel.gpio_num = board::drive_servos ? GPIO_NUM_4 : GPIO_NUM_15;
+        channel.gpio_num = GPIO_NUM_4;
         channel.speed_mode = LEDC_LOW_SPEED_MODE;
         channel.channel = LEDC_CHANNEL_0;
         channel.timer_sel = LEDC_TIMER_0;
-        // 双轮版 820 µs 对应实测 +28° 前支撑俯仰。首次输出即为固定目标。
-        constexpr uint32_t front_support_us = 820;
-        const uint32_t pulse_us = board::drive_servos ? 1570 : front_support_us;
-        channel.duty = pulse_us * 65536 / 20000;
+        channel.duty = 1570 * 65536 / 20000;
         if(ledc_channel_config(&channel) != ESP_OK){return false;}
 
-        ready = board::drive_servos;
+        ready = true;
         return true;
     }
 

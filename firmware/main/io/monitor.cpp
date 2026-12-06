@@ -108,7 +108,7 @@ namespace monitor
                         TAG,
                         "\033[2J\033[H"
                         "BALANCE MONITOR\n"
-                        "CTRL %-11s pitch=%+6.3f rad v=%+6.3f m/s hold=%3" PRIu32 " ms\n"
+                        "CTRL %-11s pitch=%+6.3f rad v=%+6.3f m/s cmd_v=%+6.3f m/s cmd_yaw=%+6.3f rad/s hold=%3" PRIu32 " ms\n"
                         "VIN=%.3f V pwm_updates=%" PRIu32 " late=%" PRIu32 " margin=%" PRId32
                         " us pwm_gap=%" PRIu32 " us right_gap=%" PRIu32 " us ctrl_max=%" PRIu32 " us\n"
                         "IMU t=%12" PRIu64 " rateY=%+7.3f rateZ=%+7.3f rad/s\n"
@@ -123,6 +123,7 @@ namespace monitor
                         ARM_STATES[static_cast<uint8_t>(control_status.state)],
                         control_status.measured.pitch_rad,
                         control_status.measured.speed_m_s,
+                        control_status.command_linear_m_s, control_status.command_yaw_rad_s,
                         control_status.upright_ms,
                         battery::get().voltage_V, pwm.updates, pwm.late_updates, pwm.min_margin_us, pwm.max_interval_us,
                         sensor::right_max_interval_us(), control_status.max_period_us,

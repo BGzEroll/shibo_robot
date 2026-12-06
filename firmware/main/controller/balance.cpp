@@ -15,6 +15,8 @@ namespace balance
         float yaw_integral_rad = 0.0f;
         float linear_reference = 0.0f;
         float slow_speed_error = 0.0f;
+        float command_lowpass = 0.0f;
+        float command_rate = 0.0f;
         float lean_reference = 0.0f;
         float yaw_reference = 0.0f;
         wheel_counts origin{};
@@ -66,10 +68,11 @@ namespace balance
         yaw_reference = 0.0f;
         slow_speed_error = 0.0f;
         lean_reference = 0.0f;
+        command_lowpass = command_rate = 0.0f;
     }
 
     /**
-     * @brief 根据速度参考、六状态反馈和输出饱和约束计算物理轮力矩
+     * @brief 根据速度参考、六状态反馈和输出饱和约束计算双轮电压
      *
      * @param[in] height_m 质心到轮轴的距离，单位 m
      * @param[in] pitch_rad 俯仰角，单位 rad
@@ -105,7 +108,16 @@ namespace balance
         update_gain(height_m);
         const float alpha = dt_s / (settings.reference_filter_s + dt_s);
         const float linear_filter_s = settings.reference_filter_s * (board::drive_servos ? 1.0f : 2.0f);
-        linear_reference += dt_s / (linear_filter_s + dt_s) * (command.linear_vel - linear_reference);
+        float linear_command = command.linear_vel;
+        if(!board::drive_servos && command.mode == control::balance_mode::BALANCE)
+        {
+            // 实测 0.6–0.8 Hz 快速换向会激起速度振荡。衰减这段指令，保留稳态速度与里程。
+            command_rate += dt_s * (14.44f * (linear_command - command_lowpass) - 3.95f * command_rate);
+            command_lowpass += dt_s * command_rate;
+            const float correction = 0.30f * (linear_command - command_lowpass) - 0.266f * command_rate;
+            linear_command += std::clamp(correction, -0.12f, 0.12f);
+        }
+        linear_reference += dt_s / (linear_filter_s + dt_s) * (linear_command - linear_reference);
         yaw_reference += alpha * (command.yaw_rate - yaw_reference);
 
         const bool recovering = command.mode == control::balance_mode::RECOVER;
@@ -160,7 +172,7 @@ namespace balance
             slow_speed_error += dt_s / (0.16f + dt_s) * (linear_error - slow_speed_error);
             linear_error += 0.65f * std::clamp(slow_speed_error, -0.06f, 0.06f);
             linear_error *= 1.10f;
-            const float acceleration = (command.linear_vel - linear_reference) / linear_filter_s;
+            const float acceleration = (linear_command - linear_reference) / linear_filter_s;
             // 用目标加速度给出倾角，同时跟踪进入和退出该倾角的速度。
             const float lean = std::clamp(1.30f * acceleration / 9.81f, -0.11f, 0.11f);
             const float lean_rate = (lean - lean_reference) / (0.12f + dt_s);

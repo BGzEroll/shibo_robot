@@ -234,6 +234,8 @@ namespace control
 
                 next.stale_sensors = faulted ? stale_at_trip : stale;
                 next.enabled = enable && !faulted;
+                next.command_linear_m_s = actions.command.linear_vel;
+                next.command_yaw_rad_s = actions.command.yaw_rate;
                 next.bus_V = battery.voltage_V;
                 next.requested_left_V = voltage.requested_left_V;
                 next.requested_right_V = voltage.requested_right_V;

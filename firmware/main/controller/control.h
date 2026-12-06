@@ -55,6 +55,8 @@ namespace control
         uint8_t phase = 0;
 
         feedback measured;
+        float command_linear_m_s = 0.0f;
+        float command_yaw_rad_s = 0.0f;
 
         float bus_V = 0.0f;
         float requested_left_V = 0.0f, requested_right_V = 0.0f;
