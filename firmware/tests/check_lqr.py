@@ -20,7 +20,7 @@ Q = np.diag(1 / np.array([np.deg2rad(5), np.deg2rad(150), .30, 2., .08, .30]) **
 Ru = np.eye(2) / 3.08 ** 2
 
 
-def model(L):
+def mechanics(L):
     J = np.polyval(jc, L)
     den = 2*J*Iw + 2*Iw*L*L*M + J*M*r*r + 2*J*r*r*m + 2*L*L*M*r*r*m
     A, B = np.zeros((4,4)), np.zeros((4,2))
@@ -31,7 +31,14 @@ def model(L):
     B[2,:] = r*(M*L*L + M*r*L + J)/den
     c = D*r/(m*D*D*r*r + Iw*D*D + 2*Iyaw*r*r)
     B[3,:] = [-c, c]
-    B *= 0.0065  # 首次上车的低速输入增益估计，N·m/V
+    return A, B
+
+
+def model(L):
+    A, B = mechanics(L)
+    # 两轮同向驱动俯仰和线速度，反向驱动偏航。系数来自落地独立电压扰动。
+    B[1:3] *= 0.0082
+    B[3] *= 0.0044
     wheel_rate = np.array([[0., 0., 1/r, -D/r], [0., 0., 1/r, D/r]])
     A -= B @ (0.0634 * wheel_rate)  # 悬空扫压得到的轮速阻尼，只进入离线对象模型
     zoh = expm(np.block([[A, B], [np.zeros((2,6))]]) * .001)
@@ -43,36 +50,37 @@ def model(L):
     return Ad, Bd
 
 
-heights = np.linspace(.031,.082,200)
-gains = []
-for height in heights:
-    Ad, Bd = model(height)
-    P = solve_discrete_are(Ad, Bd, Q, Ru)
-    gains.append(-np.linalg.solve(Ru + Bd.T@P@Bd, Bd.T@P@Ad))
-gains = np.array(gains)
-poly = np.empty((2,6,4))
-for side in range(2):
-    for state in range(6):
-        y = gains[:,side,state]
-        poly[side,state] = [0,0,0,y.mean()] if np.ptp(y) < 1e-9 else np.polyfit(heights,y,3)
-poly = poly.astype(np.float32)
-worst_radius = 0
-worst_error = 0
-# 更密的独立高度采样，按固件 Horner 运算顺序和 float32 验证。
-for height in np.linspace(.031,.082,1001):
-    Ad, Bd = model(height)
-    h = np.float32(height)
-    fitted = ((poly[:,:,0]*h + poly[:,:,1])*h + poly[:,:,2])*h + poly[:,:,3]
-    radius = np.max(np.abs(np.linalg.eigvals(Ad + Bd @ fitted)))
-    worst_radius = max(worst_radius, radius)
-    assert radius < 1, (height, radius)
-for i, height in enumerate(heights):
-    fitted = np.array([[np.polyval(poly[s,c],height) for c in range(6)] for s in range(2)])
-    worst_error = max(worst_error, np.max(np.abs(fitted-gains[i])))
-assert np.allclose(poly[0,:3],poly[1,:3])
-assert np.allclose(poly[0,[3,5]],-poly[1,[3,5]])
-candidate = ROOT/'docs/gain_poly_candidate.json'
-exported = np.array(json.loads(candidate.read_text())['balance']['gain_poly'])
-np.testing.assert_allclose(poly, exported, rtol=1e-6, atol=1e-7)
-print(f'1001 heights stable; max pole radius={worst_radius:.9f}; max fit error={worst_error:.6g}')
-print('At 0.048 m:',np.array([[np.polyval(poly[s,c],.048) for c in range(6)] for s in range(2)]))
+if __name__ == '__main__':
+    heights = np.linspace(.031,.082,200)
+    gains = []
+    for height in heights:
+        Ad, Bd = model(height)
+        P = solve_discrete_are(Ad, Bd, Q, Ru)
+        gains.append(-np.linalg.solve(Ru + Bd.T@P@Bd, Bd.T@P@Ad))
+    gains = np.array(gains)
+    poly = np.empty((2,6,4))
+    for side in range(2):
+        for state in range(6):
+            y = gains[:,side,state]
+            poly[side,state] = [0,0,0,y.mean()] if np.ptp(y) < 1e-9 else np.polyfit(heights,y,3)
+    poly = poly.astype(np.float32)
+    worst_radius = 0
+    worst_error = 0
+    # 更密的独立高度采样，按固件 Horner 运算顺序和 float32 验证。
+    for height in np.linspace(.031,.082,1001):
+        Ad, Bd = model(height)
+        h = np.float32(height)
+        fitted = ((poly[:,:,0]*h + poly[:,:,1])*h + poly[:,:,2])*h + poly[:,:,3]
+        radius = np.max(np.abs(np.linalg.eigvals(Ad + Bd @ fitted)))
+        worst_radius = max(worst_radius, radius)
+        assert radius < 1, (height, radius)
+    for i, height in enumerate(heights):
+        fitted = np.array([[np.polyval(poly[s,c],height) for c in range(6)] for s in range(2)])
+        worst_error = max(worst_error, np.max(np.abs(fitted-gains[i])))
+    assert np.allclose(poly[0,:3],poly[1,:3])
+    assert np.allclose(poly[0,[3,5]],-poly[1,[3,5]])
+    candidate = ROOT/'docs/gain_poly_candidate.json'
+    exported = np.array(json.loads(candidate.read_text())['balance']['gain_poly'])
+    np.testing.assert_allclose(poly, exported, rtol=1e-6, atol=1e-7)
+    print(f'1001 heights stable; max pole radius={worst_radius:.9f}; max fit error={worst_error:.6g}')
+    print('At 0.048 m:',np.array([[np.polyval(poly[s,c],.048) for c in range(6)] for s in range(2)]))
