@@ -15,6 +15,7 @@ namespace balance
         float yaw_integral_rad = 0.0f;
         float linear_reference = 0.0f;
         float slow_speed_error = 0.0f;
+        float lean_reference = 0.0f;
         float yaw_reference = 0.0f;
         wheel_counts origin{};
         bool have_origin = false;
@@ -64,6 +65,7 @@ namespace balance
         linear_reference = 0.0f;
         yaw_reference = 0.0f;
         slow_speed_error = 0.0f;
+        lean_reference = 0.0f;
     }
 
     /**
@@ -101,13 +103,14 @@ namespace balance
 
         update_gain(height_m);
         const float alpha = dt_s / (settings.reference_filter_s + dt_s);
-        linear_reference += alpha * (command.linear_vel - linear_reference);
+        const float linear_filter_s = settings.reference_filter_s * (board::drive_servos ? 1.0f : 2.0f);
+        linear_reference += dt_s / (linear_filter_s + dt_s) * (command.linear_vel - linear_reference);
         yaw_reference += alpha * (command.yaw_rate - yaw_reference);
 
         const bool recovering = command.mode == control::balance_mode::RECOVER;
         float linear_error = command.linear_feedback && !recovering ?
             linear_speed_m_s - linear_reference : 0.0f;
-        const float yaw_error = command.yaw_feedback && !recovering ?
+        float yaw_error = command.yaw_feedback && !recovering ?
             yaw_rate_rad_s - yaw_reference : 0.0f;
 
         const float old_linear = linear_integral_m;
@@ -143,7 +146,8 @@ namespace balance
             }
         }
 
-        float pitch_target = settings.pitch_offset_rad + pitch_trim_rad;
+        const float pitch_target = settings.pitch_offset_rad + pitch_trim_rad;
+        float pitch_error = pitch_rad - pitch_target;
         float pitch_rate = pitch_rate_rad_s;
         float position = linear_integral_m;
         float heading = yaw_integral_rad;
@@ -152,15 +156,21 @@ namespace balance
             // 用慢速轮速分量抑制停车后的纵向往复，保留快速扶正时的原始速度反馈。
             slow_speed_error += dt_s / (0.16f + dt_s) * (linear_error - slow_speed_error);
             linear_error += 0.65f * std::clamp(slow_speed_error, -0.06f, 0.06f);
-            const float acceleration = (command.linear_vel - linear_reference) / settings.reference_filter_s;
-            pitch_target += std::clamp(0.055f * acceleration, -0.055f, 0.055f);
-            pitch_rate *= 1.45f;
-            position *= 2.65f;
+            linear_error *= 1.10f;
+            const float acceleration = (command.linear_vel - linear_reference) / linear_filter_s;
+            // 用目标加速度给出倾角，同时跟踪进入和退出该倾角的速度。
+            const float lean = std::clamp(1.30f * acceleration / 9.81f, -0.11f, 0.11f);
+            const float lean_rate = (lean - lean_reference) / (0.12f + dt_s);
+            lean_reference += lean_rate * dt_s;
+            pitch_error = 1.40f * (pitch_error - lean_reference);
+            pitch_rate = 1.75f * (pitch_rate - 1.25f * lean_rate);
+            position *= 1.15f;
+            if(command.yaw_feedback){yaw_error = 1.15f * yaw_error - 0.35f * command.yaw_rate;}
             heading *= 1.55f;
         }
         const float feedback[6] =
         {
-            pitch_rad - pitch_target, pitch_rate, linear_error, yaw_error,
+            pitch_error, pitch_rate, linear_error, yaw_error,
             command.linear_feedback ? position : 0.0f,
             command.yaw_feedback ? heading : 0.0f
         };
