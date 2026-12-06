@@ -77,25 +77,25 @@ namespace sensor
         {
             const uint32_t elapsed = std::min(128U, tick_ms - 6830);
             out.imu.angle[1] = -0.51f + elapsed * 0.004f;
-            if(elapsed < 128){out.imu.gyro[1] = 4.0f;}
+            if(elapsed < 128){out.imu.rate[1] = 4.0f;}
             if(elapsed >= 40 && elapsed <= 50){out.left_encoder.speed_mrad_s = -53000;}
         }
         // Exercise successful lift-off and the stuck-support timeout on both sides.
         if(!board::drive_servos && tick_ms >= 6650 && settings.motor.right_wheel_direction == 1)
         {
             out.imu.angle[1] = -out.imu.angle[1];
-            out.imu.gyro[1] = -out.imu.gyro[1];
+            out.imu.rate[1] = -out.imu.rate[1];
             out.left_encoder.speed_mrad_s = -out.left_encoder.speed_mrad_s;
         }
         if(tick_ms >= 740 && tick_ms < 760){out.imu.timestamp_us -= 15001;}
-        if(tick_ms == 4690){out.imu.gyro[1] = NAN;}
+        if(tick_ms == 4690){out.imu.rate[1] = NAN;}
         // Core 1 completes an encoder read after the cycle starts on core 0.
         if(tick_ms == 710){++clock_us;}
         out.left_encoder.timestamp_us = clock_us;
         out.right_encoder.timestamp_us = clock_us;
         if(tick_ms == 4000)
         {
-            out.imu.gyro[1] = 0.1f;
+            out.imu.rate[1] = 0.1f;
             out.left_encoder.speed_mrad_s = settings.motor.left_wheel_direction * 1000;
             out.right_encoder.speed_mrad_s = -settings.motor.right_wheel_direction * 2000;
         }

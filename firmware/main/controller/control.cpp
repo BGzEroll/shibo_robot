@@ -98,9 +98,9 @@ namespace control
                 next.max_period_us = max_period_us;
                 feedback &measured = next.measured;
                 measured.pitch_rad = snapshot.imu.angle[1];
-                measured.pitch_rate = snapshot.imu.gyro[1];
+                measured.pitch_rate = snapshot.imu.rate[1];
                 measured.yaw_angle = snapshot.imu.angle[2];
-                measured.yaw_rate = snapshot.imu.gyro[2];
+                measured.yaw_rate = snapshot.imu.rate[2];
                 measured.roll_angle = snapshot.imu.angle[0];
                 const auto speed = wheel::forward_pair(snapshot.left_encoder.speed_mrad_s, snapshot.right_encoder.speed_mrad_s);
                 const auto counts = wheel::forward_pair(snapshot.left_encoder.full_count, snapshot.right_encoder.full_count);
@@ -211,7 +211,10 @@ namespace control
                 if(enable)
                 {
                     if(!board::drive_servos){actions.command.feedback_scale = departure_us ? 1.0f : 0.40f;}
-                    torque = balance::step(measured.avg_leg_height, measured.pitch_rad, measured.pitch_rate,
+                    // Advance the last 200 Hz pitch sample to this 1 kHz control tick.
+                    const float age_s = std::min<uint64_t>(sampled_us - snapshot.imu.timestamp_us, 5000) * 1e-6f;
+                    const float pitch_now = measured.pitch_rad + measured.pitch_rate * age_s;
+                    torque = balance::step(measured.avg_leg_height, pitch_now, measured.pitch_rate,
                         measured.speed_m_s, measured.yaw_rate, dt, actions.command, settings.motor.torque_limit_Nm,
                         {measured.left_count, measured.right_count});
                     actions.command.reset_reference = false;

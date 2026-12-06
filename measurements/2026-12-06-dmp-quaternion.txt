@@ -1,0 +1,65 @@
+POINTER side=0 reread_us=177.8 reload_us=262.1 maxdiff=0 ok=1
+POINTER side=1 reread_us=177.4 reload_us=261.1 maxdiff=1 ok=1
+ANGLE dmp=0 t_ms=0 pitch=-28.3083
+ANGLE dmp=0 t_ms=500 pitch=-27.9569
+ANGLE dmp=0 t_ms=1000 pitch=-28.1329
+ANGLE dmp=0 t_ms=1500 pitch=-28.2225
+ANGLE dmp=0 t_ms=2000 pitch=-28.3489
+ANGLE dmp=0 t_ms=2500 pitch=-28.1176
+ANGLE dmp=0 t_ms=3000 pitch=-28.0383
+ANGLE dmp=0 t_ms=3500 pitch=-27.9174
+ANGLE dmp=0 t_ms=4000 pitch=-28.0544
+ANGLE dmp=0 t_ms=4500 pitch=-28.0472
+ANGLE dmp=0 t_ms=5000 pitch=-27.9785
+ANGLE dmp=0 t_ms=5500 pitch=-27.9663
+ANGLE dmp=0 t_ms=6000 pitch=-28.1068
+ANGLE dmp=0 t_ms=6500 pitch=-28.2392
+ANGLE dmp=0 t_ms=7000 pitch=-28.1759
+ANGLE dmp=0 t_ms=7500 pitch=-28.1836
+ANGLE dmp=0 t_ms=8000 pitch=-28.2301
+RESULT dmp=0 n=4001 enc=15992 empty=0 queued=0 err=0 dt50=2000 dt99=2009 read50=576 read99=583 gap99=938 gapmax=1049 first=-28.308 last=-28.230 mean=-28.135 sd=0.1539
+ANGLE dmp=1 t_ms=5 pitch=0.0752
+ANGLE dmp=1 t_ms=500 pitch=-7.7634
+ANGLE dmp=1 t_ms=1004 pitch=-13.4485
+ANGLE dmp=1 t_ms=1505 pitch=-17.4131
+ANGLE dmp=1 t_ms=2005 pitch=-20.1917
+ANGLE dmp=1 t_ms=2505 pitch=-22.1531
+ANGLE dmp=1 t_ms=3000 pitch=-23.5228
+ANGLE dmp=1 t_ms=3500 pitch=-24.4798
+ANGLE dmp=1 t_ms=4000 pitch=-25.1523
+ANGLE dmp=1 t_ms=4504 pitch=-25.6270
+ANGLE dmp=1 t_ms=5005 pitch=-25.9557
+ANGLE dmp=1 t_ms=5505 pitch=-26.1922
+ANGLE dmp=1 t_ms=6005 pitch=-26.3448
+ANGLE dmp=1 t_ms=6500 pitch=-26.4578
+ANGLE dmp=1 t_ms=7000 pitch=-26.5337
+ANGLE dmp=1 t_ms=7500 pitch=-26.5926
+ANGLE dmp=1 t_ms=8004 pitch=-26.6456
+ANGLE dmp=1 t_ms=8505 pitch=-26.6660
+ANGLE dmp=1 t_ms=9005 pitch=-26.6825
+ANGLE dmp=1 t_ms=9505 pitch=-26.7003
+ANGLE dmp=1 t_ms=10000 pitch=-26.7089
+ANGLE dmp=1 t_ms=10500 pitch=-26.7092
+ANGLE dmp=1 t_ms=11000 pitch=-26.7191
+ANGLE dmp=1 t_ms=11504 pitch=-26.7097
+ANGLE dmp=1 t_ms=12005 pitch=-26.7108
+ANGLE dmp=1 t_ms=12505 pitch=-26.7171
+ANGLE dmp=1 t_ms=13000 pitch=-26.7124
+ANGLE dmp=1 t_ms=13500 pitch=-26.7054
+ANGLE dmp=1 t_ms=14000 pitch=-26.9295
+ANGLE dmp=1 t_ms=14504 pitch=-27.3441
+ANGLE dmp=1 t_ms=15005 pitch=-27.6071
+ANGLE dmp=1 t_ms=15504 pitch=-27.7728
+ANGLE dmp=1 t_ms=16000 pitch=-27.8810
+ANGLE dmp=1 t_ms=16505 pitch=-27.9552
+ANGLE dmp=1 t_ms=17005 pitch=-28.0031
+ANGLE dmp=1 t_ms=17500 pitch=-28.0509
+ANGLE dmp=1 t_ms=18005 pitch=-28.0811
+ANGLE dmp=1 t_ms=18504 pitch=-28.1099
+ANGLE dmp=1 t_ms=19000 pitch=-28.1113
+ANGLE dmp=1 t_ms=19505 pitch=-28.1197
+RESULT dmp=1 n=4000 enc=46262 empty=12 queued=2428 err=0 dt50=5147 dt99=5166 read50=878 read99=886 gap99=1242 gapmax=1351 first=0.075 last=-28.118 mean=-27.996 sd=0.1367
+BENCH_DONE ok=1
+
+Production firmware, both encoder buses running
+DMP 16B: 3604 FIFO reads, 714 count reads, 0 discarded, 0 resets in 18003676 us

@@ -7,6 +7,8 @@
 #include <cassert>
 #include <cstdio>
 #include <cstring>
+#include <cmath>
+#include "hw/mpu6050_image.h"
 
 struct Bus {
     int address = 0;
@@ -25,8 +27,14 @@ namespace {
     uint32_t bits = 0;
     unsigned levels[40] = {}, rising[40] = {};
     int imu_reads = 0;
-    int setup_writes = 0;
+    uint64_t fifo_start = 0;
+    unsigned fifo_index = 0, count_reads = 0;
+    size_t image_bytes = 0;
+    int fifo_resets = 0;
+    float last_pitch = 0;
+    uint8_t imu_reg = 0;
     bool missed_imu = false;
+    bool overflow = false;
     uint64_t imu_completed = 0;
     bool injected = false;
     int selects = 0;
@@ -81,12 +89,21 @@ int i2c_master_device_change_address(Bus *b, uint16_t address, int)
 }
 int i2c_master_transmit(Bus *b, const uint8_t *data, size_t size, int)
 {
-    assert(!b->due && b->address == 0x68 && size == 2);
-    // First wake write gets no completion. Both wheels must keep sampling.
-    static const uint8_t registers[] = {0x6b, 0x6b, 0x1a, 0x19, 0x1b, 0x1c};
-    assert(setup_writes < 6 && data[0] == registers[setup_writes]);
-    assert(buses[0].encoder_reads > 0 && buses[1].encoder_reads > 0);
-    if(++setup_writes == 1){return 0;}
+    assert(!b->due && b->address == 0x68);
+    if(!fifo_start)
+    {
+        if(data[0] == 0x6d){assert(size == 3 && ((data[1]<<8) | data[2]) == int(image_bytes));}
+        if(data[0] == 0x6f){
+            assert(!memcmp(data+1, dmp_image+image_bytes, size-1));
+            image_bytes += size-1;
+        }
+        if(data[0] == 0x6a && data[1] == 0xc0){fifo_start = clock_us;}
+        b->due = clock_us + 250;
+        return 0;
+    }
+    assert(data[0] == 0x6a && size == 2);
+    if(data[1] == 4){++fifo_resets;}
+    else{assert(data[1] == 0xc0); fifo_start = clock_us; fifo_index = 0;}
     b->due = clock_us + 80;
     return 0;
 }
@@ -108,10 +125,12 @@ int i2c_master_transmit_receive(Bus *b, const uint8_t *reg, size_t n, uint8_t *d
         b->selected = true;
         return i2c_master_receive(b, data, size, 0);
     }
-    assert(b == &buses[1] && *reg == 0x3b && size == 14);
+    assert(b == &buses[1]);
+    imu_reg = *reg;
+    assert((imu_reg == 0x72 && size == 2) || (imu_reg == 0x74 && size == 16));
     b->data = data;
     b->length = size;
-    if(imu_reads == 7 && !missed_imu)
+    if(imu_reg == 0x74 && imu_reads == 7 && !missed_imu)
     {
         missed_imu = true;
         b->length = 0;
@@ -120,6 +139,8 @@ int i2c_master_transmit_receive(Bus *b, const uint8_t *reg, size_t n, uint8_t *d
     b->due = clock_us + 390;
     return 0;
 }
+void vTaskDelay(TickType_t ms){clock_us += ms*1000;}
+void vTaskDelete(TaskHandle_t){assert(false);}
 TaskHandle_t xTaskGetCurrentTaskHandle(){return &buses;}
 void xTaskNotifyFromISR(TaskHandle_t, uint32_t bit, int, BaseType_t *){bits |= bit;}
 BaseType_t xTaskCreatePinnedToCore(void (*task)(void *), const char *, uint32_t, void *, int priority, TaskHandle_t *, int core)
@@ -131,14 +152,18 @@ BaseType_t xTaskCreatePinnedToCore(void (*task)(void *), const char *, uint32_t,
 
 BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, TickType_t timeout)
 {
-    if(imu_reads >= 2502)
+    if(imu_reads >= 3700)
     {
         sensor::package sample;
         assert(sensor::get_package(sample) && sample.imu.timestamp_us == imu_completed);
         assert(buses[1].due && buses[1].address == 0x36);
         assert(sample.left_encoder.full_count > sample.right_encoder.full_count);
         assert(sample.right_encoder.speed_mrad_s > 0);
-        assert(setup_writes == 6 && missed_imu);
+        assert(image_bytes == sizeof dmp_image && missed_imu && overflow && fifo_resets == 2);
+        assert(count_reads < unsigned(imu_reads)/4);
+        assert(std::abs(sample.imu.angle[1] - last_pitch) < 0.00001f);
+        assert(std::abs(sample.imu.rate[1] - 0.02f*std::cos(fifo_index*.005f)) < .001f);
+        assert(std::abs(sample.imu.rate[2] - .4f*std::cos(last_pitch)) < .001f);
         assert(selects == 3 && sensor::right_max_interval_us() >= 1000 && sensor::right_max_interval_us() < 2500);
         throw finished{};
     }
@@ -149,7 +174,7 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
     {
         if(b.due != next){continue;}
         b.due = 0;
-        if(b.length == 2)
+        if(b.length == 2 && b.address == 0x36)
         {
             if(&b == &buses[1] && b.encoder_reads == 10 && !injected)
             {
@@ -162,12 +187,34 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
             b.data[0] = raw >> 8;
             b.data[1] = raw & 255;
         }
-        if(b.length == 14)
+        if(b.address == 0x68 && b.length)
         {
-            ++imu_reads;
-            std::memset(b.data, 0, 14);
-            b.data[4] = 0x40; // 1 g on Z
-            imu_completed = clock_us;
+            const unsigned available = (clock_us - fifo_start) / 4998 - fifo_index;
+            if(imu_reg == 0x72)
+            {
+                unsigned bytes = available*16;
+                if(imu_reads >= 100 && !overflow){bytes = 1024; overflow = true;}
+                b.data[0] = bytes>>8;
+                b.data[1] = bytes;
+                ++count_reads;
+            }
+            else
+            {
+                assert(available >= 1 && available <= 2);
+                ++imu_reads;
+                ++fifo_index;
+                const float t = fifo_index * .005f;
+                last_pitch = .2f + .02f * std::sin(t);
+                const float cp = std::cos(last_pitch/2), sp = std::sin(last_pitch/2);
+                const float cy = std::cos(.2f*t), sy = std::sin(.2f*t);
+                const float q[4] = {cy*cp, -sy*sp, cy*sp, sy*cp};
+                for(unsigned i = 0; i < 4; ++i)
+                {
+                    const uint32_t v = int32_t(q[i] * (fifo_index%2 ? 1073741824.0f : -1073741824.0f));
+                    for(unsigned j = 0; j < 4; ++j){b.data[4*i+j] = v >> (24 - 8*j);}
+                }
+                imu_completed = clock_us;
+            }
         }
         b.length = 0;
         const i2c_master_event_data_t event{I2C_EVENT_DONE};

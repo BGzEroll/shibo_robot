@@ -34,9 +34,9 @@ extern "C" void app_main(void)
     bool sensors_ready = sensor::init();
     if(sensors_ready)
     {
-        // The first five seconds of MPU samples measure gyro bias. Keep both wheel drivers off.
+        // Keep both wheels off while the DMP converges on gravity.
         sensor::package sample{};
-        const uint64_t deadline = sys_time::get_us_tick() + 8000000;
+        const uint64_t deadline = sys_time::get_us_tick() + 22000000;
         while(!(sensors_ready = sensor::get_package(sample)) && sys_time::get_us_tick() < deadline)
         {
             vTaskDelay(pdMS_TO_TICKS(10));

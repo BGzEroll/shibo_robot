@@ -171,7 +171,7 @@ def record(port, writer, duration, wait_start):
                         raise RuntimeError(f"trial interrupted, state={sample.state}, mode={sample.mode}")
             now = time.monotonic()
             if first_frame is None:
-                if now - opened > 20:
+                if now - opened > 40:
                     raise RuntimeError("no telemetry after startup")
             elif now - last_frame > 0.25:
                 raise RuntimeError("lost telemetry")

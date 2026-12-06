@@ -1,4 +1,8 @@
 #include "sensor.h"
+#include "mpu6050_image.h"
+#include <algorithm>
+#include <cstring>
+#include <cstdio>
 #include "board.h"
 
 #include "sys_time.h"
@@ -9,6 +13,41 @@
 #include "soc/i2c_struct.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+
+namespace mpu6050
+{
+    constexpr uint16_t ADDRESS = 0x68;
+    constexpr uint32_t PERIOD_US = 5000;
+
+    // Complete each upload write before reusing its stack buffer or changing address.
+    bool init(i2c_master_dev_handle_t dev, uint32_t done_bit)
+    {
+        auto write = [dev, done_bit](const uint8_t *bytes, size_t n) {
+            uint32_t bits = 0;
+            return i2c_master_transmit(dev, bytes, n, 50) == ESP_OK &&
+                xTaskNotifyWait(0, done_bit, &bits, pdMS_TO_TICKS(50)) == pdTRUE && (bits & done_bit);
+        };
+        const uint8_t reset[] = {0x6b, 0x80};
+        if(!write(reset, sizeof reset)){return false;}
+        vTaskDelay(pdMS_TO_TICKS(110));
+        const uint8_t wake[] = {0x6b, 1};
+        // 1 kHz / 5, 188 Hz DLPF, 2000 deg/s, 2 g.
+        const uint8_t sensors[] = {0x19, 4, 1, 0x18, 0};
+        if(!write(wake, sizeof wake) || !write(sensors, sizeof sensors)){return false;}
+        for(size_t offset = 0; offset < sizeof dmp_image; offset += 16)
+        {
+            const uint8_t address[] = {0x6d, uint8_t(offset >> 8), uint8_t(offset)};
+            uint8_t block[17] = {0x6f};
+            const size_t n = std::min(size_t(16), sizeof dmp_image - offset);
+            memcpy(block + 1, dmp_image + offset, n);
+            if(!write(address, sizeof address) || !write(block, n + 1)){return false;}
+        }
+        const uint8_t entry[] = {0x70, 4, 0}, clear[] = {0x6a, 0x0c}, enable[] = {0x6a, 0xc0};
+        if(!write(entry, sizeof entry) || !write(clear, sizeof clear)){return false;}
+        vTaskDelay(pdMS_TO_TICKS(5));
+        return write(enable, sizeof enable);
+    }
+}
 
 namespace i2c
 {
@@ -41,7 +80,7 @@ namespace i2c
         return woken == pdTRUE;
     }
 
-    void init_bus(context &bus, i2c_port_num_t port, gpio_num_t sda, gpio_num_t scl)
+    bool init_bus(context &bus, i2c_port_num_t port, gpio_num_t sda, gpio_num_t scl)
     {
         // The ESP can reset in the middle of a read while the sensors remain powered.
         // Clock out that byte with SDA released (NACK), then generate STOP.
@@ -87,13 +126,20 @@ namespace i2c
         i2c_master_event_callbacks_t callbacks{};
         callbacks.on_trans_done = done_callback;
         ESP_ERROR_CHECK(i2c_master_register_event_callbacks(bus.dev, &callbacks, &bus));
+        if(port == 1)
+        {
+            ESP_ERROR_CHECK(i2c_master_device_change_address(bus.dev, mpu6050::ADDRESS, -1));
+            if(!mpu6050::init(bus.dev, bus.notify_bit)){return false;}
+            ESP_ERROR_CHECK(i2c_master_device_change_address(bus.dev, 0x36, -1));
+        }
+        return true;
     }
 
-    void init(TaskHandle_t owner)
+    bool init(TaskHandle_t owner)
     {
         task_handle = owner;
-        init_bus(left, 0, board::left_sda, board::left_scl);
-        init_bus(right, 1, board::right_sda, board::right_scl);
+        return init_bus(left, 0, board::left_sda, board::left_scl) &&
+            init_bus(right, 1, board::right_sda, board::right_scl);
     }
 
     void set_right_address(uint16_t address)
@@ -249,215 +295,113 @@ namespace as5600
 
 namespace mpu6050
 {
-    constexpr uint16_t ADDRESS = 0x68;
-
-    namespace
-    {
-        constexpr uint8_t REG_SMPLRT_DIV = 0x19;
-        constexpr uint8_t REG_CONFIG = 0x1A;
-        constexpr uint8_t REG_GYRO_CONFIG = 0x1B;
-        constexpr uint8_t REG_ACCEL_CONFIG = 0x1C;
-        constexpr uint8_t REG_DATA = 0x3B;
-        constexpr uint8_t REG_PWR_MGMT_1 = 0x6B;
-
-        constexpr uint32_t CALIBRATION_SAMPLES = 2500;
-
-        constexpr float PI = 3.14159265358979323846f;
-        constexpr float DEG2RAD = PI / 180.0f;
-        constexpr float ACC_CORRECTION_S = 1.0f;
-
-        uint8_t reg = REG_DATA;
-        uint8_t raw[14] = {};
-
-        int64_t gyro_offset_sum[3] = {};
-        float gyro_offset[3] = {};
-
-        uint32_t calibration_count = 0;
-        uint64_t last_time_us = 0;
-
-        float angle[3] = {};
-
-        /**
-         * @brief 读取大端有符号 16 位数据
-         *
-         * @param[in] data 原始数据
-         *
-         * @return 转换后的数值
-         */
-        int16_t read_i16(const uint8_t *data)
-        {
-            return static_cast<int16_t>((static_cast<uint16_t>(data[0]) << 8) |
-                static_cast<uint16_t>(data[1]));
-        }
-
-        /**
-         * @brief 处理陀螺仪零偏校准
-         *
-         * @param[in] raw_gyro 原始陀螺仪数据
-         *
-         * @return true 校准完成
-         * @return false 校准进行中
-         */
-        bool process_calibration(const int16_t raw_gyro[3])
-        {
-            if(calibration_count >= CALIBRATION_SAMPLES)
-            {
-                return true;
-            }
-
-            for(uint8_t i = 0; i < 3; i++)
-            {
-                gyro_offset_sum[i] += raw_gyro[i];
-            }
-
-            calibration_count++;
-
-            if(calibration_count < CALIBRATION_SAMPLES){return false;}
-
-            for(uint8_t i = 0; i < 3; i++)
-            {
-                const float raw_offset = static_cast<float>(gyro_offset_sum[i]) /
-                    static_cast<float>(CALIBRATION_SAMPLES);
-
-                gyro_offset[i] =
-                    raw_offset /
-                    65.5f *
-                    DEG2RAD;
-            }
-
-            last_time_us = 0;
-
-            return false;
-        }
-    }
-
-    // Each scheduled MPU slot performs one setup write or one 14-byte sample.
-    constexpr uint8_t setup[][2] = {
-        {REG_PWR_MGMT_1, 0x01}, {REG_CONFIG, 0x02}, {REG_SMPLRT_DIV, 0x01},
-        {REG_GYRO_CONFIG, 0x08}, {REG_ACCEL_CONFIG, 0x00}
-    };
-    size_t setup_index = 0;
-
-    bool configured(){return setup_index == sizeof(setup) / sizeof(setup[0]);}
+    enum class transfer { count, packet, reset, enable };
+    transfer next = transfer::count;
+    constexpr uint8_t count_reg = 0x72, fifo_reg = 0x74;
+    constexpr uint8_t fifo_reset[] = {0x6a, 0x04}, fifo_enable[] = {0x6a, 0xc0};
+    uint8_t count[2], packet[16];
+    uint64_t deadline = 0, anchor = 0, first_sample = 0;
+    unsigned group_index = 0;
+    bool discard = false, have_previous = false;
+    float previous[4]{};
+    unsigned reads = 0, counts = 0, discarded = 0, resets = 0;
 
     void start_transfer()
     {
-        if(configured())
+        switch(next)
         {
-            i2c::read(i2c::right, &reg, raw, sizeof(raw));
-            return;
+            case transfer::count: ++counts; i2c::read(i2c::right, &count_reg, count, sizeof count); break;
+            case transfer::packet: ++reads; i2c::read(i2c::right, &fifo_reg, packet, sizeof packet); break;
+            case transfer::reset:
+            case transfer::enable:
+                i2c::begin(i2c::right);
+                ESP_ERROR_CHECK(i2c_master_transmit(i2c::right.dev,
+                    next == transfer::reset ? fifo_reset : fifo_enable, 2, -1));
+                break;
         }
-        i2c::begin(i2c::right);
-        ESP_ERROR_CHECK(i2c_master_transmit(i2c::right.dev, setup[setup_index], 2, -1));
     }
 
-    /**
-     * @brief 处理一次 MPU6050 采样
-     *
-     * @param[in] now_us 采样完成时间
-     * @param[out] data IMU 数据
-     *
-     * @return true 数据有效
-     * @return false 陀螺仪仍在校准
-     */
-    bool process(uint64_t now_us, sensor::imu_data &data)
+    void resync()
     {
-        int16_t raw_acc[3];
-        int16_t raw_gyro[3];
+        next = transfer::reset;
+        deadline = 0;
+        have_previous = false;
+        ++resets;
+    }
 
-        raw_acc[0] = read_i16(&raw[0]);
-        raw_acc[1] = read_i16(&raw[2]);
-        raw_acc[2] = read_i16(&raw[4]);
-
-        const int16_t raw_temperature = read_i16(&raw[6]);
-
-        raw_gyro[0] = read_i16(&raw[8]);
-        raw_gyro[1] = read_i16(&raw[10]);
-        raw_gyro[2] = read_i16(&raw[12]);
-
-        if(!process_calibration(raw_gyro))
+    bool decode(uint64_t now, sensor::imu_data &out)
+    {
+        float q[4], norm = 0, dot = 0;
+        for(unsigned i = 0; i < 4; ++i)
         {
+            const uint8_t *p = packet + 4*i;
+            const uint32_t word = (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) |
+                (uint32_t(p[2]) << 8) | p[3];
+            q[i] = int32_t(word) * (1.0f / 1073741824.0f);
+            norm += q[i]*q[i];
+            dot += previous[i]*q[i];
+        }
+        if(fabsf(norm - 1) > 0.02f){resync(); return false;}
+        const float w=q[0], x=q[1], y=q[2], z=q[3];
+        // Vector part of conjugate(previous) * current gives body-axis rates.
+        // The MPU samples every 5 ms irrespective of I²C scheduling jitter.
+        const float scale = dot < 0 ? -400.0f : 400.0f;
+        const float a=previous[0], b=previous[1], c=previous[2], d=previous[3];
+        out.rate[0] = scale * (a*x - b*w - c*z + d*y);
+        out.rate[1] = scale * (a*y + b*z - c*w - d*x);
+        out.rate[2] = scale * (a*z - b*y + c*x - d*w);
+        out.angle[0] = atan2f(2*(w*x+y*z), 1-2*(x*x+y*y));
+        out.angle[1] = asinf(std::clamp(2*(w*y-z*x), -1.0f, 1.0f));
+        out.angle[2] = atan2f(2*(w*z+x*y), 1-2*(y*y+z*z));
+        memcpy(previous, q, sizeof q);
+        if(!first_sample){first_sample = now;}
+        static bool reported = false;
+        if(!reported && now - first_sample >= 18000000)
+        {
+            std::printf("DMP 16B: %u FIFO reads, %u count reads, %u discarded, %u resets in %llu us\n",
+                reads, counts, discarded, resets, (unsigned long long)(now - first_sample));
+            reported = true;
+        }
+        const bool ready = have_previous && now-first_sample >= 18000000;
+        have_previous = true;
+        out.timestamp_us = now;
+        return ready;
+    }
+
+    bool complete(uint64_t now, sensor::imu_data &data)
+    {
+        if(next == transfer::reset){next = transfer::enable; deadline = now + 1500; return false;}
+        if(next == transfer::enable){next = transfer::count; deadline = now + PERIOD_US; return false;}
+        if(next == transfer::count)
+        {
+            const unsigned bytes = (unsigned(count[0]) << 8) | count[1];
+            if(bytes >= 1024){resync(); return false;}
+            if(bytes < sizeof packet){deadline = now + 350; return false;}
+            discard = bytes >= 2 * sizeof packet;
+            group_index = 0;
+            anchor = now;
+            next = transfer::packet;
+            deadline = now;
             return false;
         }
-
-        data.timestamp_us = now_us;
-
-        data.temperature = 
-            static_cast<float>(raw_temperature) /
-            340.0f +
-            36.53f;
-
-        for(uint8_t i = 0; i < 3; i++)
+        if(discard)
         {
-            data.acc[i] =
-                static_cast<float>(raw_acc[i]) /
-                16384.0f;
-
-            data.gyro[i] =
-                static_cast<float>(raw_gyro[i]) /
-                65.5f *
-                DEG2RAD -
-                gyro_offset[i];
+            ++discarded;
+            have_previous = false;
+            next = transfer::count;
+            deadline = now;
+            return false;
         }
-
-        const float acc_roll = atan2f(data.acc[1], data.acc[2]);
-
-        const float acc_pitch =
-            atan2f(
-                -data.acc[0],
-                sqrtf(
-                    data.acc[1] * data.acc[1] +
-                    data.acc[2] * data.acc[2]));
-
-        if(last_time_us == 0)
+        // Recheck FIFO depth every eighth packet. The extra 150 us per blind
+        // interval covers this board's measured clock difference from the ESP.
+        ++group_index;
+        if(group_index == 8 || now > anchor + group_index * PERIOD_US)
         {
-            angle[0] = acc_roll;
-            angle[1] = acc_pitch;
-            angle[2] = 0.0f;
+            next = transfer::count;
+            deadline = anchor + group_index * PERIOD_US - 700;
         }
-        else
-        {
-            const float dt = static_cast<float>(now_us - last_time_us) * 1.0e-6f;
-
-            const float alpha = dt / (ACC_CORRECTION_S + dt);
-            angle[0] =
-                (1.0f - alpha) *
-                (
-                    angle[0] +
-                    data.gyro[0] * dt
-                ) +
-                alpha *
-                acc_roll;
-
-            angle[1] =
-                (1.0f - alpha) *
-                (
-                    angle[1] +
-                    data.gyro[1] * dt
-                ) +
-                alpha *
-                acc_pitch;
-
-            angle[2] += data.gyro[2] * dt;
-
-            if(angle[2] > PI)
-            {
-                angle[2] -= 2.0f * PI;
-            }
-            else if(angle[2] < -PI)
-            {
-                angle[2] += 2.0f * PI;
-            }
-        }
-
-        last_time_us = now_us;
-
-        for(uint8_t i = 0; i < 3; i++)
-        {
-            data.angle[i] = angle[i];
-        }
-
-        return true;
+        else {deadline = anchor + group_index * (PERIOD_US + 150);}
+        return decode(now, data);
     }
 }
 
@@ -465,7 +409,7 @@ namespace sensor
 {
     namespace
     {
-        constexpr uint64_t MPU_PERIOD_US = 2000;
+
 
         portMUX_TYPE package_lock = portMUX_INITIALIZER_UNLOCKED;
 
@@ -473,7 +417,7 @@ namespace sensor
         uint32_t max_right_gap_us = 0;
         bool right_reading_imu = false;
         bool select_right_register = true;
-        uint64_t next_imu_time_us = 0;
+
         bool started = false;
 
         /**
@@ -532,14 +476,12 @@ namespace sensor
         void schedule_right(uint64_t now_us)
         {
             // MPU6050 到时间后插队一次
-            if(now_us >= next_imu_time_us)
+            if(now_us >= mpu6050::deadline)
             {
-                do
+                if(mpu6050::next == mpu6050::transfer::packet && now_us > mpu6050::deadline + 2000)
                 {
-                    next_imu_time_us += MPU_PERIOD_US;
+                    mpu6050::next = mpu6050::transfer::count;
                 }
-                while(now_us >= next_imu_time_us);
-
                 right_reading_imu = true;
                 i2c::set_right_address(mpu6050::ADDRESS);
                 mpu6050::start_transfer();
@@ -563,15 +505,9 @@ namespace sensor
         {
             const uint64_t completed_us = i2c::right.completion_time_us;
             resume_right_encoder();
-            if(!mpu6050::configured())
-            {
-                if(mpu6050::setup_index == 0){next_imu_time_us = completed_us + 10000;}
-                ++mpu6050::setup_index;
-                return;
-            }
-
             imu_data data;
-            if(mpu6050::process(completed_us, data)){publish_imu(data);}
+            if(mpu6050::complete(completed_us, data)){publish_imu(data);}
+
         }
 
         /**
@@ -579,9 +515,13 @@ namespace sensor
          */
         void task(void *)
         {
-            i2c::init(xTaskGetCurrentTaskHandle());
-
-            next_imu_time_us = sys_time::get_us_tick() + MPU_PERIOD_US;
+            if(!i2c::init(xTaskGetCurrentTaskHandle()))
+            {
+                std::puts("MPU6050 DMP initialization failed");
+                vTaskDelete(nullptr);
+                return;
+            }
+            mpu6050::deadline = sys_time::get_us_tick() + mpu6050::PERIOD_US;
 
             as5600::start_read(i2c::left, as5600::left);
             as5600::start_read(i2c::right, as5600::right);
@@ -627,7 +567,7 @@ namespace sensor
                 {
                     if(right_reading_imu)
                     {
-                        next_imu_time_us = now_us;
+                        mpu6050::resync();
                         resume_right_encoder();
                     }
                     else

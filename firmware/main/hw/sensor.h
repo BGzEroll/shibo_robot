@@ -17,10 +17,7 @@ namespace sensor
     {
         uint64_t timestamp_us = 0;
 
-        float temperature = 0.0f;
-
-        float acc[3] = {};
-        float gyro[3] = {};
+        float rate[3] = {}; // body angular velocity from consecutive DMP quaternions, rad/s
         float angle[3] = {};
     };
 

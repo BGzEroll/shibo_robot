@@ -110,7 +110,7 @@ namespace monitor
                         "CTRL %-11s pitch=%+6.3f rad v=%+6.3f m/s hold=%3" PRIu32 " ms\n"
                         "VIN=%.3f V pwm_updates=%" PRIu32 " late=%" PRIu32 " margin=%" PRId32
                         " us pwm_gap=%" PRIu32 " us right_gap=%" PRIu32 " us ctrl_max=%" PRIu32 " us\n"
-                        "IMU t=%12" PRIu64 " gyroY=%+7.3f gyroZ=%+7.3f rad/s\n"
+                        "IMU t=%12" PRIu64 " rateY=%+7.3f rateZ=%+7.3f rad/s\n"
                         "L t=%12" PRIu64 " c=%+10" PRId32 " w=%+8" PRId32 " mrad/s\n"
                         "R t=%12" PRIu64 " c=%+10" PRId32 " w=%+8" PRId32 " mrad/s\n"
                         "LEG ok  rad  rad/s duty     V   C mov err\n"
@@ -126,8 +126,8 @@ namespace monitor
                         battery::get().voltage_V, pwm.updates, pwm.late_updates, pwm.min_margin_us, pwm.max_interval_us,
                         sensor::right_max_interval_us(), control_status.max_period_us,
                         snapshot.imu.timestamp_us,
-                        snapshot.imu.gyro[1],
-                        snapshot.imu.gyro[2],
+                        snapshot.imu.rate[1],
+                        snapshot.imu.rate[2],
                         snapshot.left_encoder.timestamp_us,
                         snapshot.left_encoder.full_count,
                         snapshot.left_encoder.speed_mrad_s,
