@@ -180,9 +180,11 @@ namespace leg
     /**
      * @brief 替代测试中无需执行的舵机模式切换
      */
-    void set_mode(uint8_t)
+    void nudge_fixed_pose(int16_t) { assert(!board::drive_servos); }
+
+    void set_mode(uint8_t mode)
     {
-        assert(board::drive_servos);
+        assert(board::drive_servos || mode == 0);
     }
 
     /**

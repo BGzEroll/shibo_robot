@@ -19,6 +19,7 @@ namespace
     uint32_t calibrations = 0;
     uint32_t writes = 0;
     uint32_t tick_ms = 0;
+    bool center_changes_readback = true;
     bool fail_pose = false;
     bool fail_mode = false;
     unsigned last_pose_tick = 0;
@@ -78,8 +79,8 @@ namespace leg_servo
     bool read_feedback(state &left, state &right)
     {
         left.valid = right.valid = true;
-        left.position_rad = 2088 * (6.28318530718f / 4096);
-        right.position_rad = 2008 * (6.28318530718f / 4096);
+        left.position_rad = (!leg_task && center_changes_readback && calibrations == 2 ? 2048 : 2088) * (6.28318530718f / 4096);
+        right.position_rad = (!leg_task && center_changes_readback && calibrations == 2 ? 2048 : 2008) * (6.28318530718f / 4096);
         left.timestamp_us = right.timestamp_us = tick_ms * 1000 + 1;
         return true;
     }
@@ -106,8 +107,9 @@ namespace leg_servo
      *
      * @return true
      */
-    bool calibrate_middle(side)
+    bool calibrate_middle(side s)
     {
+        assert(s == (calibrations % 2 ? side::right : side::left));
         calibrations++;
         return true;
     }
@@ -118,6 +120,8 @@ namespace leg_servo
  *
  * @return 模拟时间，单位 ms
  */
+void vTaskDelay(TickType_t) { assert(!leg_task); }
+
 TickType_t xTaskGetTickCount()
 {
     return tick_ms;
@@ -227,7 +231,13 @@ void vTaskDelayUntil(TickType_t *, TickType_t period)
  */
 int32_t main()
 {
+    center_changes_readback = false;
+    assert(!leg::init() && !leg_task && calibrations == 2);
+    calibrations = 0;
+    center_changes_readback = true;
     assert(leg::init());
+    assert(calibrations == 2 && torque_mode == 0);
+    calibrations = 0; // 后续只统计动作请求。
     leg::reset();
     try
     {

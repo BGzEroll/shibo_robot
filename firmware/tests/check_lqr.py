@@ -23,17 +23,21 @@ Ru = np.eye(2) / .020 ** 2
 def model(L):
     J = np.polyval(jc, L)
     den = 2*J*Iw + 2*Iw*L*L*M + J*M*r*r + 2*J*r*r*m + 2*L*L*M*r*r*m
-    A, B = np.zeros((6,6)), np.zeros((6,2))
+    A, B = np.zeros((4,4)), np.zeros((4,2))
     A[0,1] = 1
     A[1,0] = L*M*g*(2*Iw + M*r*r + 2*r*r*m)/den
     A[2,0] = -L*L*M*M*r*r*g/den
-    A[4,2], A[5,3] = -1, -1
     B[1,:] = -(2*Iw + M*r*r + 2*r*r*m + L*M*r)/den
     B[2,:] = r*(M*L*L + M*r*L + J)/den
     c = D*r/(m*D*D*r*r + Iw*D*D + 2*Iyaw*r*r)
     B[3,:] = [-c, c]
-    zoh = expm(np.block([[A, B], [np.zeros((2,8))]]) * .001)
-    return zoh[:6,:6], zoh[:6,6:]
+    zoh = expm(np.block([[A, B], [np.zeros((2,6))]]) * .001)
+    Ad = np.eye(6)
+    Ad[:4,:4] = zoh[:4,:4]
+    Ad[4,2] = Ad[5,3] = -.001
+    Bd = np.zeros((6,2))
+    Bd[:4] = zoh[:4,4:]
+    return Ad, Bd
 
 
 heights = np.linspace(.031,.082,200)
@@ -64,10 +68,8 @@ for i, height in enumerate(heights):
     worst_error = max(worst_error, np.max(np.abs(fitted-gains[i])))
 assert np.allclose(poly[0,:3],poly[1,:3])
 assert np.allclose(poly[0,[3,5]],-poly[1,[3,5]])
-result = {'version':2,'balance':{'gain_poly':poly.tolist(), 'height_min_m':.031,
-    'height_max_m':.082,'model_height_m':.048,'torque_scale':1},'motor':{'torque_limit_Nm':.025}}
-output = ROOT/'docs/gain_poly_candidate.json'
-output.write_text(json.dumps(result,indent=2)+'\n')
+candidate = ROOT/'docs/gain_poly_candidate.json'
+exported = np.array(json.loads(candidate.read_text())['balance']['gain_poly'])
+np.testing.assert_allclose(poly, exported, rtol=1e-6, atol=1e-7)
 print(f'1001 heights stable; max pole radius={worst_radius:.9f}; max fit error={worst_error:.6g}')
 print('At 0.048 m:',np.array([[np.polyval(poly[s,c],.048) for c in range(6)] for s in range(2)]))
-print('Candidate JSON:',output)

@@ -36,6 +36,8 @@ class GroundRunTest(unittest.TestCase):
                         process.kill()
             rows = list(csv.DictReader(output.read_text().splitlines()))
             self.assertTrue(rows)
+            self.assertEqual(rows[-1]["left_leg_permille"], "-31")
+            self.assertEqual(rows[-1]["right_leg_c"], "37")
             if scenario == "unready":
                 self.assertIn("Start declined", log)
                 self.assertEqual(set(commands), {0})
@@ -115,8 +117,8 @@ class GroundRunTest(unittest.TestCase):
             fields = [0] * 14
             if scenario == "drift" and armed_at is not None and tick > armed_at + 8:
                 fields[6] = fields[7] = -4200
-            packet = struct.pack("<2sQ8i2h2H2I4B", b"ST", tick * period_us, *fields,
-                                 state, mode, 0, flags)
+            packet = struct.pack("<2sQ8i2h2H2I4B2h2B", b"ST", tick * period_us, *fields,
+                                 state, mode, 0, flags, -31, 42, 36, 37)
             frame = packet + struct.pack("<I", zlib.crc32(packet))
             if tick == 2:
                 os.write(master, b"boot log\n" + frame[:-1] + bytes([frame[-1] ^ 1]))

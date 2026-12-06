@@ -14,7 +14,7 @@ from typing import NamedTuple
 
 import serial
 
-PACKET = struct.Struct("<2sQ8i2h2H2I4BI")
+PACKET = struct.Struct("<2sQ8i2h2H2I4B2h2BI")
 STOP_BUTTON = 1 << 5
 RB = 1 << 9
 STOP_MODE = 4
@@ -45,6 +45,10 @@ class Sample(NamedTuple):
     mode: int
     phase: int
     flags: int
+    left_leg_permille: int
+    right_leg_permille: int
+    left_leg_c: int
+    right_leg_c: int
 
     def ready(self):
         required = HOST_SELECTED | CAN_ARM

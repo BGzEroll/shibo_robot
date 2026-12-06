@@ -5,6 +5,7 @@
 #include "freertos/task.h"
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 
 namespace leg
 {
@@ -29,6 +30,34 @@ namespace leg
         float roll_filtered_deg = 0.0f;
         float roll_integral = 0.0f;
         float roll_error = 0.0f;
+
+        int position_count(const leg_servo::state &s)
+        {
+            return lroundf(s.position_rad * (4096.0f / 6.28318530718f));
+        }
+
+        bool center_on_boot()
+        {
+            if(!leg_servo::set_torque_mode(0, 0)){return false;}
+            vTaskDelay(pdMS_TO_TICKS(250));
+            leg_servo::state left{}, right{};
+            if(!leg_servo::read_feedback(left, right)){return false;}
+            const int before_left = position_count(left), before_right = position_count(right);
+            vTaskDelay(pdMS_TO_TICKS(100));
+            if(!leg_servo::read_feedback(left, right) || left.moving || right.moving ||
+               left.status_bits || right.status_bits || abs(position_count(left) - before_left) > 2 ||
+               abs(position_count(right) - before_right) > 2){return false;}
+
+            if(!leg_servo::calibrate_middle(leg_servo::side::left)){return false;}
+            vTaskDelay(pdMS_TO_TICKS(20));
+            if(!leg_servo::calibrate_middle(leg_servo::side::right)){return false;}
+            vTaskDelay(pdMS_TO_TICKS(50));
+            if(!leg_servo::set_torque_mode(0, 0) || !leg_servo::read_feedback(left, right)){return false;}
+            const int after_left = position_count(left), after_right = position_count(right);
+            std::printf("STS center: L %d -> %d, R %d -> %d\n", before_left, after_left, before_right, after_right);
+            return !left.status_bits && !right.status_bits &&
+                abs(after_left - 2048) <= 3 && abs(after_right - 2048) <= 3;
+        }
 
         /**
          * @brief 作为舵机串口唯一所有者，每 10 ms 写目标、每 20 ms 读取反馈
@@ -114,7 +143,7 @@ namespace leg
      */
     bool init()
     {
-        return leg_servo::init() && xTaskCreatePinnedToCore(
+        return leg_servo::init() && center_on_boot() && xTaskCreatePinnedToCore(
             task, "leg", 4096, nullptr, 2, nullptr, 0) == pdPASS;
     }
 
@@ -198,6 +227,28 @@ namespace leg
             target.left = {left, speed, acceleration};
             target.right = {right, speed, acceleration};
             target.pose_sequence++;
+        }
+        portEXIT_CRITICAL(&lock);
+    }
+
+    // 双轮平衡时以实际位置接管，再沿机构的镜像方向微调。
+    void nudge_fixed_pose(int16_t delta)
+    {
+        portENTER_CRITICAL(&lock);
+        if(latest.left.valid && latest.right.valid && !latest.left.status_bits && !latest.right.status_bits)
+        {
+            const bool stepping = delta != 0 && target.mode == 1;
+            int left = stepping ? target.left.position : position_count(latest.left);
+            int right = stepping ? target.right.position : position_count(latest.right);
+            if(delta != 0)
+            {
+                left = std::clamp(left + delta, 2048, int(LEG_LEFT_MAX));
+                right = std::clamp(right - delta, int(LEG_RIGHT_MAX), 2048);
+            }
+            target.left = {static_cast<int16_t>(left), 100, 10};
+            target.right = {static_cast<int16_t>(right), 100, 10};
+            ++target.pose_sequence;
+            if(target.mode != 1){target.mode = 1; ++target.mode_sequence;}
         }
         portEXIT_CRITICAL(&lock);
     }

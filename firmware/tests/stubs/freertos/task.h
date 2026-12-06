@@ -8,6 +8,7 @@ using TaskHandle_t = void *;
 TickType_t xTaskGetTickCount();
 BaseType_t xTaskCreatePinnedToCore(void (*task)(void *), const char *, uint32_t, void *, int32_t,
     TaskHandle_t *, int32_t);
+void vTaskDelay(TickType_t);
 void vTaskDelayUntil(TickType_t *, TickType_t);
 
 enum { pdFALSE, pdTRUE, eSetBits };

@@ -25,6 +25,7 @@ namespace leg
     bool init();
     package get();
     void reset();
+    void nudge_fixed_pose(int16_t delta);
     void update(float roll_rad, int8_t height_direction, int8_t roll_direction,
         bool reset_pose, uint32_t tick_ms);
     void set_pose(int16_t left, int16_t right, uint16_t speed, uint8_t acceleration);

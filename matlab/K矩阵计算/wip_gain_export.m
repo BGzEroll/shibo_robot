@@ -1,5 +1,5 @@
 function result = wip_gain_export(output_file)
-% 为 firmware 的实际反馈状态生成离散 LQR 高度调度参数。
+% 为 firmware 的实际反馈状态生成离散 LQI 高度调度参数。
 % 需要 Control System Toolbox。输出可直接导入参数网页。
 % 左右轮输入力矩均以前进为正；右正/左负力矩对应正 IMU 偏航。
 % 固件通过左右轮方向配置转换到 FOC 坐标，IMU 坐标仍需实机确认。
@@ -41,23 +41,23 @@ for i = 1:numel(L_vec)
     L = L_vec(i);
     Jc = polyval(Jc_poly,L);
     den = 2*Jc*Iw + 2*Iw*L^2*M + Jc*M*r^2 + 2*Jc*r^2*m + 2*L^2*M*r^2*m;
-    A = zeros(6);
+    A = zeros(4);
     A(1,2) = 1;
     A(2,1) = L*M*g*(2*Iw + M*r^2 + 2*r^2*m) / den;
     A(3,1) = -L^2*M^2*r^2*g / den;
-    A(5,3) = -1;
-    A(6,4) = -1;
-    B = zeros(6,2);
+    B = zeros(4,2);
     % 输入为前进轮力矩，俯仰直接采用固件 IMU Y 轴。
     B(2,:) = -(2*Iw + M*r^2 + 2*r^2*m + L*M*r) / den;
     B(3,:) = r*(M*L^2 + M*r*L + Jc) / den;
     yaw_gain = D*r / (m*D^2*r^2 + Iw*D^2 + 2*Iyaw*r^2);
     B(4,:) = [-yaw_gain, yaw_gain];
-    discrete = c2d(ss(A,B,eye(6),zeros(6,2)), Ts, 'zoh');
-    K = dlqr(discrete.A,discrete.B,Q,Ru);
+    C = [0 0 1 0; 0 0 0 1]; % 两路积分跟踪轮线速度和偏航角速度
+    plant = c2d(ss(A,B,C,zeros(2)), Ts, 'zoh');
+    K = lqi(plant,Q,Ru);
     G(:,:,i) = -K; % 固件直接执行 torque = gain * feedback。
-    models{i,1} = discrete.A;
-    models{i,2} = discrete.B;
+    % 离散 lqi 用前向欧拉更新速度误差积分。
+    models{i,1} = [plant.A, zeros(4,2); -Ts*C, eye(2)];
+    models{i,2} = [plant.B; zeros(2,2)];
 end
 
 poly = zeros(2,6,4);

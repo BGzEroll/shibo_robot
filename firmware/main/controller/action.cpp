@@ -311,7 +311,13 @@ namespace control::action
             command.yaw_rate = input.yaw;
 
             command.reset_reference = modifier && (input.pressed & buttons::B);
-            if(!board::drive_servos){return command;}
+            if(!board::drive_servos)
+            {
+                if(input.pressed & buttons::A){leg::nudge_fixed_pose(0);}
+                else if(input.pressed & buttons::UP){leg::nudge_fixed_pose(18);}
+                else if(input.pressed & buttons::DOWN){leg::nudge_fixed_pose(-18);}
+                return command;
+            }
 
             if(!battery_low && !modifier &&
                (input.pressed & (buttons::B | buttons::X | buttons::A | buttons::Y | buttons::RS)))
@@ -358,11 +364,8 @@ namespace control::action
     output stop()
     {
         enter(mode::STOP);
-        if(board::drive_servos)
-        {
-            leg::reset();
-            leg::set_mode(0);
-        }
+        if(board::drive_servos){leg::reset();}
+        leg::set_mode(0);
         return {};
     }
 

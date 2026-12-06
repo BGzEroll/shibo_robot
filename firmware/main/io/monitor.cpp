@@ -41,9 +41,11 @@ namespace monitor
             uint16_t bus_mV, upright_ms;
             uint32_t wheel_late, control_max_us;
             uint8_t state, mode, phase, flags;
+            int16_t left_leg_permille, right_leg_permille;
+            uint8_t left_leg_c, right_leg_c;
             uint32_t crc;
         };
-        static_assert(sizeof(sample) == 66);
+        static_assert(sizeof(sample) == 72);
 
         void transmit(const control::status &ctrl, const leg::package &legs, const wheel::timing &pwm)
         {
@@ -70,6 +72,10 @@ namespace monitor
             s.phase = ctrl.phase;
             s.flags = ctrl.enabled | (legs.left.valid << 1) | (legs.right.valid << 2) |
                 ((ctrl.source == control::input_source::HOST) << 3) | (ctrl.can_arm << 4) | (ctrl.stale_sensors << 5);
+            s.left_leg_permille = lroundf(legs.left.drive_duty * 1000);
+            s.right_leg_permille = lroundf(legs.right.drive_duty * 1000);
+            s.left_leg_c = legs.left.temperature_c;
+            s.right_leg_c = legs.right.temperature_c;
             s.crc = esp_rom_crc32_le(0, reinterpret_cast<const uint8_t *>(&s), offsetof(sample, crc));
             uart_write_bytes(UART_NUM_0, &s, sizeof(s));
         }
@@ -83,7 +89,7 @@ namespace monitor
 
             while(true)
             {
-                const leg::package servos = board::drive_servos ? leg::get() : leg::package{};
+                const leg::package servos = leg::get();
                 left_servo = servos.left;
                 right_servo = servos.right;
                 const control::status control_status = control::get_status();
