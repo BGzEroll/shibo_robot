@@ -127,7 +127,7 @@ int i2c_master_transmit_receive(Bus *b, const uint8_t *reg, size_t n, uint8_t *d
     }
     assert(b == &buses[1]);
     imu_reg = *reg;
-    assert((imu_reg == 0x72 && size == 2) || (imu_reg == 0x74 && size == 16));
+    assert((imu_reg == 0x72 && size == 2) || (imu_reg == 0x74 && size == 22));
     b->data = data;
     b->length = size;
     if(imu_reg == 0x74 && imu_reads == 7 && !missed_imu)
@@ -136,7 +136,7 @@ int i2c_master_transmit_receive(Bus *b, const uint8_t *reg, size_t n, uint8_t *d
         b->length = 0;
         return 0;
     }
-    b->due = clock_us + 390;
+    b->due = clock_us + (imu_reg == 0x74 ? 570 : 120);
     return 0;
 }
 void vTaskDelay(TickType_t ms){clock_us += ms*1000;}
@@ -162,8 +162,11 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
         assert(image_bytes == sizeof dmp_image && missed_imu && overflow && fifo_resets == 2);
         assert(count_reads < unsigned(imu_reads)/4);
         assert(std::abs(sample.imu.angle[1] - last_pitch) < 0.00001f);
-        assert(std::abs(sample.imu.rate[1] - 0.02f*std::cos(fifo_index*.005f)) < .001f);
-        assert(std::abs(sample.imu.rate[2] - .4f*std::cos(last_pitch)) < .001f);
+        // Independent of the generated attitude: verify signed XYZ and rad/s.
+        const float deg_s_to_rad_s = std::acos(-1.0f) / 180.0f;
+        assert(std::abs(sample.imu.rate[0] - 10 * deg_s_to_rad_s) < .00001f);
+        assert(std::abs(sample.imu.rate[1] + 20 * deg_s_to_rad_s) < .00001f);
+        assert(std::abs(sample.imu.rate[2] - 100 * deg_s_to_rad_s) < .00001f);
         assert(selects == 3 && sensor::right_max_interval_us() >= 1000 && sensor::right_max_interval_us() < 2500);
         throw finished{};
     }
@@ -192,7 +195,7 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
             const unsigned available = (clock_us - fifo_start) / 4998 - fifo_index;
             if(imu_reg == 0x72)
             {
-                unsigned bytes = available*16;
+                unsigned bytes = available*22;
                 if(imu_reads >= 100 && !overflow){bytes = 1024; overflow = true;}
                 b.data[0] = bytes>>8;
                 b.data[1] = bytes;
@@ -213,6 +216,8 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
                     const uint32_t v = int32_t(q[i] * (fifo_index%2 ? 1073741824.0f : -1073741824.0f));
                     for(unsigned j = 0; j < 4; ++j){b.data[4*i+j] = v >> (24 - 8*j);}
                 }
+                const uint8_t gyro[] = {0x00,0xa4, 0xfe,0xb8, 0x06,0x68}; // +164, -328, +1640
+                std::memcpy(b.data + 16, gyro, sizeof gyro);
                 imu_completed = clock_us;
             }
         }
@@ -226,6 +231,8 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
 }
 int main()
 {
+    const uint8_t fifo_fields[] = {0xa3, 0xa3, 0xa3, 0xa3, 0xc4, 0xcc, 0xc6, 0xa3, 0xa3, 0xa3};
+    assert(std::memcmp(dmp_image + 2727, fifo_fields, sizeof fifo_fields) == 0);
     assert(sensor::init());
     try{sampler(nullptr);}
     catch(const finished &){puts("sensor tests passed: parallel reads, wrap, pointer recovery, IMU timestamps"); return 0;}

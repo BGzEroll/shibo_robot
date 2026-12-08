@@ -299,11 +299,10 @@ namespace mpu6050
     transfer next = transfer::count;
     constexpr uint8_t count_reg = 0x72, fifo_reg = 0x74;
     constexpr uint8_t fifo_reset[] = {0x6a, 0x04}, fifo_enable[] = {0x6a, 0xc0};
-    uint8_t count[2], packet[16];
+    uint8_t count[2], packet[22];
     uint64_t deadline = 0, anchor = 0, first_sample = 0;
     unsigned group_index = 0;
-    bool discard = false, have_previous = false;
-    float previous[4]{};
+    bool discard = false;
 
     void start_transfer()
     {
@@ -324,7 +323,6 @@ namespace mpu6050
     {
         next = transfer::reset;
         deadline = 0;
-        have_previous = false;
     }
 
     bool decode(uint64_t now, sensor::imu_data &out)
@@ -340,24 +338,20 @@ namespace mpu6050
         }
         if(fabsf(norm - 1) > 0.02f){resync(); return false;}
         if(!first_sample){first_sample = now;}
-        if(!have_previous || now - first_sample < 18000000)
-        {
-            memcpy(previous, q, sizeof q);
-            have_previous = true;
-            return false;
-        }
+        if(now - first_sample < 18000000){return false;}
+
         const float w=q[0], x=q[1], y=q[2], z=q[3];
-        // Vector part of conjugate(previous) * current gives body-axis rates.
-        // The MPU samples every 5 ms irrespective of I²C scheduling jitter.
-        const float a=previous[0], b=previous[1], c=previous[2], d=previous[3];
-        const float scale = a*w + b*x + c*y + d*z < 0 ? -400.0f : 400.0f;
-        out.rate[0] = scale * (a*x - b*w - c*z + d*y);
-        out.rate[1] = scale * (a*y + b*z - c*w - d*x);
-        out.rate[2] = scale * (a*z - b*y + c*x - d*w);
+        // GYRO_CONFIG FS_SEL=3: 16.4 counts per degree/second.
+        constexpr float rad_s_per_count = 0.01745329252f / 16.4f;
+        for(unsigned axis = 0; axis < 3; ++axis)
+        {
+            const uint8_t *p = packet + 16 + 2 * axis;
+            const int16_t raw = static_cast<int16_t>((uint16_t(p[0]) << 8) | p[1]);
+            out.rate[axis] = raw * rad_s_per_count;
+        }
         out.angle[0] = atan2f(2*(w*x+y*z), 1-2*(x*x+y*y));
         out.angle[1] = asinf(std::clamp(2*(w*y-z*x), -1.0f, 1.0f));
         out.angle[2] = atan2f(2*(w*z+x*y), 1-2*(y*y+z*z));
-        memcpy(previous, q, sizeof q);
         out.timestamp_us = now;
         return true;
     }
@@ -380,7 +374,6 @@ namespace mpu6050
         }
         if(discard)
         {
-            have_previous = false;
             next = transfer::count;
             deadline = now;
             return false;
@@ -391,7 +384,7 @@ namespace mpu6050
         if(group_index == 8 || now > anchor + group_index * PERIOD_US)
         {
             next = transfer::count;
-            deadline = anchor + group_index * PERIOD_US - 700;
+            deadline = anchor + group_index * PERIOD_US - 350;
         }
         else {deadline = anchor + group_index * (PERIOD_US + 150);}
         return decode(now, data);

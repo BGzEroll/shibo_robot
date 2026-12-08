@@ -17,7 +17,7 @@ namespace sensor
     {
         uint64_t timestamp_us = 0;
 
-        float rate[3] = {}; // body angular velocity from consecutive DMP quaternions, rad/s
+        float rate[3] = {}; // body angular velocity from the DMP FIFO gyro fields, rad/s
         float angle[3] = {};
     };
 
