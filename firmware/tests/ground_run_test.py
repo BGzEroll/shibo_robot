@@ -79,7 +79,7 @@ class GroundRunTest(unittest.TestCase):
                 axes = struct.unpack("<6h", rx[4:16])
                 if scenario == "probe" and any(axes):
                     self.assertIsNotNone(armed_at)
-                    self.assertEqual(axes, (0, 129, 0, 0, 0, 0))
+                    self.assertEqual(axes, (0, 169, 0, 0, 0, 0))
                     if moving is None:
                         moving = time.monotonic()
                 else:

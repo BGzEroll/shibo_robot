@@ -79,7 +79,7 @@ namespace control::input_router
         const config::settings &settings = config::get();
         out.held = snapshot.buttons;
         out.linear = axis(snapshot.axes[1]) * settings.max_linear_m_s;
-        if(out.linear < 0.0f){out.linear *= 0.8f;}
+        if(board::drive_servos && out.linear < 0.0f){out.linear *= 0.8f;}
         out.yaw = -axis(snapshot.axes[2]) * settings.max_yaw_rad_s;
     }
 }

@@ -60,11 +60,11 @@ class Sample(NamedTuple):
                 and not self.flags & WHEELS_ENABLED)
 
 
-# Raw UART axes, in thousandths. Forward and reverse use different speed scales.
+# Raw UART axes, in thousandths. Both directions request 50 mm/s at the board default.
 # Each 0.8 s pulse is followed by a zero-input settling interval.
 PROBE = (
-    (0.8, 129, 0), (4.0, 0, 0),
-    (0.8, -149, 0), (4.0, 0, 0),
+    (0.8, 169, 0), (4.0, 0, 0),
+    (0.8, -169, 0), (4.0, 0, 0),
     (0.8, 0, -164), (4.0, 0, 0),
     (0.8, 0, 164), (4.0, 0, 0),
 )

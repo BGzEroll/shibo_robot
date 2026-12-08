@@ -1,6 +1,7 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
+#include "board.h"
 #include "controller/balance.h"
 #include "hw/wheel.h"
 #include "cJSON.h"
@@ -12,7 +13,7 @@ namespace config
         balance::config balance;
         wheel::config motor;
 
-        float max_linear_m_s = 0.6f;
+        float max_linear_m_s = board::drive_servos ? 0.60f : 0.40f;
         float max_yaw_rad_s = 2.0f;
 
         float arm_pitch_rad = 0.15f;

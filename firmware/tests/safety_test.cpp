@@ -556,6 +556,22 @@ int32_t main()
         at(8500, -4200);
         output = at(8200, -3900);
         assert(output.left_V > 0 && output.right_V < 0);
+
+        // 验证起身交接前后的偏航阻尼方向，以及俯仰饱和时仍有两轮压差。
+        for(float yaw : {-1.0f, 1.0f})
+        {
+            hold.mode = control::balance_mode::RECOVER;
+            balance::reset();
+            output = balance::step(0.048f, 0, 0, 0, yaw, 0.001f, hold);
+            assert((output.left_V - output.right_V) * yaw > 0);
+            hold.mode = control::balance_mode::BALANCE;
+            output = balance::step(0.048f, 0.42f, 1.8f, 0, yaw, 0.001f, hold);
+            assert((output.left_V - output.right_V) * yaw > 0);
+            assert(fabsf(output.left_V) <= 3.85f && fabsf(output.right_V) <= 3.85f);
+        }
+        balance::reset();
+        output = at(12, 34);
+        assert(output.left_V == 0 && output.right_V == 0);
     }
     assert(!control::begin_configuration()); // 启动校准期间不能重启保存。
     settings.balance.model_height_m = 0.050f;
