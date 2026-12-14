@@ -2,15 +2,15 @@
 #define SENSOR_H
 
 #include <stdint.h>
+#include "rotor.h"
 
 namespace sensor
 {
-    struct encoder_data
+    struct options
     {
-        uint64_t timestamp_us = 0;
-
-        int32_t full_count = 0;
-        int32_t speed_mrad_s = 0;
+        uint8_t slow_filter = 0;
+        uint8_t fast_threshold = 0;
+        int32_t tau_us = 900;
     };
 
     struct imu_data
@@ -33,7 +33,8 @@ namespace sensor
         imu_data imu;
     };
 
-    bool init();
+    bool init(options settings = {});
+    bool read_encoders(encoders &out);
     encoders get_encoders();
     uint32_t right_max_interval_us();
     bool get_package(package &snapshot);

@@ -36,3 +36,5 @@ g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/sensor_test.cpp \
 g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/remote_test.cpp \
     main/io/remote_uart.cpp -o "$shibo_test_dir/remote_test"
 "$shibo_test_dir/remote_test"
+g++ -std=c++17 -O2 -pthread -Wall -Wextra -Werror $shibo_includes tests/rotor_test.cpp -o "$shibo_test_dir/rotor_test"
+"$shibo_test_dir/rotor_test"

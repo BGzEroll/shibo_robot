@@ -20,7 +20,7 @@ def wait_line(port, prefix):
         line = port.readline().decode(errors="replace").strip()
         if line.endswith("FAILED"):
             raise RuntimeError(line)
-        if " direction " in line or line.startswith(prefix):
+        if "AS5600 " in line or " direction " in line or line.startswith(prefix):
             print(line, flush=True)
         if line.startswith(prefix):
             return line
@@ -37,21 +37,26 @@ def read_block(port, index):
     raise IOError(f"记录块 {index} 校验失败")
 
 
-def capture(device, output, tests):
+def capture(device, output, tests, idle, sf, fth, tau, warmup):
     port = serial.Serial(None, 115200, timeout=0.5, exclusive=True)
     port.dtr = port.rts = False
     port.port = device
     with output.open("x", newline="") as stream, port:
         writer = csv.writer(stream)
-        writer.writerow(("test", "time_us", "left_count", "right_count", "left_mrad_s", "right_mrad_s",
+        if idle:
+            writer.writerow("test time_us left_count right_count left_mrad_s right_mrad_s left_age right_age left_dt right_dt imu_age gyro_1e4 bus_mV pitch_1e4".split())
+        else:
+            writer.writerow(("test", "time_us", "left_count", "right_count", "left_mrad_s", "right_mrad_s",
                          "left_ref", "right_ref", "left_mV", "right_mV", "left_request_mV",
                          "right_request_mV", "bus_mV", "limit_mV"))
         port.rts = True
         time.sleep(0.1)
         port.rts = False
         wait_line(port, "SPEED READY")
-        port.write(b"RUN\n")
-        wait_line(port, "SPEED ALIGNED")
+        print("profile", idle, sf, fth, tau, warmup)
+        port.write((b"DUN\n" if idle else b"RUN\n") + bytes([sf, fth, tau // 10]))
+        wait_line(port, "SPEED READY2")
+        time.sleep(warmup)
         for key in tests:
             print(TESTS[key], flush=True)
             port.write(key.encode())
@@ -72,5 +77,10 @@ if __name__ == "__main__":
     parser.add_argument("--port", required=True)
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--tests", default=list(TESTS), nargs="+", choices=TESTS)
+    parser.add_argument("--idle", action="store_true", help="禁能，仅采传感器")
+    parser.add_argument("--sf", type=int, default=0, choices=range(4))
+    parser.add_argument("--fth", type=int, default=0, choices=range(8))
+    parser.add_argument("--tau", type=int, default=900, choices=range(100, 2510, 10))
+    parser.add_argument("--warmup", type=float, default=0)
     args = parser.parse_args()
-    capture(args.port, args.output, args.tests)
+    capture(args.port, args.output, args.tests, args.idle, args.sf, args.fth, args.tau, args.warmup)

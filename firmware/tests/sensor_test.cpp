@@ -12,6 +12,7 @@
 
 struct Bus {
     int address = 0;
+    uint8_t conf[2]{0x20, 0xaf};
     bool selected = false;
     uint8_t *data = nullptr;
     size_t length = 0;
@@ -89,6 +90,13 @@ int i2c_master_device_change_address(Bus *b, uint16_t address, int)
 }
 int i2c_master_transmit(Bus *b, const uint8_t *data, size_t size, int)
 {
+    if(b->address==0x36)
+    {
+        assert(size==3 && data[0]==7 && data[1]==0 && data[2]==0xa0);
+        memcpy(b->conf,data+1,2);
+        b->due=clock_us+110;
+        return 0;
+    }
     assert(!b->due && b->address == 0x68);
     if(!fifo_start)
     {
@@ -120,6 +128,14 @@ int i2c_master_transmit_receive(Bus *b, const uint8_t *reg, size_t n, uint8_t *d
     assert(n == 1 && !b->due);
     if(b->address == 0x36)
     {
+        if(*reg != 0x0c)
+        {
+            if(*reg==7){memcpy(data,b->conf,2);}
+            else if(*reg==11){data[0]=32;}
+            else{assert(*reg==26);memset(data,1,3);}
+            b->due=clock_us+125;
+            return 0;
+        }
         assert(*reg == 0x0c);
         ++selects;
         b->selected = true;

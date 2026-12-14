@@ -97,6 +97,30 @@ namespace
         return true;
     }
 
+    // 禁能采集。沿用 32 字节分块协议，不涉及电机初始化和对齐。
+    bool stationary()
+    {
+        TickType_t wake = xTaskGetTickCount();
+        sensor::package p;
+        for(auto &row : trace)
+        {
+            vTaskDelayUntil(&wake, 1);
+            sensor::get_package(p);
+            const auto bus = battery::get();
+            const auto now = sys_time::get_us_tick();
+            const auto &l = p.left_encoder, &r = p.right_encoder;
+            if(!l.timestamp_us || !r.timestamp_us){return false;}
+            row = {uint32_t(now), l.full_count, r.full_count,
+                int16_t(l.speed_mrad_s), int16_t(r.speed_mrad_s),
+                int16_t(now-l.timestamp_us), int16_t(now-r.timestamp_us),
+                int16_t(l.interval_us), int16_t(r.interval_us),
+                int16_t(p.imu.timestamp_us ? now-p.imu.timestamp_us : -1),
+                int16_t(lroundf(p.imu.rate[1]*10000)),
+                uint16_t(bus.bus_mV), uint16_t(int16_t(lroundf(p.imu.angle[1]*10000)))};
+        }
+        return true;
+    }
+
     uint8_t receive()
     {
         uint8_t c;
@@ -107,16 +131,19 @@ namespace
 
 extern "C" void app_main()
 {
-    if(!config::init() || !battery::init() || !sensor::init()){return;}
+    if(!config::init() || !battery::init()){return;}
     if(uart_driver_install(UART_NUM_0, 256, 0, 0, nullptr, 0) != ESP_OK){return;}
     puts("SPEED READY");
-    for(char c : {'R','U','N','\n'})
-    {
-        if(receive() != c){return;}
-    }
-    if(!wheel::init(config::get().motor)){puts("ALIGN FAILED");return;}
+    const char mode = receive();
+    if(mode != 'D' && mode != 'R'){return;}
+    const bool idle = mode=='D';
+    if(receive() != 'U' || receive() != 'N' || receive() != '\n'){return;}
+    const uint8_t sf = receive(), fth = receive(), tau = receive();
+    if(sf>3 || fth>7 || !tau || !sensor::init({sf, fth, tau*10})){return;}
+    if(idle){vTaskDelay(pdMS_TO_TICKS(1500));}
+    else if(!wheel::init(config::get().motor)){puts("ALIGN FAILED");return;}
     vTaskPrioritySet(nullptr, 24);
-    printf("SPEED ALIGNED %.3f V\n", battery::get().voltage_V);
+    printf("SPEED READY2 %.3f V\n", battery::get().voltage_V);
     for(;;)
     {
         const auto test = receive();
@@ -131,7 +158,7 @@ extern "C" void app_main()
         }
         if(test == 'q'){break;}
         if(!test || !std::strchr("lsfdrabcex", test)){continue;}
-        const bool done = run(test);
+        const bool done = idle ? stationary() : run(test);
         wheel::set_target(0, 0, false, 0);
         if(!done){puts("SAMPLE FAILED");return;}
         vTaskDelay(pdMS_TO_TICKS(1));
@@ -142,7 +169,7 @@ extern "C" void app_main()
             static_cast<unsigned long>(stats.updates), static_cast<unsigned long>(stats.late_updates),
             static_cast<long>(stats.min_margin_us),
             static_cast<unsigned long>(stats.max_interval_us),
-            static_cast<unsigned long>(stats.total_cycles / stats.updates),
+            static_cast<unsigned long>(stats.updates ? stats.total_cycles / stats.updates : 0),
             static_cast<unsigned long>(stats.max_cycles),
             static_cast<unsigned long>(sensor::right_max_interval_us()),
             static_cast<unsigned long>(left_age_us), static_cast<unsigned long>(right_age_us));

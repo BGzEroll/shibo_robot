@@ -1,4 +1,7 @@
 #include "sensor.h"
+#include "snapshot.h"
+
+static sensor::options tuning;
 #include "mpu6050_image.h"
 #include <algorithm>
 #include <cstring>
@@ -76,8 +79,33 @@ namespace i2c
         bus.pending = false;
         BaseType_t woken = pdFALSE;
         xTaskNotifyFromISR(task_handle, bus.notify_bit, eSetBits, &woken);
+        // IDF 6.1.1 i2c_master.c 调用回调后没有使用其返回值。
         if(woken){portYIELD_FROM_ISR();}
         return woken == pdTRUE;
+    }
+
+    bool configure_encoder(context &bus, int port)
+    {
+        // 初始化时两条总线尚未开始连续采样。每次写后等完成再复用缓冲。
+        auto wait = [&](int status) {
+            uint32_t bits = 0;
+            return status == ESP_OK &&
+                xTaskNotifyWait(0, bus.notify_bit, &bits, pdMS_TO_TICKS(50)) &&
+                (bits & bus.notify_bit);
+        };
+        auto read = [&](uint8_t reg, uint8_t *data, size_t n) {
+            return wait(i2c_master_transmit_receive(bus.dev, &reg, 1, data, n, 50));
+        };
+        uint8_t conf[2], status, field[3];
+        if(!read(0x07, conf, 2)){return false;}
+        // CONF 高字节保留最高两位，低字节保留 OUTS/PWMF。PM=NOM、WD=0、HYST=0。
+        const uint8_t desired[] = {0x07, uint8_t((conf[0] & 0xc0) | tuning.slow_filter |
+            (tuning.fast_threshold << 2)), uint8_t(conf[1] & 0xf0)};
+        if(!wait(i2c_master_transmit(bus.dev, desired, 3, 50)) || !read(0x07, conf, 2) ||
+           !read(0x0b, &status, 1) || !read(0x1a, field, 3)){return false;}
+        std::printf("AS5600 %d CONF=%02x%02x STATUS=%02x AGC=%u MAG=%u\n",
+            port, conf[0], conf[1], status, field[0], ((field[1]&15)<<8) | field[2]);
+        return conf[0]==desired[1] && conf[1]==desired[2] && (status & 0x20);
     }
 
     bool init_bus(context &bus, i2c_port_num_t port, gpio_num_t sda, gpio_num_t scl)
@@ -126,6 +154,7 @@ namespace i2c
         i2c_master_event_callbacks_t callbacks{};
         callbacks.on_trans_done = done_callback;
         ESP_ERROR_CHECK(i2c_master_register_event_callbacks(bus.dev, &callbacks, &bus));
+        if(!configure_encoder(bus, port)){return false;}
         if(port == 1)
         {
             ESP_ERROR_CHECK(i2c_master_device_change_address(bus.dev, mpu6050::ADDRESS, -1));
@@ -197,7 +226,7 @@ namespace as5600
 
             int32_t update(int64_t displacement, int32_t dt_us)
             {
-                constexpr int32_t tau_us = 900;
+                const int32_t tau_us = tuning.tau_us;
                 // 12 位码的最大有符号差分乘以 SPEED_SCALE 超出 int32。
                 const int64_t sum = int64_t(value) * tau_us + displacement + remainder;
                 const int32_t numerator = std::clamp<int64_t>(sum, INT32_MIN, INT32_MAX);
@@ -220,6 +249,7 @@ namespace as5600
 
             int32_t full_count = 0;
             low_pass first, second;
+            int32_t acceleration = 0;
         };
 
         state left;
@@ -240,6 +270,7 @@ namespace as5600
                     ((static_cast<uint16_t>(encoder.raw[0]) & 0x0F) << 8) |
                     encoder.raw[1]);
 
+            const auto interval = encoder.first_sample ? 0U : uint32_t(now_us - encoder.last_time_us);
             if(encoder.first_sample)
             {
                 encoder.first_sample = false;
@@ -266,11 +297,20 @@ namespace as5600
 
                 encoder.full_count += delta;
 
-                const uint32_t dt_us = now_us - encoder.last_time_us;
+                const uint32_t dt_us = interval;
+                if(dt_us > 5000)
+                {
+                    encoder.first = encoder.second = {};
+                    encoder.acceleration = 0;
+                }
+                else
                 if(dt_us != 0)
                 {
                     const int32_t speed = encoder.first.update(int64_t(delta) * SPEED_SCALE, dt_us);
-                    encoder.second.update(int64_t(speed) * dt_us, dt_us);
+                    const int32_t old = encoder.second.value;
+                    const int32_t dv = encoder.second.update(int64_t(speed) * dt_us, dt_us) - old;
+                    encoder.acceleration = std::clamp<int32_t>((encoder.acceleration * 4000 +
+                        std::clamp<int32_t>(dv, -100000, 100000) * 1000) / int32_t(4000 + dt_us), -5000, 5000);
                 }
 
                 encoder.last_raw = raw;
@@ -282,6 +322,8 @@ namespace as5600
             data.full_count = encoder.full_count;
             data.speed_mrad_s = encoder.second.value;
 
+            data.accel_rad_s2 = encoder.acceleration;
+            data.interval_us = interval;
             return data;
         }
     }
@@ -406,6 +448,7 @@ namespace sensor
         portMUX_TYPE package_lock = portMUX_INITIALIZER_UNLOCKED;
 
         package latest_package;
+        snapshot<encoders> rotors;
         uint32_t max_right_gap_us = 0;
         bool right_reading_imu = false;
         bool select_right_register = true;
@@ -548,6 +591,10 @@ namespace sensor
                     }
                 }
 
+                if(notification)
+                {
+                    rotors.publish({latest_package.left_encoder, latest_package.right_encoder});
+                }
                 const uint64_t now_us = sys_time::get_us_tick();
 
                 if(i2c::stalled(i2c::left, now_us))
@@ -578,9 +625,10 @@ namespace sensor
      * @return true 初始化成功
      * @return false Sensor 任务创建失败
      */
-    bool init()
+    bool init(options settings)
     {
         if(started){return true;}
+        tuning = settings;
 
         if(xTaskCreatePinnedToCore(
             task,
@@ -613,7 +661,12 @@ namespace sensor
         portEXIT_CRITICAL(&package_lock);
         return snapshot.imu.timestamp_us != 0;
     }
-    encoders IRAM_ATTR get_encoders()
+    bool IRAM_ATTR read_encoders(encoders &out)
+    {
+        return rotors.read(out);
+    }
+
+    encoders get_encoders()
     {
         portENTER_CRITICAL_SAFE(&package_lock);
         encoders result{latest_package.left_encoder, latest_package.right_encoder};
