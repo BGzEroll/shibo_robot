@@ -146,7 +146,7 @@ namespace control::action
             if(value.stable_ms >= 140 && value.timer_ms >= 220)
             {
                 // STS3032 开扭矩时会保持当前位置，接管后单独下发抬腿目标。
-                if(!board::drive_servos){leg::nudge_fixed_pose(72);}
+                if(!board::drive_servos){leg::nudge_fixed_pose(90);}
                 command.reset_reference = value.phase != BRAKE;
                 enter(mode::BALANCE);
             }

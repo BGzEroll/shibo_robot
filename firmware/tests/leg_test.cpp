@@ -226,17 +226,17 @@ void vTaskDelayUntil(TickType_t *, TickType_t period)
         case 140:
         case 170:
             assert(torque_mode == 1 && left_target.position == 2088 && right_target.position == 2008);
-            leg::nudge_fixed_pose(72);
+            leg::nudge_fixed_pose(90);
             break;
         case 150:
-            assert(left_target.position == 2160 && right_target.position == 1936);
+            assert(left_target.position == 2178 && right_target.position == 1918);
             leg::set_mode(0);
             break;
         case 160:
             leg::nudge_fixed_pose(0);
             break;
         case 180:
-            assert(left_target.position == 2160 && right_target.position == 1936);
+            assert(left_target.position == 2178 && right_target.position == 1918);
             throw finished{};
     }
 }

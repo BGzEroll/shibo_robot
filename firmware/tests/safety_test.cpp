@@ -613,7 +613,7 @@ int32_t main()
             assert(step.current_mode == mode::BOOT && step.command.mode == balance_mode::BALANCE);
             for(int i = 0; i < 20; ++i){step = action::step({}, {}, {}, false, 10);}
             assert(step.current_mode == mode::BALANCE && !step.command.reset_reference);
-            assert(fixed_lift == 72);
+            assert(fixed_lift == 90);
             action::stop();
             assert(leg_mode == 0);
         }
