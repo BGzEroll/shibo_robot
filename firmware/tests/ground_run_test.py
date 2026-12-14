@@ -23,6 +23,8 @@ class GroundRunTest(unittest.TestCase):
             self.addCleanup(os.close, master)
             self.addCleanup(os.close, slave)
             limit = ["--hold"] if scenario in ("hold", "probe", "park") else ["--seconds", "0.15"]
+            if scenario == "timing":
+                limit.append("--timing")
             with subprocess.Popen(
                 [sys.executable, str(RECORDER), "--port", os.ttyname(slave), "--wait-start",
                  *limit, "--output", str(output)],
@@ -62,6 +64,9 @@ class GroundRunTest(unittest.TestCase):
                 self.assertIn("lost telemetry" if scenario == "lost" else "trial drifted", log)
             else:
                 self.assertEqual(process.returncode, 0, log)
+            if scenario == "timing":
+                self.assertIn("pwm_updates=100", log)
+                self.assertIn("PWM cycles late=1 margin=-40", log)
             if scenario == "park":
                 self.assertIn("Parked at -28.6 deg", log)
                 self.assertIn(512, commands)
@@ -150,10 +155,17 @@ class GroundRunTest(unittest.TestCase):
             if tick == 2:
                 os.write(master, b"boot log\n" + frame[:-1] + bytes([frame[-1] ^ 1]))
             os.write(master, frame)
+            if scenario == "timing" and stopped:
+                os.write(master, b"\nVIN=8.32 V pwm_upd\nVIN=8.32 V pwm_updates=100 late=2 margin=-1 us "
+                                 b"pwm_gap=102 us right_gap=300 us ctrl_max=1050 us\r\n"
+                                 b"PWM cycles late=1 margin=-40 max=5040 stale=0 pi=20 retries=5\r\n")
         if scenario == "probe":
             self.assertIsNotNone(release)
             self.assertTrue(0.75 < release - moving < 1.0)
         return commands
+
+    def test_read_timing_before_close(self):
+        self.run_trial("timing")
 
     def test_roll_returns_to_disabled(self):
         self.run_trial("roll")

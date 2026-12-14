@@ -2,6 +2,7 @@
 import argparse
 import csv
 import math
+import re
 import select
 import struct
 import sys
@@ -289,6 +290,19 @@ def record(port, writer, duration, wait_start):
             stop_and_record(port, buffer, writer, last.time_us)
 
 
+def read_timing(port):
+    # 停止发送遥控帧 250 ms 后，普通版恢复文本输出。保持串口打开以免触发复位。
+    deadline = time.monotonic() + 2
+    while time.monotonic() < deadline:
+        line = port.readline().strip()
+        if re.fullmatch(rb"VIN=[\d.]+ V pwm_updates=\d+ late=\d+ margin=-?\d+ us pwm_gap=\d+ us right_gap=\d+ us ctrl_max=\d+ us", line):
+            cycles = port.readline().strip()
+            if re.fullmatch(rb"PWM cycles late=\d+ margin=-?\d+ max=\d+ stale=\d+ pi=\d+ retries=\d+", cycles):
+                print(line.decode(), cycles.decode(), sep="\n")
+                return
+    raise RuntimeError("no complete timing summary from board")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", required=True)
@@ -298,6 +312,7 @@ def main():
                        help="capture duration in observe mode, or time to hold BALANCE")
     limit.add_argument("--hold", action="store_true", help="hold BALANCE until stop or an interruption")
     parser.add_argument("--wait-start", action="store_true")
+    parser.add_argument("--timing", action="store_true", help="print both PWM counters before closing UART")
     args = parser.parse_args()
     if args.hold and not args.wait_start:
         parser.error("--hold requires --wait-start")
@@ -313,6 +328,8 @@ def main():
         writer = csv.writer(output, lineterminator="\n")
         writer.writerow(Sample._fields)
         record(port, writer, None if args.hold else args.seconds, args.wait_start)
+        if args.timing:
+            read_timing(port)
 
 
 if __name__ == "__main__":

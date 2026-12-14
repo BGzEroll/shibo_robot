@@ -78,7 +78,13 @@ namespace monitor
             s.left_leg_c = legs.left.temperature_c;
             s.right_leg_c = legs.right.temperature_c;
             s.crc = esp_rom_crc32_le(0, reinterpret_cast<const uint8_t *>(&s), offsetof(sample, crc));
-            uart_write_bytes(UART_NUM_0, &s, sizeof(s));
+            // IDF 在临界区内逐字节填 FIFO，限制单次屏蔽 PWM 中断的长度。
+            constexpr size_t chunk = 16;
+            static_assert(sizeof(s) % chunk == 0);
+            for(size_t offset = 0; offset < sizeof(s); offset += chunk)
+            {
+                uart_write_bytes(UART_NUM_0, reinterpret_cast<const uint8_t *>(&s) + offset, chunk);
+            }
         }
 
         void task(void *)
@@ -111,6 +117,8 @@ namespace monitor
                         "CTRL %-11s pitch=%+6.3f rad v=%+6.3f m/s cmd_v=%+6.3f m/s cmd_yaw=%+6.3f rad/s hold=%3" PRIu32 " ms\n"
                         "VIN=%.3f V pwm_updates=%" PRIu32 " late=%" PRIu32 " margin=%" PRId32
                         " us pwm_gap=%" PRIu32 " us right_gap=%" PRIu32 " us ctrl_max=%" PRIu32 " us\n"
+                        "PWM cycles late=%" PRIu32 " margin=%" PRId32 " max=%" PRIu32
+                        " stale=%" PRIu32 " pi=%" PRIu32 " retries=%" PRIu32 "\n"
                         "IMU t=%12" PRIu64 " rateY=%+7.3f rateZ=%+7.3f rad/s\n"
                         "L t=%12" PRIu64 " c=%+10" PRId32 " w=%+8" PRId32 " mrad/s\n"
                         "R t=%12" PRIu64 " c=%+10" PRId32 " w=%+8" PRId32 " mrad/s\n"
@@ -127,6 +135,7 @@ namespace monitor
                         control_status.upright_ms,
                         battery::get().voltage_V, pwm.updates, pwm.late_updates, pwm.min_margin_us, pwm.max_interval_us,
                         sensor::right_max_interval_us(), control_status.max_period_us,
+                        pwm.cycle_late, pwm.min_cycles, pwm.max_cycles, pwm.stale, pwm.pi_updates, pwm.retries,
                         snapshot.imu.timestamp_us,
                         snapshot.imu.rate[1],
                         snapshot.imu.rate[2],

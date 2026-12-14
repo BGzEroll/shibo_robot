@@ -60,8 +60,8 @@ AS5600 1 CONF=03a0 STATUS=20 AGC=1 MAG=257
 sensor tests passed: parallel reads, wrap, pointer recovery, IMU timestamps
 UART tests passed: partial frames, checksum, resync, edges
 rotor tests passed: prediction horizon, timestamps, concurrent publication
-........
+.........
 ----------------------------------------------------------------------
-Ran 8 tests in 5.439s
+Ran 9 tests in 5.997s
 
 OK
