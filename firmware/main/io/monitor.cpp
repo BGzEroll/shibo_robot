@@ -123,6 +123,7 @@ namespace monitor
                 }
 
                 sensor::get_package(snapshot);
+                const auto events = sensor::get_counters();
                 ESP_LOGI(
                         TAG,
                         "\033[2J\033[H"
@@ -134,6 +135,8 @@ namespace monitor
                         " stale=%" PRIu32 " pi=%" PRIu32 " retries=%" PRIu32 "\n"
                         "TEZ budget=%" PRIu32 " compute=%" PRIu32 " short=%" PRIu32
                         " worst=%" PRIu32 "/%" PRIu32 " sum=%" PRIu64 " sync=%" PRIu64 "\n"
+                        "I2C l=%" PRIu32 " r=%" PRIu32 " imu=%" PRIu32 " retry=%" PRIu32
+                        " lmax=%" PRIu32 " imax=%" PRIu32 " pub=%" PRIu32 "\n"
                         "IMU t=%12" PRIu64 " rateY=%+7.3f rateZ=%+7.3f rad/s\n"
                         "L t=%12" PRIu64 " c=%+10" PRId32 " w=%+8" PRId32 " mrad/s\n"
                         "R t=%12" PRIu64 " c=%+10" PRId32 " w=%+8" PRId32 " mrad/s\n"
@@ -153,6 +156,8 @@ namespace monitor
                         pwm.cycle_late, pwm.min_cycles, pwm.max_cycles, pwm.stale, pwm.pi_updates, pwm.retries,
                         pwm.min_budget, pwm.max_compute, pwm.entry_under_15us,
                         pwm.worst_budget, pwm.worst_compute, pwm.total_cycles, pwm.sync_cycles,
+                        events.left, events.right, events.imu, events.retries,
+                        events.left_max_us, events.imu_max_us, events.publish_max_us,
                         snapshot.imu.timestamp_us,
                         snapshot.imu.rate[1],
                         snapshot.imu.rate[2],
