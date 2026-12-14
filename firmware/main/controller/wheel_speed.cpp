@@ -9,12 +9,14 @@ namespace wheel
     #include "rack_ripple.inc"
     static const int16_t (*active_table)[128]=ripple_mV;
     static int32_t proportional=30, integral_scale=2;
+    static bool hold_phase;
     // 只在台架启动、两轮均禁能时调用。
     void bench_tune(unsigned selection)
     {
         active_table=(selection&1) ? rack_mV : ripple_mV;
         proportional=30+6*((selection>>1)%3);
-        integral_scale=selection>=6 ? 3 : 2;
+        integral_scale=selection>=6 && selection<12 ? 3 : 2;
+        hold_phase=selection==12;
     }
 #else
     constexpr auto active_table=ripple_mV;
@@ -24,6 +26,14 @@ namespace wheel
     speed_output IRAM_ATTR speed_loop::request(speed_target target, int32_t speed,
                                                uint16_t phase, bool update)
     {
+#ifdef SHIBO_SPEED_BENCH
+        // 台架 A 组只在 PI 拍更新机械角，隔离补偿刷新率的影响。
+        if(hold_phase)
+        {
+            if(update){pi_phase=phase;}
+            phase=pi_phase;
+        }
+#endif
         // 表覆盖半机械圈（全部为偶次谐波），保留 8 位插值小数。
         const auto &table = active_table[static_cast<unsigned>(motor)];
         const unsigned i = (phase >> 8) & 127;

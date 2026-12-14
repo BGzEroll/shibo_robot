@@ -9,10 +9,10 @@ import zlib
 import serial
 
 TESTS = dict(l="slow", s="step", f="fast", d="turn", r="ramp",
-             a="sine5", b="sine10", c="sine20", e="sine40", x="mixed", g="sine60", h="sine80", i="sine100", m="multi")
+             a="sine5", b="sine10", c="sine20", e="sine40", j="sine50", x="mixed", g="sine60", h="sine80", i="sine100", m="multi")
 # 索引的最低位切换周期表，其余位选择台架 PI 参数。
 PROFILES = ["old","fit","old36","fit36","old42","fit42",
-            "oldI","fitI","old36I","fit36I","old42I","fit42I"]
+            "oldI","fitI","old36I","fit36I","old42I","fit42I","oldHold"]
 BLOCK = 480
 SAMPLE = struct.Struct("<Iii8h2H")
 

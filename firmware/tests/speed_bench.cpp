@@ -73,7 +73,7 @@ namespace
             default:
             {
                 // 在 8 rad/s 工作点注入正弦，单独测量纯轮速指令的闭环响应。
-                const int hz = test == 'a' ? 5 : test == 'b' ? 10 : test == 'c' ? 20 : test == 'e' ? 40 : test == 'g' ? 60 : test == 'h' ? 80 : 100;
+                const int hz = test == 'a' ? 5 : test == 'b' ? 10 : test == 'c' ? 20 : test == 'e' ? 40 : test == 'j' ? 50 : test == 'g' ? 60 : test == 'h' ? 80 : 100;
                 return {8000 + int32_t(lroundf(3000 * sinf(0.0062831853f * hz * (ms - 100))))};
             }
         }
@@ -232,7 +232,7 @@ extern "C" void app_main()
         if(test=='P' && !started)
         {
             const unsigned selection=receive();
-            if(selection<12)
+            if(selection<13)
             {
                 wheel::bench_tune(selection);
                 printf("TUNE %u\n",selection);
@@ -242,7 +242,7 @@ extern "C" void app_main()
         if(test=='?'){puts(header);continue;}
         if(test == 'q'){break;}
         if(test=='z' && mode!='S'){break;}
-        if(!test || !std::strchr("lsfdrabcexghizm",test)){continue;}
+        if(!test || !std::strchr("lsfdrabcexghijzm",test)){continue;}
         started=true;
         const auto before=sensor::get_counters();
         const auto adc_start = battery::get();

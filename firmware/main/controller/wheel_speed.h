@@ -31,6 +31,9 @@ namespace wheel
         speed_output request(speed_target target, int32_t speed, uint16_t phase, bool update);
         void commit(speed_output &out, uint32_t dt, int32_t limit);
         side motor;
+#ifdef SHIBO_SPEED_BENCH
+        uint16_t pi_phase = 0;
+#endif
         int32_t integral_q17 = 0, base = 0, error = 0;
     };
 
