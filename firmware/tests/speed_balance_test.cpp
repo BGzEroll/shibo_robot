@@ -13,10 +13,13 @@ struct plant
     int imu_delay_ms;
 };
 
-static void run(plant m, float sign, float limit, int delay_ms)
+static void run(plant m, float sign, float limit, int delay_ms, bool lifting = false)
 {
     // 2026-12-14 实车 24.855680 s，后支撑起身。反号检查另一方向。
-    float pitch = sign * -0.304620f, rate = sign * 2.832f, speed = sign * -0.423f;
+    // 另一组是固定腿行驶复测 0.150 s 时的实测状态。
+    float pitch = sign * (lifting ? -0.372f : -0.304620f);
+    float rate = sign * (lifting ? 3.356f : 2.832f);
+    float speed = sign * (lifting ? -0.401f : -0.423f);
     float position = 0, voltage = 0, first = speed, measured = speed;
     float previous_target = 0;
     float angles[16], rates[16];
@@ -78,7 +81,9 @@ static void run(plant m, float sign, float limit, int delay_ms)
             assert(pitch > -0.50f && rate > -3.0f);
             continue;
         }
-        assert(fabsf(pitch) < 0.35f && fabsf(speed) < 0.80f);
+        if(lifting && ms < 10){assert(pitch > -0.372f && rate > 0);}
+        else{assert(fabsf(pitch) < 0.35f);}
+        assert(fabsf(speed) < 0.80f);
         if(ms < 2500)
         {
             travel = std::max(travel, fabsf(position));
@@ -117,6 +122,7 @@ int main()
             {
                 run(model, 1, limit, delay);
                 run(model, -1, limit, delay);
+                run(model, 1, limit, delay, true);
             }
         }
     }

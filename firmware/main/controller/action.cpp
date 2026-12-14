@@ -132,7 +132,10 @@ namespace control::action
             // 固定腿离开支撑时轮子已在滚动。姿态回到可控范围就按零速制动，
             // 保持 BOOT 的起身保护，等车身稳定后才接受摇杆指令。
             const float tilt = measured.pitch_rad - config::get().balance.pitch_offset_rad;
-            if(!board::drive_servos && fabsf(tilt) < 0.32f && fabsf(measured.speed_m_s) > 0.15f)
+            // 后靠起身在角速度峰值附近交给速度环，避免恢复电压衰减后再加速。
+            const bool lifting = tilt < 0.0f && tilt > -0.38f && measured.pitch_rate > 2.6f &&
+                measured.speed_m_s < -0.15f;
+            if(!board::drive_servos && (lifting || (fabsf(tilt) < 0.32f && fabsf(measured.speed_m_s) > 0.15f)))
             {
                 value.phase = BRAKE;
             }
