@@ -1,6 +1,12 @@
 # SHIBO ESP32
 
-固定硬件的 ESP-IDF 6.1.1 实现，开发分支为 `test`。ESP32 负责轮电机 FOC、平衡和腿部动作；保留 Xbox 与上位机输入，网页提供状态和参数配置。
+固定硬件的 ESP-IDF 6.1.1 实现，轮速开发分支为 `codex/wheel-speed`，基于 `test` 的 `fbdb3c4`。ESP32 负责轮电机 FOC、平衡和腿部动作；保留 Xbox 与上位机输入，网页提供状态和参数配置。
+
+## 双轮速度环（2026-12-14）
+
+速度环已在双轮悬空状态完成测试。使用 `SHIBO_SPEED_BENCH=ON` 单独运行，普通固件仍由平衡控制器给出轮电压。两个入口共用本分支的编码器、母线换算和 FOC。新的测速动态尚未落地复测。
+
+[控制接口、构建和实测结果](docs/wheel_speed.md) · [双轮实测曲线](../measurements/2026-12-14-wheel-speed.png) · [1 kHz 遥测](../measurements/2026-12-14-wheel-speed-final.csv.gz)
 
 ## 当前台架与落地调试配置
 
@@ -71,9 +77,9 @@ FOC 使用 battery 每 50 ms 发布的实测母线电压，用同一帧 ADC 样�
 | 电池 | GPIO35，ADC1_CH7，分压比 3.97 |
 | 上位机遥控 | UART0，TX1/RX3，115200 baud；也用于启动日志/固定监视屏 |
 
-ESP32 主频固定为 240 MHz，固件按性能优化。core 1 的轮端任务以优先级 6 完成校准，随后退出，ADC 任务每 50 ms 发布电压及归一化系数。20 kHz 中心对齐载波每两个零点在同核的三级 MCPWM 中断内执行一次定点 FOC。先预测到下一装载零点并计算两轮六相比较值，暂停组影子寄存器装载、连续写入六个值、恢复零点装载。首次提交后保持六路比较值至少一个完整 PWM 周期，随后同时拉高两路 EN。
+ESP32 主频固定为 240 MHz，固件按性能优化。core 0 的 app_main 完成轮端校准并注册三级 MCPWM 中断。20 kHz 中心对齐载波每两个零点执行一次定点 FOC。core 1 的 ADC 任务每 50 ms 发布同次采集的母线电压（V 和 mV）。先预测到下一装载零点并计算两轮六相比较值，暂停组影子寄存器装载、连续写入六个值、恢复零点装载。首次提交后保持六路比较值至少一个完整 PWM 周期，随后同时拉高两路 EN。
 
-采样任务在 core 1，优先级 5，两条 I²C 各 400 kHz。主控热复位时传感器仍带电，启动采样前各总线以开漏方式送九个时钟和一个 STOP，结束可能被复位打断的读事务。AS5600 首次选择 RAW ANGLE 高字节并读取两字节，后续直接读两字节。启动时在右总线上把 MotionApps 6.12 写入 MPU6050 的 RAM。随后两路编码器并行采样，右总线每 5 ms 穿插读一个 22 字节包（16 字节 Q30 四元数和 6 字节三轴陀螺仪）。每八包复核 FIFO 深度，FIFO 尚未就绪时让出总线给右轮。四元数给出姿态，同帧陀螺仪读数按 ±2000 °/s 量程换算为 rad/s。两轮与 IMU 各有独立时间戳。
+采样任务在 core 1，优先级 5，两条 I²C 各 400 kHz。主控热复位时传感器仍带电，启动采样前各总线以开漏方式送九个时钟和一个 STOP，结束可能被复位打断的读事务。AS5600 首次选择 RAW ANGLE 高字节并读取两字节，后续直接读两字节。启动时在右总线上把 MotionApps 6.12 写入 MPU6050 的 RAM。随后两路编码器并行采样，右总线每 5 ms 穿插读一个 22 字节包（16 字节 Q30 四元数和 6 字节三轴陀螺仪）。每八包复核 FIFO 深度，FIFO 尚未就绪时让出总线给右轮。四元数给出姿态，同帧陀螺仪读数按 ±2000 °/s 量程换算为 rad/s。两轮与 IMU 各有独立时间戳。两轮各自按采样间隔对位移差分做两级低通，每级时间常数 0.9 ms。
 
 控制在 core 0，优先级 24，每 1 ms 更新平衡，每 10 ms 更新输入与动作。计算轮力矩时，用同包陀螺仪的俯仰角速度把最近一包的俯仰角预测到当前控制时刻，预测上限为一个 5 ms 采样周期。起身条件、倾倒保护和遥测使用原始测量姿态。控制循环在读取输入与传感器后判断样本年龄。腿 UART 独立运行，每 10 ms 写变化的目标，每 20 ms 读一次双腿反馈。
 
@@ -83,6 +89,7 @@ ESP32 主频固定为 240 MHz，固件按性能优化。core 1 的轮端任务�
 | --- | --- |
 | `wheel_updates` / `wheel_late_updates` | 已提交的运行时双轮 PWM 更新数、其中未在目标零点前提交的次数 |
 | `wheel_min_margin_us` | 已提交更新中最小的估计零点余量，单位 µs；结合更新数读取 |
+| `wheel_mean_cycles` / `wheel_max_cycles` | 网页 API 中双轮 FOC 计算到提交的平均和最大 CPU 周期数 |
 | `wheel_max_interval_us` | 同一次连续驱动期间两次提交之间的最大间隔，含错过中断造成的空档 |
 | `right_encoder_max_interval_us` | 启动以来两次有效右轮反馈之间的最大间隔 |
 | `control_max_period_us` | 控制任务观测到的最大循环周期 |
@@ -110,7 +117,7 @@ python3 firmware/tools/ground_run.py --port /dev/ttyUSB0 --seconds 10 --output i
 ```sh
 # 在已激活 ESP-IDF 6.1.1 的 shell 中，从仓库根目录执行
 cd firmware
-idf.py build
+idf.py -DSHIBO_SPEED_BENCH=OFF -DSHIBO_WHEEL_BENCH=OFF build
 sh tests/run_host.sh
 python3 tests/ground_run_test.py  # Linux，需要 pySerial
 python3 tests/check_lqr.py  # 需要 numpy、scipy
@@ -245,7 +252,7 @@ AS5600 选择 RAW_ANGLE 高字节后连续接收两字节。400 kHz 下每侧比
 
 ## 电压型 FOC 悬空实测
 
-以台架入口构建 `idf.py -DSHIBO_WHEEL_BENCH=ON build`，两轮架空后运行 `python3 tools/wheel_bench.py --port /dev/ttyUSB0 --output rack.csv`。该镜像等待串口 RUN，再执行双轮对齐和扫压，最后关闭驱动。正式固件用 `-DSHIBO_WHEEL_BENCH=OFF` 构建。两种入口共用轮驱动和 ADC 换算。
+以台架入口构建 `idf.py -DSHIBO_WHEEL_BENCH=ON -DSHIBO_SPEED_BENCH=OFF build`，两轮架空后运行 `python3 tools/wheel_bench.py --port /dev/ttyUSB0 --output rack.csv`。该镜像等待串口 RUN，再执行双轮对齐和扫压，最后关闭驱动。正式固件用 `-DSHIBO_WHEEL_BENCH=OFF` 构建。两种入口共用轮驱动和 ADC 换算。
 
 在同一台车上进行了两次独立上电扫压。每个脉冲 500 ms，记录末段 100 ms 的轮速。细扫中，左轮正反向均在 0.40 V 连续起转，右轮正向在 0.45 V、反向在 0.60 V 连续起转。阈值随起始转子位置变化。这些值用于描述台架结果，固件没有向静止轮叠加起转电压。两次启动的零电角分别相差左 3.05°、右 0.05°。两轮编码器方向均重复一致。
 
