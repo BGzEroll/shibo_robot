@@ -259,8 +259,11 @@ namespace control
                 {
                     const auto &u=actuator.voltage;
                     const int32_t target=std::min<int32_t>(2200,(now-roll_start)/60);
+                    // 后支撑挪车仅减慢弯内轮，满舵时内轮零速，外轮仍按原斜坡限速。
+                    const int turn = lroundf(target * std::clamp(input.yaw / settings.max_yaw_rad_s, -1.0f, 1.0f));
                     voltage={u.left.applied_mV*.001f,u.right.applied_mV*.001f,
-                             u.left.requested_mV*.001f,u.right.requested_mV*.001f,true,target,target};
+                             u.left.requested_mV*.001f,u.right.requested_mV*.001f,true,
+                             target-std::max(0,turn),target+std::min(0,turn)};
                     next.can_arm=false;
                 }
                 next.enabled = (enable || roll_start) && !faulted;

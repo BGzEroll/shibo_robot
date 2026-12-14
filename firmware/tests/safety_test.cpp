@@ -135,6 +135,12 @@ namespace wheel
     void wait_tick(){vTaskDelayUntil(nullptr,1);}
     void set_velocity(speed_target l, speed_target r, int32_t bus, int32_t limit)
     {
+        if(limit == 1350)
+        {
+            assert(l.mrad_s >= 0 && l.mrad_s <= 2200 && r.mrad_s >= 0 && r.mrad_s <= 2200);
+            if(tick_ms < 6780){assert(r.mrad_s == 0);}
+            else{assert(l.mrad_s == 0);}
+        }
         enabled=true;
         left_foc_mV=::settings.motor.left_wheel_direction*last.voltage.left.applied_mV;
         right_foc_mV=::settings.motor.right_wheel_direction*last.voltage.right.applied_mV;
@@ -316,7 +322,11 @@ namespace host
         if(tick_ms >= 6770)
         {
             out.press_count[12]=1;
-            if(tick_ms < 6790){out.buttons=control::buttons::SELECT | control::buttons::UP;}
+            if(tick_ms < 6790)
+            {
+                out.buttons=control::buttons::SELECT | control::buttons::UP;
+                out.axes[2] = tick_ms < 6780 ? 1.f : -1.f;
+            }
         }
         if(tick_ms >= 7240)
         {
