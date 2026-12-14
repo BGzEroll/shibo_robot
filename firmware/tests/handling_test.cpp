@@ -14,7 +14,7 @@ const plant models[] = {{186, 44.5f, .073f, 5.2f, 2.2f, .25f, 9},
                         {186, 44.5f, .073f, 5.2f, 2.2f, .45f, 11},
                         {248, 68.6f, .05455f, 5.43f, 2.41f, .20f, 9},
                         {180, 30.f, .075f, 5.1f, 2.4f, .22f, 9}};
-static void run(int id, int mode, float sign, float mag)
+static void run(int id, int mode, float sign, float mag, int release_ms = 2800)
 {
     const plant m = models[id];
     float pitch = 0, rate = 0, speed = 0, position = 0, voltage = 0, first = 0, measured = 0;
@@ -24,12 +24,13 @@ static void run(int id, int mode, float sign, float mag)
     control::balance_command command;
     command.mode = control::balance_mode::BALANCE;
     float release = 0, peak = 0, retreat = 0, drift = 0, sway = 0, load = 0, maxangle = 0;
-    for (int ms = 0; ms <= 6800; ++ms)
+    float final_error = 0;
+    for (int ms = 0; ms <= release_ms + 4000; ++ms)
     {
-        bool moving = ms >= 800 && ms < 2800;
+        bool moving = ms >= 800 && ms < release_ms;
         command.linear_vel = moving ? sign * .299f : 0;
-        // 0 保持至松杆后 2.4 秒，1 松杆即开始衰减，2 随轴速变号。
-        float set = ms >= 800 && ms < (mode == 1 ? 2800 : 5200) ? sign * mag : 0;
+        // 0 保持至松杆后 2.4 秒，1 松杆即开始衰减，2 随轴速变号，3 持续至试验结束。
+        float set = ms >= 800 && (mode == 3 || ms < release_ms + (mode == 1 ? 0 : 2400)) ? sign * mag : 0;
         if (mode == 2)
             set = mag * tanhf(speed / .06f);
         load += .001f * (set - load) / (moving ? .22f : .32f);
@@ -57,31 +58,42 @@ static void run(int id, int mode, float sign, float mag)
         measured += .5263f * (first - measured);
         maxangle = std::max(maxangle, fabsf(pitch));
         assert(maxangle < .5f);
-        if (ms == 2800)
+        if (ms == release_ms)
             release = peak = position * sign;
-        if (ms >= 2800)
+        if (ms >= release_ms)
         {
             peak = std::max(peak, position * sign);
             retreat = std::max(retreat, peak - position * sign);
-            if (ms > 3800)
+            if (ms > release_ms + 1000)
                 drift = std::max(drift, fabsf(speed));
-            if (ms > 5900)
+            if (ms > release_ms + 3100)
+            {
                 sway = std::max(sway, fabsf(speed));
+                final_error = std::max(final_error, fabsf(u.motion.position_error));
+            }
         }
     }
     if (mode == 0 && mag > .15f)
         assert(retreat < .055f);
-    printf("%d %d %.0f %.2f %.1f %.1f %.1f %.1f %.1f %.1f %.1f\n", id, mode, sign, mag, release * 1000,
+    if (mode == 3)
+        assert(final_error < .015f);
+    printf("%d %d %.0f %.2f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d %.3f\n", id, mode, sign, mag, release * 1000,
            peak * 1000, retreat * 1000, position * sign * 1000, drift * 1000, sway * 1000,
-           maxangle * 57.29578f);
+           maxangle * 57.29578f, release_ms - 800, final_error * 1000);
 }
-int main()
+int main(int argc, char **)
 {
     puts("模型 载荷 方向 平衡角rad 松杆轮程mm 峰值mm 最大回退mm 净轮程mm 末三秒峰速mm每秒 末段峰速mm每秒 "
-         "最大俯仰度");
+         "最大俯仰度 给杆ms 末段位置误差mm");
+    // 无参数保留旧版对照的 72 行，主机回归另覆盖持续负载及短脉冲。
+    const bool extended = argc > 1;
     for (int m = 0; m < 4; m++)
-        for (int mode = 0; mode < 3; mode++)
+        for (int mode = 0; mode < (extended ? 4 : 3); mode++)
             for (float sign : {-1.f, 1.f})
                 for (float load : {.0f, .08f, .16f})
+                {
                     run(m, mode, sign, load);
+                    if (extended)
+                        run(m, mode, sign, load, 1380);
+                }
 }
