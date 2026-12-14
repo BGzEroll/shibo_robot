@@ -38,6 +38,14 @@ class GroundRunTest(unittest.TestCase):
             self.assertTrue(rows)
             self.assertEqual(rows[-1]["left_leg_permille"], "-31")
             self.assertEqual(rows[-1]["right_leg_c"], "37")
+            if scenario == "roll":
+                self.assertIn(4160, commands)
+                self.assertIn("STOP confirmed", log)
+                self.assertNotIn(256, commands)
+                self.assertTrue(any(int(r["flags"]) & 1 for r in rows))
+                self.assertEqual(int(rows[-1]["flags"]) & 1, 0)
+                self.assertEqual(process.returncode, 0, log)
+                return
             if scenario == "unready":
                 self.assertIn("Start declined", log)
                 self.assertEqual(set(commands), {0})
@@ -100,7 +108,7 @@ class GroundRunTest(unittest.TestCase):
                 continue
             tick += 1
             if not asked and tick == 12:
-                process.stdin.write(b"start\n")
+                process.stdin.write(b"roll\n" if scenario == "roll" else b"start\n")
                 process.stdin.flush()
                 asked = True
             if ((scenario == "unready" and tick == 35) or (scenario == "hold" and tick == 80)) and not cancelled:
@@ -120,6 +128,14 @@ class GroundRunTest(unittest.TestCase):
                 process.stdin.flush()
             period_us = 100000 if scenario == "hold" else 10000
             fields = [0] * 16
+            if scenario == "roll":
+                fields[0] = -500000
+                if commands[-1] == 4160:
+                    state, flags = 5, 15
+                if stopped and not cancelled:
+                    process.stdin.write(b"stop\n")
+                    process.stdin.flush()
+                    cancelled = True
             if parked_at is not None:
                 if tick < parked_at + 4:
                     mode, state, flags = 2, 5, 15
@@ -138,6 +154,9 @@ class GroundRunTest(unittest.TestCase):
             self.assertIsNotNone(release)
             self.assertTrue(0.75 < release - moving < 1.0)
         return commands
+
+    def test_roll_returns_to_disabled(self):
+        self.run_trial("roll")
 
     def test_balance_then_stop(self):
         self.run_trial("balanced")

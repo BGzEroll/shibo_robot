@@ -133,14 +133,14 @@ namespace wheel
         return true;
     }
     void wait_tick(){vTaskDelayUntil(nullptr,1);}
-    void set_velocity(speed_target l, speed_target r, int32_t bus)
+    void set_velocity(speed_target l, speed_target r, int32_t bus, int32_t limit)
     {
         enabled=true;
         left_foc_mV=::settings.motor.left_wheel_direction*last.voltage.left.applied_mV;
         right_foc_mV=::settings.motor.right_wheel_direction*last.voltage.right.applied_mV;
         for(unsigned i=0; i<wheel::pi_khz; ++i)
         {
-            last.voltage=drive.step({l,sampled.left,0},{r,sampled.right,0},1000/wheel::pi_khz,bus*18919/32768);
+            last.voltage=drive.step({l,sampled.left,0},{r,sampled.right,0},1000/wheel::pi_khz,std::min(limit,bus*18919/32768));
         }
     }
     /**
@@ -313,6 +313,11 @@ namespace host
         out.timestamp_us = clock_us;
         out.stream_id = 1;
         out.buttons = control::buttons::LB;
+        if(tick_ms >= 6770)
+        {
+            out.press_count[12]=1;
+            if(tick_ms < 6790){out.buttons=control::buttons::SELECT | control::buttons::UP;}
+        }
         if(tick_ms >= 7240)
         {
             out.press_count[9] = 1;
@@ -523,6 +528,13 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     }
     if(tick_ms == 6680){assert(!current.can_arm);}
     if(tick_ms == 6770){assert(current.can_arm && !current.enabled && !current.upright_ms);}
+    if(tick_ms == 6785)
+    {
+        // 只允许后支撑，前支撑不能点动。挪车期间不能起身或写配置。
+        assert(enabled == (settings.motor.right_wheel_direction == -1));
+        if(enabled){assert(!current.can_arm && !control::begin_configuration());}
+    }
+    if(tick_ms == 6799){assert(!enabled);}
     if(tick_ms == 6850)
     {
         assert(enabled && current.phase == 2 && current.mode == control::mode::BOOT);

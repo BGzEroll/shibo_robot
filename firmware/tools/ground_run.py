@@ -1,4 +1,4 @@
-"""Record the board's 100 Hz UART telemetry. --wait-start accepts start, probe, stop and abort on stdin."""
+"""Record the board's 100 Hz UART telemetry. --wait-start accepts roll, start, probe, stop and abort on stdin."""
 import argparse
 import csv
 import math
@@ -17,6 +17,7 @@ import serial
 PACKET = struct.Struct("<2sQ10i2h2H2I4B2h2BI")
 STOP_BUTTON = 1 << 5
 PARK_BUTTON = 1 << 9
+ROLL = (1 << 6) | (1 << 12)
 LB = 1 << 8
 STOP_MODE = 4
 BOOT_MODE = 0
@@ -105,8 +106,30 @@ def stop_and_record(port, buffer, writer, last_us):
             writer.writerow(sample)
             if sample.time_us > last_us and sample.mode == STOP_MODE and not sample.flags & WHEELS_ENABLED:
                 print("STOP confirmed by board", flush=True)
-                return
+                return sample
     raise RuntimeError("no board confirmation of STOP")
+
+
+def roll_on_rear(port, buffer, writer, last):
+    start = time.monotonic()
+    next_send = 0
+    # 后支撑单次前移，释放后仍由固件确认轮驱动关闭。
+    try:
+        while time.monotonic() - start < 1.35:
+            now = time.monotonic()
+            if select.select([sys.stdin], [], [], 0)[0]:
+                sys.stdin.readline()
+                break
+            if now >= next_send:
+                send(port, ROLL)
+                next_send = now + 0.035
+            for last in receive(port, buffer):
+                writer.writerow(last)
+            if now - start > 0.15 and not last.flags & WHEELS_ENABLED:
+                break
+    finally:
+        stopped = stop_and_record(port, buffer, writer, last.time_us)
+    return stopped
 
 
 def park_on_rear(port, buffer, writer):
@@ -235,6 +258,16 @@ def record(port, writer, duration, wait_start):
                 if line.strip() == "probe" and balanced_us is not None and step_end is None:
                     probe_steps.extend(PROBE)
                     step_end = next_send = now
+                if line.strip() == "roll" and started is None:
+                    if (last and last.ready() and now-last_frame < 0.1
+                            and -570000 < last.pitch_urad < -420000):
+                        writer.writerows(prestart)
+                        prestart.clear()
+                        last = roll_on_rear(port, buffer, writer, last)
+                        last_frame = time.monotonic()
+                    else:
+                        print("Roll requires a stationary rear support", flush=True)
+                    continue
                 if line.strip() == "start" and started is None:
                     if last is None or not last.ready() or now - last_frame > 0.1:
                         print("Start declined by current board state", flush=True)

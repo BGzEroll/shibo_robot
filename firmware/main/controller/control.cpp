@@ -56,7 +56,7 @@ namespace control
             uint64_t action_time_us = previous_us;
             uint64_t upright_since_us = 0;
             uint64_t supported_since_us = 0;
-            uint64_t departure_us = 0;
+            uint64_t departure_us = 0, roll_start = 0;
             float departure_pitch = 0.0f;
             float toward_upright = 1.0f;
             uint64_t overspeed_since_us = 0;
@@ -180,6 +180,19 @@ namespace control
                     fault_reason = pitch_trip ? arm_state::tripped_pitch : arm_state::tripped_sensor;
                 }
 
+                // 后支撑挪车只接受上位机组合键。每段需重新按下，松开即撤使能。
+                const bool roll_key = input.source == input_source::HOST &&
+                    input.held == (buttons::SELECT | buttons::UP) && sampled_us-input.timestamp_us < 90000;
+                if(action_due && roll_key && (input.pressed & buttons::UP) && support_ready && next.can_arm && !faulted)
+                {
+                    roll_start = now;
+                }
+                if(roll_start && (!roll_key || !ready || battery.low || pitch >= -0.42f || pitch <= -0.57f ||
+                    fabsf(measured.roll_angle) >= 0.20f || fabsf(measured.pitch_rate) >= 0.50f ||
+                    fabsf(measured.speed_m_s) >= 0.13f || now-roll_start >= 1600000))
+                {
+                    roll_start = 0;
+                }
                 if(action_due)
                 {
                     const uint32_t tick_ms = (now - action_time_us) / 1000;
@@ -242,7 +255,15 @@ namespace control
                 else{balance::reset();}
 
                 next.stale_sensors = faulted ? stale_at_trip : stale;
-                next.enabled = enable && !faulted;
+                if(roll_start)
+                {
+                    const auto &u=actuator.voltage;
+                    const int32_t target=std::min<int32_t>(2200,(now-roll_start)/60);
+                    voltage={u.left.applied_mV*.001f,u.right.applied_mV*.001f,
+                             u.left.requested_mV*.001f,u.right.requested_mV*.001f,true,target,target};
+                    next.can_arm=false;
+                }
+                next.enabled = (enable || roll_start) && !faulted;
                 next.command_linear_m_s = actions.command.linear_vel;
                 next.command_yaw_rad_s = actions.command.yaw_rate;
                 next.bus_V = battery.voltage_V;
@@ -268,14 +289,15 @@ namespace control
                 if(maintenance){next.enabled = false;}
                 if(next.enabled && voltage.velocity)
                 {
-                    wheel::set_velocity({voltage.left_ref},{voltage.right_ref},battery.bus_mV);
+                    wheel::set_velocity({voltage.left_ref},{voltage.right_ref},battery.bus_mV,
+                                        roll_start ? 1350 : INT32_MAX);
                 }
                 else wheel::set_target(static_cast<int32_t>(roundf(voltage.left_V * 1000)),
                     static_cast<int32_t>(roundf(voltage.right_V * 1000)), next.enabled, battery.bus_mV);
                 latest = next;
                 portEXIT_CRITICAL(&lock);
 
-                was_enabled = next.enabled;
+                was_enabled = next.enabled && !roll_start;
                 wheel::wait_tick();
             }
         }

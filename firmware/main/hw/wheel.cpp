@@ -64,7 +64,7 @@ namespace wheel
             mode active;
             speed_target l, r;
             pair voltage;
-            int32_t bus_mV;
+            int32_t bus_mV, limit_mV;
         };
 
         snapshot<command> commands;
@@ -410,7 +410,7 @@ namespace wheel
                 last_pi = 0;
                 previous = current.active;
             }
-            const int32_t limit = std::min(ceiling, linear_limit_mV(current.bus_mV));
+            const int32_t limit = current.limit_mV;
             drive_output u;
             if(current.active == mode::velocity)
             {
@@ -557,11 +557,12 @@ namespace wheel
     void set_target(int32_t left_mV, int32_t right_mV, bool enabled, int32_t bus_mV)
     {
         commands.publish({sys_time::get_us_tick(), enabled ? mode::voltage : mode::disabled,
-                          {},{},{left_mV,right_mV},bus_mV});
+                          {},{},{left_mV,right_mV},bus_mV,std::min(ceiling,linear_limit_mV(bus_mV))});
     }
 
-    void set_velocity(speed_target l, speed_target r, int32_t bus_mV)
+    void set_velocity(speed_target l, speed_target r, int32_t bus_mV, int32_t limit_mV)
     {
-        commands.publish({sys_time::get_us_tick(),mode::velocity,l,r,{},bus_mV});
+        commands.publish({sys_time::get_us_tick(),mode::velocity,l,r,{},bus_mV,
+                          std::min({ceiling,limit_mV,linear_limit_mV(bus_mV)})});
     }
 }
