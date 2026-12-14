@@ -14,13 +14,13 @@ BLOCK = 480
 SAMPLE = struct.Struct("<Iii8h2H")
 
 
-def wait_line(port, prefix):
-    deadline = time.monotonic() + 12
+def wait_line(port, prefix, timeout=12):
+    deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         line = port.readline().decode(errors="replace").strip()
         if line.endswith("FAILED"):
             raise RuntimeError(line)
-        if line.startswith(("CPU ","PROFILE")) or "AS5600 " in line or " direction " in line or line.startswith(prefix):
+        if line.startswith(("CPU ","PROFILE","ADC ","SENSOR ")) or "AS5600 " in line or " direction " in line or line.startswith(prefix):
             print(line, flush=True)
         if line.startswith(prefix):
             return line
@@ -37,7 +37,7 @@ def read_block(port, index):
     raise IOError(f"记录块 {index} 校验失败")
 
 
-def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, stats, radio):
+def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, stats, radio, imu, ab):
     port = serial.Serial(None, 115200, timeout=0.5, exclusive=True)
     port.dtr = port.rts = False
     port.port = device
@@ -53,14 +53,14 @@ def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, 
         time.sleep(0.1)
         port.rts = False
         wait_line(port, "SPEED READY")
-        print("profile", idle, sf, fth, tau, warmup, shadow, foc, pi, radio)
-        port.write((b"DUN\n" if idle else b"SUN\n" if shadow else b"RUN\n") + bytes([sf, fth, tau // 10, foc, pi, radio]))
+        print("profile", idle, sf, fth, tau, warmup, shadow, foc, pi, radio, imu, ab)
+        port.write((b"DUN\n" if idle else b"SUN\n" if shadow else b"RUN\n") + bytes([sf, fth, tau // 10, foc, pi, radio, imu//500, ab]))
         wait_line(port, "SPEED READY2")
         time.sleep(warmup)
         for key in tests:
-            print(TESTS[key], flush=True)
+            print(TESTS.get(key,"dry120s"), flush=True)
             port.write(key.encode())
-            _, size, crc, *_ = wait_line(port, "DATA ").split()
+            _, size, crc, *_ = wait_line(port, "DATA ", 135 if key=="z" else 12).split()
             if stats:
                 continue
             port.timeout = 0.12
@@ -89,5 +89,10 @@ if __name__ == "__main__":
     parser.add_argument("--foc", type=int, default=10, choices=(10,20))
     parser.add_argument("--pi", type=int, default=1, choices=(1,2,5,10))
     parser.add_argument("--radio", action="store_true", help="开启 Wi-Fi AP 信标")
+    parser.add_argument("--imu", type=int, default=0, choices=(0,500,1000))
+    parser.add_argument("--ab", action="store_true")
+    parser.add_argument("--stress",action="store_true",help="强制禁能，连续运行 120 秒")
     args = parser.parse_args()
-    capture(args.port, args.output, args.tests, args.idle, args.sf, args.fth, args.tau, args.warmup, args.shadow, args.foc, args.pi, args.stats, args.radio)
+    if args.stress:
+        args.tests, args.shadow, args.stats, args.idle=["z"],True,True,False
+    capture(args.port, args.output, args.tests, args.idle, args.sf, args.fth, args.tau, args.warmup, args.shadow, args.foc, args.pi, args.stats, args.radio, args.imu, args.ab)

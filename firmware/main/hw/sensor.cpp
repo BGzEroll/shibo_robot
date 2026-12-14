@@ -1,7 +1,6 @@
 #include "sensor.h"
 #include "snapshot.h"
 
-static sensor::options tuning;
 #include "mpu6050_image.h"
 #include <algorithm>
 #include <cstring>
@@ -16,6 +15,8 @@ static sensor::options tuning;
 #include "soc/i2c_struct.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+
+static sensor::options tuning;
 
 namespace mpu6050
 {
@@ -35,8 +36,13 @@ namespace mpu6050
         vTaskDelay(pdMS_TO_TICKS(110));
         const uint8_t wake[] = {0x6b, 1};
         // 1 kHz / 5, 188 Hz DLPF, 2000 deg/s, 2 g.
-        const uint8_t sensors[] = {0x19, 4, 1, 0x18, 0};
+        const uint8_t sensors[] = {0x19, uint8_t(tuning.raw_hz ? 1000/tuning.raw_hz-1 : 4), 1, 0x18, 0};
         if(!write(wake, sizeof wake) || !write(sensors, sizeof sensors)){return false;}
+        if(tuning.raw_hz)
+        {
+            const uint8_t ready[] = {0x38,1};
+            return write(ready,sizeof ready);
+        }
         for(size_t offset = 0; offset < sizeof dmp_image; offset += 16)
         {
             const uint8_t address[] = {0x6d, uint8_t(offset >> 8), uint8_t(offset)};
@@ -250,6 +256,8 @@ namespace as5600
             int32_t full_count = 0;
             low_pass first, second;
             int32_t acceleration = 0;
+            // 只保存相对于最新计数的残差，避免多圈单精度位置丢位。
+            float residual = 0, velocity = 0;
         };
 
         state left;
@@ -302,13 +310,27 @@ namespace as5600
                 {
                     encoder.first = encoder.second = {};
                     encoder.acceleration = 0;
+                    encoder.residual = encoder.velocity = 0;
                 }
-                else
-                if(dt_us != 0)
+                else if(dt_us != 0)
                 {
-                    const int32_t speed = encoder.first.update(int64_t(delta) * SPEED_SCALE, dt_us);
                     const int32_t old = encoder.second.value;
-                    const int32_t dv = encoder.second.update(int64_t(speed) * dt_us, dt_us) - old;
+                    if(tuning.alpha_beta)
+                    {
+                        // 残差单位 nrad，速度 mrad/s。两个离散极点均为 1-h。
+                        const float h = float(dt_us)/(tuning.tau_us+dt_us);
+                        const float innovation = delta*float(SPEED_SCALE) -
+                            encoder.residual - dt_us*encoder.velocity;
+                        encoder.velocity += h*h*innovation/dt_us;
+                        encoder.residual = -(1-h)*(1-h)*innovation;
+                        encoder.second.value = lroundf(encoder.velocity);
+                    }
+                    else
+                    {
+                        const auto speed = encoder.first.update(int64_t(delta) * SPEED_SCALE, dt_us);
+                        encoder.second.update(int64_t(speed) * dt_us, dt_us);
+                    }
+                    const int32_t dv = encoder.second.value - old;
                     encoder.acceleration = std::clamp<int32_t>((encoder.acceleration * 4000 +
                         std::clamp<int32_t>(dv, -100000, 100000) * 1000) / int32_t(4000 + dt_us), -5000, 5000);
                 }
@@ -324,6 +346,7 @@ namespace as5600
 
             data.accel_rad_s2 = encoder.acceleration;
             data.interval_us = interval;
+            if(tuning.alpha_beta){data.phase_correction=lroundf(encoder.residual*(16.f/SPEED_SCALE));}
             return data;
         }
     }
@@ -354,6 +377,12 @@ namespace mpu6050
 
     void start_transfer()
     {
+        if(tuning.raw_hz)
+        {
+            static constexpr uint8_t reg = 0x3a;
+            i2c::read(i2c::right,&reg,packet,15);
+            return;
+        }
         switch(next)
         {
             case transfer::count: i2c::read(i2c::right, &count_reg, count, sizeof count); break;
@@ -404,8 +433,41 @@ namespace mpu6050
         return true;
     }
 
+    // 台架原始数据试验。读 INT_STATUS 和连续 14 字节，重复读不刷新时间。
+    bool raw_sample(uint64_t now, sensor::imu_data &out)
+    {
+        const unsigned period=1000000/tuning.raw_hz;
+        deadline += period;
+        if(deadline<=now){deadline=now+period;}
+        if(!(packet[0]&1)){return false;}
+        auto word=[](int i){return int16_t((uint16_t(packet[i])<<8)|packet[i+1]);};
+        const float x=word(1)/16384.f, y=word(3)/16384.f, z=word(5)/16384.f;
+        const float gravity=atan2f(-x,sqrtf(y*y+z*z));
+        static float offset, pitch;
+        static unsigned n;
+        static uint64_t last;
+        const float gyro=word(11)*(0.01745329252f/16.4f);
+        if(n<tuning.raw_hz)
+        {
+            offset+=(gyro-offset)/float(++n);
+            pitch=gravity;
+            last=now;
+            return false;
+        }
+        const float dt=(now-last)*1e-6f;
+        last=now;
+        out.rate[1]=gyro-offset;
+        pitch+=dt*out.rate[1];
+        const float g2=x*x+y*y+z*z;
+        if(fabsf(g2-1)<0.1f){pitch+=dt/(0.35f+dt)*(gravity-pitch);}
+        out.angle[1]=pitch;
+        out.timestamp_us=now;
+        return true;
+    }
+
     bool complete(uint64_t now, sensor::imu_data &data)
     {
+        if(tuning.raw_hz){return raw_sample(now,data);}
         if(next == transfer::reset){next = transfer::enable; deadline = now + 1500; return false;}
         if(next == transfer::enable){next = transfer::count; deadline = now + PERIOD_US; return false;}
         if(next == transfer::count)
@@ -449,7 +511,9 @@ namespace sensor
 
         package latest_package;
         snapshot<encoders> rotors;
+        counters events{};
         uint32_t max_right_gap_us = 0;
+        uint32_t retries = 0, max_publish = 0;
         bool right_reading_imu = false;
         bool select_right_register = true;
 
@@ -463,6 +527,10 @@ namespace sensor
         void publish_left(const encoder_data &data)
         {
             portENTER_CRITICAL(&package_lock);
+            events.retries=retries;
+            events.publish_max_us=max_publish;
+            ++events.left;
+            events.left_max_us=std::max(events.left_max_us,data.interval_us);
             latest_package.left_encoder = data;
             portEXIT_CRITICAL(&package_lock);
         }
@@ -480,6 +548,7 @@ namespace sensor
                 const uint32_t gap = data.timestamp_us - latest_package.right_encoder.timestamp_us;
                 if(gap > max_right_gap_us){max_right_gap_us = gap;}
             }
+            ++events.right;
             latest_package.right_encoder = data;
             portEXIT_CRITICAL(&package_lock);
         }
@@ -492,6 +561,12 @@ namespace sensor
         void publish_imu(const imu_data &data)
         {
             portENTER_CRITICAL(&package_lock);
+            ++events.imu;
+            if(latest_package.imu.timestamp_us)
+            {
+                const uint32_t gap=data.timestamp_us-latest_package.imu.timestamp_us;
+                events.imu_max_us=std::max(events.imu_max_us,gap);
+            }
             latest_package.imu = data;
             portEXIT_CRITICAL(&package_lock);
         }
@@ -593,17 +668,22 @@ namespace sensor
 
                 if(notification)
                 {
-                    rotors.publish({latest_package.left_encoder, latest_package.right_encoder});
+                    const auto &p=latest_package;
+                    rotors.publish({p.left_encoder, p.right_encoder});
+                    const auto last=std::max(p.left_encoder.timestamp_us,p.right_encoder.timestamp_us);
+                    if(last){max_publish=std::max(max_publish,uint32_t(sys_time::get_us_tick()-last));}
                 }
                 const uint64_t now_us = sys_time::get_us_tick();
 
                 if(i2c::stalled(i2c::left, now_us))
                 {
+                    ++retries;
                     as5600::start_read(i2c::left, as5600::left, true);
                 }
 
                 if(i2c::stalled(i2c::right, now_us))
                 {
+                    ++retries;
                     if(right_reading_imu)
                     {
                         mpu6050::resync();
@@ -671,6 +751,14 @@ namespace sensor
         portENTER_CRITICAL_SAFE(&package_lock);
         encoders result{latest_package.left_encoder, latest_package.right_encoder};
         portEXIT_CRITICAL_SAFE(&package_lock);
+        return result;
+    }
+
+    counters get_counters()
+    {
+        portENTER_CRITICAL(&package_lock);
+        const auto result=events;
+        portEXIT_CRITICAL(&package_lock);
         return result;
     }
 

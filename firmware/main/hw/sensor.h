@@ -11,6 +11,8 @@ namespace sensor
         uint8_t slow_filter = 0;
         uint8_t fast_threshold = 0;
         int32_t tau_us = 900;
+        uint16_t raw_hz = 0;
+        bool alpha_beta = false;
     };
 
     struct imu_data
@@ -33,6 +35,11 @@ namespace sensor
         imu_data imu;
     };
 
+    struct counters
+    {
+        uint32_t left, right, imu, retries, left_max_us, imu_max_us, publish_max_us;
+    };
+    counters get_counters();
     bool init(options settings = {});
     bool read_encoders(encoders &out);
     encoders get_encoders();

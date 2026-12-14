@@ -70,8 +70,11 @@ namespace
         const int32_t ceiling = milli(config::get().motor.voltage_limit_V);
         uint64_t last = sys_time::get_us_tick();
         left_age_us = right_age_us = 0;
-        for(int i = 0; i < samples; ++i)
+        const int periods = test=='z' ? 80 : 1;
+        for(int k=0; k<periods*samples; ++k)
         {
+            const int i=k%samples;
+            const char trajectory=test=='z' ? "lsfre"[k/samples%5] : test;
             wheel::wait_tick();
             const auto enc = sensor::get_encoders();
             const auto bus = battery::get();
@@ -87,15 +90,15 @@ namespace
             last = now;
             const auto count = wheel::forward_pair(enc.left_encoder.full_count, enc.right_encoder.full_count);
             const auto speed = wheel::forward_pair(enc.left_encoder.speed_mrad_s, enc.right_encoder.speed_mrad_s);
-            const auto l = reference(test, i, false);
-            const auto r = reference(test, i, true);
-            const int32_t limit = std::min(ceiling, wheel::linear_limit_mV(bus.bus_mV));
+            const auto l = reference(trajectory, i, false);
+            const auto r = reference(trajectory, i, true);
             const auto &u = feedback.voltage.left, &v = feedback.voltage.right;
             wheel::set_velocity(l, r, bus.bus_mV);
+            const auto supply=feedback.bus_mV>0 ? feedback.bus_mV : bus.bus_mV;
             trace[i] = {static_cast<uint32_t>(now), count.left, count.right,
                 static_cast<int16_t>(speed.left), static_cast<int16_t>(speed.right), int16_t(feedback.left_ref.mrad_s), int16_t(feedback.right_ref.mrad_s),
                 int16_t(u.applied_mV), int16_t(v.applied_mV), int16_t(u.requested_mV), int16_t(v.requested_mV),
-                static_cast<uint16_t>(bus.bus_mV), static_cast<uint16_t>(limit)};
+                uint16_t(supply), uint16_t(std::min(ceiling,wheel::linear_limit_mV(supply)))};
         }
         return true;
     }
@@ -172,7 +175,8 @@ extern "C" void app_main()
     const uint8_t foc = receive(), pi = receive();
     if((foc!=10 && foc!=20) || (pi!=1 && pi!=2 && pi!=5 && pi!=10)){return;}
     if(receive() && !enable_radio()){puts("RADIO FAILED"); return;}
-    if(sf>3 || fth>7 || !tau || !sensor::init({sf, fth, tau*10})){return;}
+    const uint8_t imu = receive(), ab = receive();
+    if(sf>3 || fth>7 || !tau || imu>2 || !sensor::init({sf,fth,tau*10,uint16_t(imu*500),bool(ab)})){return;}
     vTaskDelay(pdMS_TO_TICKS(1500));
     if(!idle && !wheel::bench_init(config::get().motor,{foc,pi},mode=='S')){puts("ALIGN FAILED");return;}
     vTaskPrioritySet(nullptr, 24);
@@ -190,23 +194,38 @@ extern "C" void app_main()
             continue;
         }
         if(test == 'q'){break;}
-        if(!test || !std::strchr("lsfdrabcexghi", test)){continue;}
+        if(test=='z' && mode!='S'){return;}
+        if(!test || !std::strchr("lsfdrabcexghiz",test)){continue;}
+        const auto before=sensor::get_counters();
+        const auto adc_start = battery::get();
         uint32_t t = sys_time::get_us_tick(), a = idle_time(0), b = idle_time(1);
         const bool done = idle ? stationary() : run(test);
         wheel::set_target(0, 0, false, 0);
         t = uint32_t(sys_time::get_us_tick())-t;
-        printf("CPU elapsed=%lu idle0=%lu idle1=%lu\n",t,idle_time(0)-a,idle_time(1)-b);
+        const auto adc = battery::get();
+        printf("ADC frames=%lu overflows=%lu age=%lu\n",adc.frames-adc_start.frames,
+            adc.overflows,uint32_t(sys_time::get_us_tick())-adc.timestamp_us);
+        const auto after=sensor::get_counters();
+        const auto i0=idle_time(0)-a, i1=idle_time(1)-b;
+        vTaskDelay(pdMS_TO_TICKS(10));
+        printf("SENSOR l=%lu r=%lu imu=%lu retry=%lu leftmax=%lu imumax=%lu pub=%lu\n",
+            after.left-before.left,after.right-before.right,after.imu-before.imu,after.retries-before.retries,
+            after.left_max_us,after.imu_max_us,after.publish_max_us);
+        vTaskDelay(pdMS_TO_TICKS(10));
+        printf("CPU elapsed=%lu idle0=%lu idle1=%lu\n",t,i0,i1);
         if(!done){puts("SAMPLE FAILED");return;}
         vTaskDelay(pdMS_TO_TICKS(1));
         const auto stats = wheel::get_timing();
         if(stats.updates)
         {
+            vTaskDelay(pdMS_TO_TICKS(8));
             printf("PROFILE p99=%lu p999=%lu sync=%lu sync_max=%lu missed=%lu stale=%lu pi=%lu heap=%lu stack=%u\n",
                 stats.p99_cycles,stats.p999_cycles,uint32_t(stats.sync_cycles/stats.updates),
                 stats.sync_cycles_max,stats.retries,stats.stale,stats.pi_updates,
                 esp_get_minimum_free_heap_size(),unsigned(uxTaskGetStackHighWaterMark(nullptr)));
         }
         const auto data = reinterpret_cast<const uint8_t *>(trace);
+        vTaskDelay(pdMS_TO_TICKS(10));
         printf("DATA %u %lu %lu %lu %ld %lu %lu %lu %lu %lu %lu\n", unsigned(sizeof(trace)),
             static_cast<unsigned long>(esp_rom_crc32_le(0, data, sizeof(trace))),
             static_cast<unsigned long>(stats.updates), static_cast<unsigned long>(stats.late_updates),

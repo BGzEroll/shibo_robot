@@ -10,6 +10,7 @@ namespace battery
         bool valid = false;
         bool low = true;
         int32_t bus_mV = 0;
+        uint32_t timestamp_us = 0, frames = 0, overflows = 0;
     };
 
     bool init();
