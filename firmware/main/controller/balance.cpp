@@ -31,8 +31,6 @@ namespace balance
             bool braking = false;
             float speed_history[rate_ticks]{};
             unsigned history_index = 0;
-            float common_voltage = 0.0f;
-            float pitch_acceleration = 0.0f;
             float body_speed = 0.0f;
             float equilibrium = 0.0f;
             float first_speed = 0.0f, second_speed = 0.0f, filtered_stick = 0.0f;
@@ -76,8 +74,6 @@ namespace balance
             const float past_speed = g.speed_history[g.history_index];
             g.speed_history[g.history_index] = speed;
             g.history_index = (g.history_index + 1) % rate_ticks;
-            const float accel = 186.0f * tilt - 44.5f * (g.common_voltage - 2.2f * speed);
-            g.pitch_acceleration += dt / (0.0045f + dt) * (accel - g.pitch_acceleration);
             // v' = 5.2 (倾角 - 平衡角)，把拖线、姿态偏差等慢扰动并入平衡角。
             // 用相位对齐后的车身速度校正两个状态，误差极点均为 -9 rad/s。
             const float body_accel = 5.2f * (tilt - g.equilibrium);
@@ -86,9 +82,8 @@ namespace balance
             constexpr float pole = 9.0f;
             g.body_speed += dt * (body_accel + 2.0f * pole * innovation);
             g.equilibrium = std::clamp(g.equilibrium - dt * (pole*pole/5.2f) * innovation, -0.21f, 0.21f);
-            const float model_rate = rate + 0.0095f * g.pitch_acceleration;
-            const float encoder_rate = rate + (rate_delay * body_accel + past_speed - speed) / 0.070f;
-            return 0.30f * model_rate + 0.70f * encoder_rate;
+            // 延迟轮速只参与低带宽状态校正。由当前轮速重建角速度，去掉快环里的 12 ms 回授。
+            return (g.body_speed - speed) / 0.073f;
         }
 
         struct motion_reference { float pitch, rate, wheel_speed; };
@@ -121,7 +116,6 @@ namespace balance
             auto &g = ground;
             const float tilt = pitch - settings.pitch_offset_rad;
             const auto &u = counts.voltage;
-            g.common_voltage = (u.left.applied_mV+u.right.applied_mV)*0.0005f;
             const float pitch_rate = estimate_pitch_rate(tilt, rate, speed, dt, counts);
             // 保留 10% 静态角反馈，避免完全跟随地面阻力变化。
             const float angle = tilt - 0.90f * g.equilibrium + 0.0075f * pitch_rate;

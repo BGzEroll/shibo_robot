@@ -25,6 +25,9 @@ g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/speed_test.cpp \
 g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/speed_balance_test.cpp \
     main/controller/balance.cpp main/controller/wheel_speed.cpp -o "$shibo_test_dir/speed_balance_test"
 "$shibo_test_dir/speed_balance_test"
+g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/handling_test.cpp \
+    main/controller/balance.cpp main/controller/wheel_speed.cpp -o "$shibo_test_dir/handling_test"
+"$shibo_test_dir/handling_test"
 gcc -std=c11 -Imanaged_components/espressif__cjson/cJSON -c \
     managed_components/espressif__cjson/cJSON/cJSON.c -o "$shibo_test_dir/cjson.o"
 g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/config_test.cpp \
