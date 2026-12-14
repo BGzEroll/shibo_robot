@@ -1,5 +1,8 @@
 option(SHIBO_WHEEL_BENCH "Build the suspended-wheel voltage test entry point" OFF)
-if(SHIBO_WHEEL_BENCH)
+option(SHIBO_SPEED_BENCH "Build the suspended-wheel speed test entry point" OFF)
+if(SHIBO_SPEED_BENCH)
+    set(app_entry "../tests/speed_bench.cpp")
+elseif(SHIBO_WHEEL_BENCH)
     set(app_entry "../tests/wheel_bench.cpp")
 else()
     set(app_entry "app_main.cpp")
@@ -11,7 +14,7 @@ idf_component_register(SRCS "${app_entry}" "config.cpp"
                              "hw/leg_servo.cpp"
                              "hw/aux_servo.cpp" "hw/battery.cpp"
                              "hw/gamepad.cpp"
-                             "controller/control.cpp" "controller/leg.cpp"
+                             "controller/control.cpp" "controller/wheel_speed.cpp" "controller/leg.cpp"
                              "controller/balance.cpp"
                              "controller/action.cpp" "controller/input.cpp"
                              "io/web.cpp" "io/remote_uart.cpp" "hw/gamepad_report.cpp"
