@@ -61,7 +61,12 @@ namespace control::action
         void start()
         {
             enter(mode::BOOT);
-            if(!board::drive_servos){return;}
+            if(!board::drive_servos)
+            {
+                // 每次起身以两侧各自的静止回读为零点。
+                leg::nudge_fixed_pose(0);
+                return;
+            }
             leg::set_pose(leg::LEG_LEFT_MIN, leg::LEG_RIGHT_MIN, 450, 250);
             leg::set_mode(1);
             leg::reset();
@@ -140,6 +145,8 @@ namespace control::action
             value.stable_ms = stable ? value.stable_ms + tick_ms : 0;
             if(value.stable_ms >= 140 && value.timer_ms >= 220)
             {
+                // STS3032 开扭矩时会保持当前位置，接管后单独下发抬腿目标。
+                if(!board::drive_servos){leg::nudge_fixed_pose(72);}
                 command.reset_reference = value.phase != BRAKE;
                 enter(mode::BALANCE);
             }
@@ -440,16 +447,8 @@ namespace control::action
                         command.yaw_feedback = command.reset_reference = true;
                         break;
                     }
-                    // Slow the rearward rotation before contact at about -0.50 rad.
-                    const float rear_rate = std::clamp(6.0f * (measured.pitch_rad + 0.46f), 0.7f, 1.7f);
-                    const float gravity = 4.62f * (measured.pitch_rad - value.park_start_pitch);
-                    const float braking = 1.85f * (measured.pitch_rate + rear_rate);
-                    const float wheel_brake = std::clamp(-6.16f * measured.speed_m_s, -1.39f, 1.39f);
-                    const float common = std::clamp(gravity + braking + wheel_brake, -3.54f, 1.85f);
-                    const float yaw_brake = std::clamp(0.77f * measured.yaw_rate, -0.92f, 0.92f);
-                    command.mode = balance_mode::DIRECT;
-                    command.direct_left_V = common + yaw_brake;
-                    command.direct_right_V = common - yaw_brake;
+                    command.mode = balance_mode::PARK;
+                    command.park_start_pitch = value.park_start_pitch;
                     break;
                 }
                 [[fallthrough]];

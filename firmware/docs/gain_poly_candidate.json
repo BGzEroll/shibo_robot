@@ -85,6 +85,6 @@
     "voltage_scale": 1
   },
   "motor": {
-    "voltage_limit_V": 3.85
+    "voltage_limit_V": 8.0
   }
 }

@@ -27,6 +27,14 @@ int main()
         const auto full = wheel::modulate(wheel::OUTPUT_LIMIT, phase);
         for(auto cmp : full.phase){assert(cmp > 0 && cmp < wheel::PWM_PEAK);}
     }
+    // 电角度 0 时 B、C 两相压差最大。避开比较器两端各一拍。
+    for(int bus : {7400, 8320, 12000})
+    {
+        const int peak = wheel::linear_limit_mV(bus);
+        assert(peak > 3850 && std::abs(peak - bus / std::sqrt(3.0)) < 1.5);
+        const auto pwm = wheel::modulate(wheel::normalize_mV(peak, bus), 0);
+        assert(pwm.phase[1] == wheel::PWM_PEAK - 1 && pwm.phase[2] == 1);
+    }
     for(int w : {-65000, -1000, 0, 1000, 65000})
     {
         for(int us = 0; us <= 1000; ++us)

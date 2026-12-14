@@ -7,7 +7,11 @@ namespace wheel
     constexpr int32_t Q15_ONE = 32768;
     constexpr int32_t OUTPUT_LIMIT = 18919;
 
-    constexpr float max_bus_fraction = static_cast<float>(OUTPUT_LIMIT) / Q15_ONE;
+    // 线性 SVPWM 的最大相电压峰值为母线电压 / √3，线电压峰值可达母线电压。
+    constexpr int32_t linear_limit_mV(int32_t bus_mV)
+    {
+        return bus_mV * OUTPUT_LIMIT / Q15_ONE;
+    }
 
     // 机械角一圈为 65536。44798 = round(2^32 * 65536 / (2π * 10^9))。
     // 预测窗口最多 1000 us，两个 32 位操作数相乘后，舍入并取高字。

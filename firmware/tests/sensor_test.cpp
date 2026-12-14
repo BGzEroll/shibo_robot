@@ -145,7 +145,7 @@ TaskHandle_t xTaskGetCurrentTaskHandle(){return &buses;}
 void xTaskNotifyFromISR(TaskHandle_t, uint32_t bit, int, BaseType_t *){bits |= bit;}
 BaseType_t xTaskCreatePinnedToCore(void (*task)(void *), const char *, uint32_t, void *, int priority, TaskHandle_t *, int core)
 {
-    assert(core == 1 && priority == 22);
+    assert(core == 1 && priority == 24);
     sampler = task;
     return pdPASS;
 }

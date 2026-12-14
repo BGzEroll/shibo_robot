@@ -587,7 +587,7 @@ namespace sensor
             "sensor",
             4096,
             nullptr,
-            22,
+            24,
             nullptr,
             1) != pdPASS)
         {

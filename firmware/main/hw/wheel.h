@@ -9,7 +9,7 @@ namespace wheel
     {
         int8_t left_wheel_direction = -1;
         int8_t right_wheel_direction = -1;
-        float voltage_limit_V = 3.85f;
+        float voltage_limit_V = 8.0f;  // 用户上限，实际输出还受当帧母线调制范围限制
     };
 
     struct timing

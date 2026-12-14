@@ -30,6 +30,8 @@ namespace
     int32_t left_foc_mV = 0;
     int32_t right_foc_mV = 0;
     uint32_t pose_updates = 0;
+    uint8_t leg_mode = 0;
+    int fixed_lift = 0;
     uint32_t pose_before_trip = 0;
     control::remote_input input;
 }
@@ -136,7 +138,7 @@ namespace wheel
      */
     void set_target(int32_t left_mV, int32_t right_mV, bool active, int32_t)
     {
-        assert(std::abs(left_mV) <= 3850 && std::abs(right_mV) <= 3850);
+        assert(std::abs(left_mV) <= 4618 && std::abs(right_mV) <= 4618);
         enabled = active;
         left_foc_mV = ::settings.motor.left_wheel_direction * left_mV;
         right_foc_mV = ::settings.motor.right_wheel_direction * right_mV;
@@ -192,11 +194,18 @@ namespace leg
     /**
      * @brief 替代测试中无需执行的舵机模式切换
      */
-    void nudge_fixed_pose(int16_t) { assert(!board::drive_servos); }
+    void nudge_fixed_pose(int16_t delta)
+    {
+        assert(!board::drive_servos);
+        if(delta){assert(leg_mode == 1);}
+        fixed_lift = delta ? fixed_lift + delta : 0;
+        leg_mode = 1;
+    }
 
     void set_mode(uint8_t mode)
     {
-        assert(board::drive_servos || mode == 0);
+        assert(board::drive_servos || mode <= 1);
+        leg_mode = mode;
     }
 
     /**
@@ -230,7 +239,7 @@ namespace battery
      */
     state get()
     {
-        return {8.0f, true, !board::drive_servos && tick_ms >= 6600 && tick_ms < 6640};
+        return {8.0f, true, !board::drive_servos && tick_ms >= 6600 && tick_ms < 6640, 8000};
     }
 }
 
@@ -570,10 +579,10 @@ int32_t main()
         {
             hold.mode = control::balance_mode::RECOVER;
             balance::reset();
-            output = balance::step(0.048f, 0, 0, 0, yaw, 0.001f, hold);
+            output = balance::step(0.048f, 0, 0, 0, yaw, 0.001f, hold, 3.85f);
             assert((output.left_V - output.right_V) * yaw > 0);
             hold.mode = control::balance_mode::BALANCE;
-            output = balance::step(0.048f, 0.42f, 1.8f, 0, yaw, 0.001f, hold);
+            output = balance::step(0.048f, 0.42f, 1.8f, 0, yaw, 0.001f, hold, 3.85f);
             assert((output.left_V - output.right_V) * yaw > 0);
             assert(fabsf(output.left_V) <= 3.85f && fabsf(output.right_V) <= 3.85f);
         }
@@ -592,6 +601,7 @@ int32_t main()
             control_input input{};
             input.pressed = buttons::LB;
             action::step(input, {}, {}, false, 10);
+            assert(leg_mode == 1 && fixed_lift == 0);
             feedback sample{};
             sample.pitch_rad = sign * 0.336f;
             sample.pitch_rate = -sign * 3.238f;
@@ -603,7 +613,9 @@ int32_t main()
             assert(step.current_mode == mode::BOOT && step.command.mode == balance_mode::BALANCE);
             for(int i = 0; i < 20; ++i){step = action::step({}, {}, {}, false, 10);}
             assert(step.current_mode == mode::BALANCE && !step.command.reset_reference);
+            assert(fixed_lift == 72);
             action::stop();
+            assert(leg_mode == 0);
         }
     }
     assert(!control::begin_configuration()); // 启动校准期间不能重启保存。

@@ -220,6 +220,23 @@ void vTaskDelayUntil(TickType_t *, TickType_t period)
             break;
         case 130:
             assert(leg::get().height_m == 0.06f);
+            // 两侧静止读数不在中位，先接管再抬升，下一次启动重新以回读为准。
+            leg::nudge_fixed_pose(0);
+            break;
+        case 140:
+        case 170:
+            assert(torque_mode == 1 && left_target.position == 2088 && right_target.position == 2008);
+            leg::nudge_fixed_pose(72);
+            break;
+        case 150:
+            assert(left_target.position == 2160 && right_target.position == 1936);
+            leg::set_mode(0);
+            break;
+        case 160:
+            leg::nudge_fixed_pose(0);
+            break;
+        case 180:
+            assert(left_target.position == 2160 && right_target.position == 1936);
             throw finished{};
     }
 }

@@ -331,14 +331,14 @@ int32_t main()
     balance_command command;
     command.mode = balance_mode::BALANCE;
     command.yaw_feedback = true;
-    const auto low = balance::step(0.031f, 0.01f, 0, 0, 0, 0.001f, command);
+    const auto low = balance::step(0.031f, 0.01f, 0, 0, 0, 0.001f, command, 3.85f);
     balance::reset();
-    const auto high = balance::step(0.082f, 0.01f, 0, 0, 0, 0.001f, command);
+    const auto high = balance::step(0.082f, 0.01f, 0, 0, 0, 0.001f, command, 3.85f);
     assert(low.left_V == low.right_V && low.left_V > 0 && low.left_V != high.left_V);
     balance::reset();
-    const auto turn = balance::step(0.048f, 0, 0, 0, 0.1f, 0.001f, command);
+    const auto turn = balance::step(0.048f, 0, 0, 0, 0.1f, 0.001f, command, 3.85f);
     assert(turn.left_V > 0 && turn.right_V < 0 && fabsf(turn.left_V + turn.right_V) < 1e-7f);
-    const auto saturated = balance::step(0.048f, 1, 10, 10, 10, 0.001f, command);
+    const auto saturated = balance::step(0.048f, 1, 10, 10, 10, 0.001f, command, 3.85f);
     assert(fabsf(saturated.left_V) <= 3.85f && fabsf(saturated.right_V) <= 3.85f);
 
     assert(fabsf(saturated.requested_left_V) > fabsf(saturated.left_V));

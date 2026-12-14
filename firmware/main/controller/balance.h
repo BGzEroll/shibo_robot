@@ -10,6 +10,7 @@ namespace control
         OFF,
         BALANCE,
         DIRECT,
+        PARK,
         RECOVER
     };
 
@@ -24,6 +25,7 @@ namespace control
         float direct_left_V = 0.0f;
         float direct_right_V = 0.0f;
 
+        float park_start_pitch = 0.0f;
         float recover_blend = 1.0f;
         float feedback_scale = 1.0f;
 
@@ -95,7 +97,7 @@ namespace balance
     void reset();
     output step(float height_m, float pitch_rad, float pitch_rate_rad_s,
         float linear_speed_m_s, float yaw_rate_rad_s, float dt_s,
-        const control::balance_command &command = {}, float voltage_limit_V = 3.85f, wheel_feedback counts = {});
+        const control::balance_command &command, float voltage_limit_V, wheel_feedback counts = {});
 }
 
 #endif

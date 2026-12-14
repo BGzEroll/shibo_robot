@@ -153,7 +153,11 @@ namespace gamepad
             xSemaphoreTake(synced, portMAX_DELAY);
             while(true)
             {
-                if(!connected())
+                // 通过串口连续调车时暂停新一轮扫描，已连接的手柄仍优先。
+                control::remote_input remote;
+                const bool host_active = host::get_input(remote) &&
+                    sys_time::get_us_tick() - remote.timestamp_us <= 250000;
+                if(!connected() && !host_active)
                 {
                     candidate_found = false;
                     ble_gap_disc_params params{};

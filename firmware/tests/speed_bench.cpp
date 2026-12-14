@@ -85,7 +85,7 @@ namespace
             const auto speed = wheel::forward_pair(enc.left_encoder.speed_mrad_s, enc.right_encoder.speed_mrad_s);
             const auto l = reference(test, i, false);
             const auto r = reference(test, i, true);
-            const int32_t limit = std::min(ceiling, bus.bus_mV * wheel::OUTPUT_LIMIT / wheel::Q15_ONE);
+            const int32_t limit = std::min(ceiling, wheel::linear_limit_mV(bus.bus_mV));
             const auto u = left.step(l, speed.left, count.left, dt, limit);
             const auto v = right.step(r, speed.right, count.right, dt, limit);
             wheel::set_target(u.applied_mV, v.applied_mV, true, bus.bus_mV);

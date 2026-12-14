@@ -17,6 +17,10 @@ namespace balance
         float linear_reference = 0.0f;
         float yaw_reference = 0.0f;
 
+        // 用最近 12 个 1 kHz 轮速样本补偿实车 DMP 与编码器的相位差。
+        constexpr unsigned rate_ticks = 12;
+        constexpr float rate_delay = rate_ticks * 0.001f;
+
         struct ground_state
         {
             wheel_feedback origin{};
@@ -25,7 +29,7 @@ namespace balance
             float heading_target = 0.0f;
             float previous_command = 0.0f;
             bool braking = false;
-            float speed_history[10]{};
+            float speed_history[rate_ticks]{};
             unsigned history_index = 0;
             float common_voltage = 0.0f;
             float pitch_acceleration = 0.0f;
@@ -65,23 +69,23 @@ namespace balance
             {
                 g.origin = counts;
                 g.body_speed = speed + 0.073f * rate;
-                std::fill_n(g.speed_history, 10, speed);
+                std::fill_n(g.speed_history, rate_ticks, speed);
                 g.braking = true;
                 g.initialized = true;
             }
 
             const float past_speed = g.speed_history[g.history_index];
             g.speed_history[g.history_index] = speed;
-            g.history_index = (g.history_index + 1) % 10;
+            g.history_index = (g.history_index + 1) % rate_ticks;
             const float accel = 186.0f * tilt - 44.5f * (g.common_voltage - 2.2f * speed);
             g.pitch_acceleration += dt / (0.0045f + dt) * (accel - g.pitch_acceleration);
             g.pitch_dc += dt / (0.80f + dt) * (tilt - g.pitch_dc);
             const float body_accel = 5.2f * (tilt - g.pitch_dc);
-            const float measured_speed = past_speed + 0.073f * rate + 0.010f * body_accel;
+            const float measured_speed = past_speed + 0.073f * rate + rate_delay * body_accel;
             g.body_speed += dt * (body_accel + (measured_speed - g.body_speed) / 0.060f);
             const float model_rate = rate + 0.0095f * g.pitch_acceleration;
-            const float encoder_rate = rate + (0.010f * body_accel + past_speed - speed) / 0.083f;
-            return 0.60f * model_rate + 0.40f * encoder_rate;
+            const float encoder_rate = rate + (rate_delay * body_accel + past_speed - speed) / 0.070f;
+            return 0.30f * model_rate + 0.70f * encoder_rate;
         }
 
         struct motion_reference { float pitch, rate, wheel_speed; };
@@ -245,6 +249,18 @@ namespace balance
         }
 
         if(command.reset_reference){reset();}
+
+        if(command.mode == control::balance_mode::PARK)
+        {
+            // 1 kHz 跟踪后靠角速度，接近支撑时减速。动作层负责接触判定和撤使能。
+            const float rear_rate = std::clamp(6.0f * (pitch_rad + 0.46f), 0.7f, 2.1f);
+            const float gravity = 4.62f * (pitch_rad - command.park_start_pitch);
+            const float braking = 0.90f * (pitch_rate_rad_s + rear_rate) - 1.20f * linear_speed_m_s;
+            const float common = std::clamp(gravity + braking, -3.54f, 1.85f);
+            const float yaw = std::clamp(0.77f * yaw_rate_rad_s, -0.92f, 0.92f);
+            return {std::clamp(common + yaw, -voltage_limit_V, voltage_limit_V),
+                std::clamp(common - yaw, -voltage_limit_V, voltage_limit_V), common + yaw, common - yaw};
+        }
 
         if(command.mode == control::balance_mode::DIRECT)
         {

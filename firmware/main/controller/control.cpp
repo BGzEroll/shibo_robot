@@ -218,7 +218,7 @@ namespace control
                     const float age_s = std::min<uint64_t>(sampled_us - snapshot.imu.timestamp_us, 5000) * 1e-6f;
                     const float pitch_now = measured.pitch_rad + measured.pitch_rate * age_s;
                     const float limit_V = std::min(settings.motor.voltage_limit_V,
-                        battery.voltage_V * wheel::max_bus_fraction);
+                        wheel::linear_limit_mV(battery.bus_mV) * 0.001f);
                     voltage = balance::step(measured.avg_leg_height, pitch_now, measured.pitch_rate,
                         measured.speed_m_s, measured.yaw_rate, dt, actions.command, limit_V,
                         {measured.left_count, measured.right_count, speed.left, speed.right});

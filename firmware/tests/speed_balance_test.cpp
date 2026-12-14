@@ -12,7 +12,7 @@ struct plant
     int imu_delay_ms;
 };
 
-static void run(plant m, float sign)
+static void run(plant m, float sign, float limit)
 {
     // 2026-12-14 实车 24.855680 s，后支撑起身。反号检查另一方向。
     float pitch = sign * -0.304620f, rate = sign * 2.832f, speed = sign * -0.423f;
@@ -24,22 +24,40 @@ static void run(plant m, float sign)
     control::balance_command command;
     command.mode = control::balance_mode::BALANCE;
     float travel = 0, peak = 0, start = 0;
-    for(int ms = 0; ms <= 7500; ++ms)
+    float end = 0;
+    int park_ms = 0;
+    for(int ms = 0; ms <= 8150; ++ms)
     {
         command.linear_vel = ms >= 2500 && ms < 3500 ? sign * 0.40f : 0;
         angles[ms % 16] = pitch;
         rates[ms % 16] = rate;
         const int j = (ms / 5 * 5 + 16 - m.imu_delay_ms) % 16;
+        if(ms == 7500)
+        {
+            end = position;
+            command.mode = control::balance_mode::PARK;
+            command.park_start_pitch = angles[j];
+        }
+        if(ms >= 7500 && ms % 10 == 0)
+        {
+            // 对应 100 Hz 动作层的中断条件与接近后支撑的停轮点。
+            assert(rates[j] <= 0.9f);
+            if(angles[j] <= -0.44f && rates[j] <= 0)
+            {
+                park_ms = ms - 7500;
+                break;
+            }
+        }
         const int count = lroundf(position * 4096 / (0.0263f * 6.2831853f));
         const int w = lroundf(measured * 1000 / 0.0263f);
         const auto u = balance::step(0.048f, angles[j] + rates[j] * (ms % 5) * 0.001f,
-            rates[j], measured, 0, 0.001f, command, 3.85f, {count, count, w, w});
+            rates[j], measured, 0, 0.001f, command, limit, {count, count, w, w});
         // 假设标定的周期电压恰好抵消齿槽扰动。仅保留摩擦和反电动势。
         const auto ripple = [count](wheel::side side) {
             return wheel::speed_loop(side).step({}, 0, count, 1000, 3850).applied_mV;
         };
-        const float target = (u.left_V + u.right_V -
-            (ripple(wheel::side::left) + ripple(wheel::side::right)) * 0.001f) * 0.5f;
+        const float cogging = (ripple(wheel::side::left) + ripple(wheel::side::right)) * 0.001f;
+        const float target = (u.left_V + u.right_V - cogging) * 0.5f;
         voltage += 0.4f * (target - voltage);
         const float accel = m.gravity * pitch - m.motor *
             (voltage - m.drag * speed - m.friction * tanhf(speed / 0.025f));
@@ -50,6 +68,11 @@ static void run(plant m, float sign)
         speed += 0.001f * dv;
         first += 0.5263f * (speed - first);
         measured += 0.5263f * (first - measured);
+        if(ms >= 7500)
+        {
+            assert(pitch > -0.50f && rate > -3.0f);
+            continue;
+        }
         assert(fabsf(pitch) < 0.35f && fabsf(speed) < 0.80f);
         if(ms < 2500)
         {
@@ -64,9 +87,10 @@ static void run(plant m, float sign)
         if(ms == 3400){assert(fabsf(speed - command.linear_vel) < 0.04f);}
         if(ms >= 5000){assert(fabsf(pitch) < 0.04f && fabsf(speed) < 0.03f);}
     }
-    assert(fabsf(position - start - sign * 0.4f) < 0.03f);
-    printf("模拟起身制动，最大轮程 %.1f mm，峰值速度 %.3f m/s，行驶净位移 %.3f m\n",
-        travel * 1000, peak, position - start);
+    assert(park_ms > 0 && park_ms < 650);
+    assert(fabsf(end - start - sign * 0.4f) < 0.03f);
+    printf("模拟起身制动，限幅 %.2f V，最大轮程 %.1f mm，峰值速度 %.3f m/s，行驶净位移 %.3f m，后靠 %d ms\n",
+        limit, travel * 1000, peak, end - start, park_ms);
 }
 
 int main()
@@ -79,7 +103,10 @@ int main()
     };
     for(auto model : models)
     {
-        run(model, 1);
-        run(model, -1);
+        for(float limit : {3.85f, 4.80f})
+        {
+            run(model, 1, limit);
+            run(model, -1, limit);
+        }
     }
 }
