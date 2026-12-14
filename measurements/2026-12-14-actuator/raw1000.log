@@ -1,0 +1,8 @@
+SPEED READY
+profile True 0 0 900 0 False 10 1 False 1000 False
+SPEED READY2 8.358 V
+slow
+ADC frames=1500 overflows=0 age=549
+CPU elapsed=1499774 idle0=1474223 idle1=732612
+DATA 48000 1503080936 0 0 0 0 0 0 751 0 0
+SPEED DONE

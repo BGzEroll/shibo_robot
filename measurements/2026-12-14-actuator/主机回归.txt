@@ -1,0 +1,46 @@
+control tests passed: actions, manual camera, interruption, LQR, input edges
+safety tests passed: wheel directions, elapsed time, stale IMU, rearm, config lock, input loss, pitch, deadline, voltage limit
+safety tests passed: wheel directions, elapsed time, stale IMU, rearm, config lock, input loss, pitch, deadline, voltage limit
+STS center: L 2088 -> 2088, R 2008 -> 2008
+STS center: L 2088 -> 2048, R 2008 -> 2048
+leg tests passed: PID, geometry, pose limits, command deduplication, calibration
+motor tests passed: bus normalization, signed voltage, PWM clipping
+speed tests passed: angle interpolation, saturation, time integration, reset, acceleration
+模拟起身制动，额外保持 0 ms，限幅 3.85 V，最大轮程 92.9 mm，峰值速度 0.660 m/s，行驶净位移 0.404 m，后靠 330 ms
+模拟起身制动，额外保持 0 ms，限幅 3.85 V，最大轮程 93.1 mm，峰值速度 0.659 m/s，行驶净位移 -0.404 m，后靠 330 ms
+模拟起身制动，额外保持 1 ms，限幅 3.85 V，最大轮程 93.5 mm，峰值速度 0.663 m/s，行驶净位移 0.404 m，后靠 330 ms
+模拟起身制动，额外保持 1 ms，限幅 3.85 V，最大轮程 93.6 mm，峰值速度 0.662 m/s，行驶净位移 -0.404 m，后靠 330 ms
+模拟起身制动，额外保持 0 ms，限幅 4.80 V，最大轮程 90.2 mm，峰值速度 0.674 m/s，行驶净位移 0.404 m，后靠 330 ms
+模拟起身制动，额外保持 0 ms，限幅 4.80 V，最大轮程 90.2 mm，峰值速度 0.674 m/s，行驶净位移 -0.403 m，后靠 330 ms
+模拟起身制动，额外保持 1 ms，限幅 4.80 V，最大轮程 90.6 mm，峰值速度 0.680 m/s，行驶净位移 0.404 m，后靠 330 ms
+模拟起身制动，额外保持 1 ms，限幅 4.80 V，最大轮程 90.5 mm，峰值速度 0.680 m/s，行驶净位移 -0.403 m，后靠 330 ms
+模拟起身制动，额外保持 0 ms，限幅 3.85 V，最大轮程 94.2 mm，峰值速度 0.664 m/s，行驶净位移 0.413 m，后靠 330 ms
+模拟起身制动，额外保持 0 ms，限幅 3.85 V，最大轮程 94.3 mm，峰值速度 0.662 m/s，行驶净位移 -0.412 m，后靠 330 ms
+模拟起身制动，额外保持 1 ms，限幅 3.85 V，最大轮程 94.8 mm，峰值速度 0.669 m/s，行驶净位移 0.411 m，后靠 330 ms
+模拟起身制动，额外保持 1 ms，限幅 3.85 V，最大轮程 94.9 mm，峰值速度 0.668 m/s，行驶净位移 -0.413 m，后靠 330 ms
+模拟起身制动，额外保持 0 ms，限幅 4.80 V，最大轮程 90.7 mm，峰值速度 0.691 m/s，行驶净位移 0.414 m，后靠 330 ms
+模拟起身制动，额外保持 0 ms，限幅 4.80 V，最大轮程 90.6 mm，峰值速度 0.691 m/s，行驶净位移 -0.413 m，后靠 330 ms
+模拟起身制动，额外保持 1 ms，限幅 4.80 V，最大轮程 91.1 mm，峰值速度 0.696 m/s，行驶净位移 0.414 m，后靠 330 ms
+模拟起身制动，额外保持 1 ms，限幅 4.80 V，最大轮程 91.0 mm，峰值速度 0.696 m/s，行驶净位移 -0.414 m，后靠 330 ms
+模拟起身制动，额外保持 0 ms，限幅 3.85 V，最大轮程 103.0 mm，峰值速度 0.622 m/s，行驶净位移 0.408 m，后靠 320 ms
+模拟起身制动，额外保持 0 ms，限幅 3.85 V，最大轮程 103.0 mm，峰值速度 0.621 m/s，行驶净位移 -0.407 m，后靠 310 ms
+模拟起身制动，额外保持 1 ms，限幅 3.85 V，最大轮程 103.6 mm，峰值速度 0.628 m/s，行驶净位移 0.408 m，后靠 320 ms
+模拟起身制动，额外保持 1 ms，限幅 3.85 V，最大轮程 103.6 mm，峰值速度 0.628 m/s，行驶净位移 -0.407 m，后靠 310 ms
+模拟起身制动，额外保持 0 ms，限幅 4.80 V，最大轮程 100.7 mm，峰值速度 0.635 m/s，行驶净位移 0.410 m，后靠 320 ms
+模拟起身制动，额外保持 0 ms，限幅 4.80 V，最大轮程 100.7 mm，峰值速度 0.635 m/s，行驶净位移 -0.408 m，后靠 320 ms
+模拟起身制动，额外保持 1 ms，限幅 4.80 V，最大轮程 101.1 mm，峰值速度 0.644 m/s，行驶净位移 0.410 m，后靠 320 ms
+模拟起身制动，额外保持 1 ms，限幅 4.80 V，最大轮程 101.0 mm，峰值速度 0.645 m/s，行驶净位移 -0.408 m，后靠 320 ms
+模拟起身制动，额外保持 0 ms，限幅 3.85 V，最大轮程 97.8 mm，峰值速度 0.627 m/s，行驶净位移 0.402 m，后靠 300 ms
+模拟起身制动，额外保持 0 ms，限幅 3.85 V，最大轮程 97.9 mm，峰值速度 0.625 m/s，行驶净位移 -0.404 m，后靠 300 ms
+模拟起身制动，额外保持 1 ms，限幅 3.85 V，最大轮程 98.4 mm，峰值速度 0.629 m/s，行驶净位移 0.403 m，后靠 300 ms
+模拟起身制动，额外保持 1 ms，限幅 3.85 V，最大轮程 98.5 mm，峰值速度 0.629 m/s，行驶净位移 -0.403 m，后靠 300 ms
+模拟起身制动，额外保持 0 ms，限幅 4.80 V，最大轮程 93.4 mm，峰值速度 0.648 m/s，行驶净位移 0.402 m，后靠 300 ms
+模拟起身制动，额外保持 0 ms，限幅 4.80 V，最大轮程 93.4 mm，峰值速度 0.648 m/s，行驶净位移 -0.402 m，后靠 310 ms
+模拟起身制动，额外保持 1 ms，限幅 4.80 V，最大轮程 93.8 mm，峰值速度 0.652 m/s，行驶净位移 0.402 m，后靠 290 ms
+模拟起身制动，额外保持 1 ms，限幅 4.80 V，最大轮程 93.8 mm，峰值速度 0.651 m/s，行驶净位移 -0.403 m，后靠 300 ms
+config tests passed: candidate import, atomic validation, persistence boundary
+AS5600 0 CONF=00a0 STATUS=20 AGC=1 MAG=257
+AS5600 1 CONF=00a0 STATUS=20 AGC=1 MAG=257
+sensor tests passed: parallel reads, wrap, pointer recovery, IMU timestamps
+UART tests passed: partial frames, checksum, resync, edges
+rotor tests passed: prediction horizon, timestamps, concurrent publication

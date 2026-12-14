@@ -1,0 +1,31 @@
+40084134 l     F .iram0.text	000000d2 wheel::(anonymous namespace)::on_pwm_empty(mcpwm_timer_t*, mcpwm_timer_event_data_t const*, void*)
+40083758 l     F .iram0.text	000009d9 wheel::(anonymous namespace)::update(bool)
+40083714 g     F .iram0.text	00000044 sensor::read_encoders(sensor::encoders&)
+40084314 g     F .iram0.text	00000032 wheel::normalize_mV(long, long)
+40084208 g     F .iram0.text	0000010c wheel::modulate(long, unsigned short)
+400844b0 g     F .iram0.text	000000fb wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long)
+40084394 g     F .iram0.text	00000093 wheel::speed_loop::request(wheel::speed_target, long, unsigned short, bool)
+40084428 g     F .iram0.text	00000086 wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long)
+4008346c g     F .iram0.text	00000046 i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*)
+40084368 l     F .iram0.text	0000002a battery::(anonymous namespace)::done(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*)
+40084348 l     F .iram0.text	00000020 battery::(anonymous namespace)::lost(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*)
+4008db30 g     F .iram0.text	000001a8 vTaskGenericNotifyGiveFromISR
+4008345c g     F .iram0.text	0000000f sys_time::get_us_tick()
+3ffc0890 l     O .dram0.data	00000200 wheel::ripple_mV
+调用 4000c2c8 <memcpy>
+调用 40083188 <esp_timer_get_time>
+调用 4008345c <sys_time::get_us_tick()>
+调用 40083714 <sensor::read_encoders(sensor::encoders&)>
+调用 40083758 <wheel::(anonymous namespace)::update(bool)>
+调用 40084208 <wheel::modulate(long, unsigned short)>
+调用 40084314 <wheel::normalize_mV(long, long)>
+调用 40084394 <wheel::speed_loop::request(wheel::speed_target, long, unsigned short, bool)>
+调用 40084428 <wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long)>
+调用 400844b0 <wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long)>
+调用 4008c250 <__assert_func>
+调用 4008d21c <vPortExitCritical>
+调用 4008d2c4 <xPortEnterCriticalTimeout>
+调用 4008d4c8 <_frxt_setup_switch>
+调用 4008da58 <prvIsYieldRequiredSMP>
+调用 4008db30 <vTaskGenericNotifyGiveFromISR>
+调用 4008df80 <xTaskGenericNotifyFromISR>

@@ -1,0 +1,30 @@
+SPEED READY
+profile False 0 0 900 0 True 10 1 False 0 False
+AS5600 0 CONF=0000 STATUS=33 AGC=255 MAG=1527
+AS5600 1 CONF=0000 STATUS=33 AGC=255 MAG=1252
+SPEED READY2 8.349 V
+slow
+ADC frames=1500 overflows=0 age=734
+SENSOR l=9302 r=7765 imu=0 retry=0 leftmax=438 imumax=0 pub=242
+CPU elapsed=1500129 idle0=1465881 idle1=658004
+PROFILE p99=2944 p999=3072 sync=414 sync_max=506 missed=23 stale=0 pi=1499 heap=199256 stack=1936
+DATA 48000 3291528098 14989 0 17 121 2210 3512 931 196 879
+fast
+ADC frames=1498 overflows=0 age=717
+SENSOR l=9289 r=7752 imu=0 retry=0 leftmax=438 imumax=0 pub=242
+CPU elapsed=1498143 idle0=1464307 idle1=657539
+PROFILE p99=3104 p999=3136 sync=414 sync_max=506 missed=41 stale=0 pi=2998 heap=199256 stack=1936
+DATA 48000 3693217526 29970 0 9 127 2217 3663 931 199 963
+ramp
+ADC frames=1498 overflows=0 age=717
+SENSOR l=9290 r=7754 imu=0 retry=0 leftmax=438 imumax=0 pub=242
+CPU elapsed=1498106 idle0=1464214 idle1=657766
+PROFILE p99=3104 p999=3136 sync=414 sync_max=506 missed=59 stale=0 pi=4497 heap=199256 stack=1936
+DATA 48000 3544757654 44951 0 9 127 2217 3741 931 199 832
+sine40
+ADC frames=1499 overflows=0 age=714
+SENSOR l=9312 r=7767 imu=0 retry=0 leftmax=438 imumax=0 pub=242
+CPU elapsed=1498744 idle0=1441733 idle1=657124
+PROFILE p99=3104 p999=3136 sync=414 sync_max=506 missed=89 stale=0 pi=5996 heap=199256 stack=1936
+DATA 48000 3432302269 59938 0 9 127 2217 3741 948 197 881
+SPEED DONE

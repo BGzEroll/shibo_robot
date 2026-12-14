@@ -1,0 +1,21 @@
+SPEED READY
+profile False 0 0 900 0 True 10 1 True 0 False
+AS5600 0 CONF=0000 STATUS=33 AGC=255 MAG=1528
+AS5600 1 CONF=0000 STATUS=33 AGC=255 MAG=1252
+SPEED READY2 8.341 V
+fast
+ADC frames=1500 overflows=0 age=470
+SENSOR l=9285 r=7777 imu=0 retry=0 leftmax=457 imumax=0 pub=237
+CPU elapsed=1500017 idle0=1465005 idle1=628900
+SLACK cycles=3226 late=0
+PROFILE p99=3072 p999=3936 sync=287 sync_max=518 missed=122 stale=0 pi=1499 heap=152752 stack=1984
+DATA 48000 3272039212 14989 0 13 127 2052 4462 996 210 910
+ramp
+ADC frames=1499 overflows=0 age=462
+SENSOR l=9278 r=7762 imu=0 retry=0 leftmax=457 imumax=0 pub=245
+CPU elapsed=1499125 idle0=1464784 idle1=622861
+SLACK cycles=3226 late=0
+PROFILE p99=3072 p999=4064 sync=287 sync_max=518 missed=174 stale=0 pi=2998 heap=152752 stack=1984
+DATA 48000 2959451375 29979 0 13 127 2051 4537 996 200 910
+SPEED DONE
+I (5678) main_task: Returned from app_main()

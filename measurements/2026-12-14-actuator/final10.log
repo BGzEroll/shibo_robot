@@ -1,0 +1,12 @@
+SPEED READY
+profile False 0 0 900 0 True 10 1 False 0 False
+AS5600 1 CONF=0000
+SPEED READY2 8.351 V
+fast
+ADC frames=1500 overflows=0 age=360
+SENSOR l=9172 r=7684 imu=0 retry=0 leftmax=373 imumax=0 pub=308
+CPU elapsed=1499626 idle0=1463314 idle1=637485
+SLACK cycles=3542 late=0
+PROFILE p99=3584 p999=4160 sync=415 sync_max=504 missed=28 stale=0 pi=1499 heap=199232 stack=1896
+DATA 48000 4124720236 14989 0 14 125 2366 4848 977 300 970
+SPEED DONE
