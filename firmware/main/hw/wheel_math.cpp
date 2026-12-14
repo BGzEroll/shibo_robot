@@ -72,7 +72,7 @@ namespace wheel
         return result;
     }
 
-    int32_t normalize_mV(int32_t requested_mV, int32_t bus_mV)
+    int32_t IRAM_ATTR normalize_mV(int32_t requested_mV, int32_t bus_mV)
     {
         if(bus_mV <= 0){return 0;}
         const int32_t half = requested_mV >= 0 ? bus_mV / 2 : -bus_mV / 2;

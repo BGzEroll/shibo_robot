@@ -9,7 +9,7 @@ import zlib
 import serial
 
 TESTS = dict(l="slow", s="step", f="fast", d="turn", r="ramp",
-             a="sine5", b="sine10", c="sine20", e="sine40", x="mixed")
+             a="sine5", b="sine10", c="sine20", e="sine40", x="mixed", g="sine60", h="sine80", i="sine100")
 BLOCK = 480
 SAMPLE = struct.Struct("<Iii8h2H")
 
@@ -20,7 +20,7 @@ def wait_line(port, prefix):
         line = port.readline().decode(errors="replace").strip()
         if line.endswith("FAILED"):
             raise RuntimeError(line)
-        if "AS5600 " in line or " direction " in line or line.startswith(prefix):
+        if line.startswith(("CPU ","PROFILE")) or "AS5600 " in line or " direction " in line or line.startswith(prefix):
             print(line, flush=True)
         if line.startswith(prefix):
             return line
@@ -37,7 +37,7 @@ def read_block(port, index):
     raise IOError(f"记录块 {index} 校验失败")
 
 
-def capture(device, output, tests, idle, sf, fth, tau, warmup):
+def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, stats, radio):
     port = serial.Serial(None, 115200, timeout=0.5, exclusive=True)
     port.dtr = port.rts = False
     port.port = device
@@ -53,14 +53,16 @@ def capture(device, output, tests, idle, sf, fth, tau, warmup):
         time.sleep(0.1)
         port.rts = False
         wait_line(port, "SPEED READY")
-        print("profile", idle, sf, fth, tau, warmup)
-        port.write((b"DUN\n" if idle else b"RUN\n") + bytes([sf, fth, tau // 10]))
+        print("profile", idle, sf, fth, tau, warmup, shadow, foc, pi, radio)
+        port.write((b"DUN\n" if idle else b"SUN\n" if shadow else b"RUN\n") + bytes([sf, fth, tau // 10, foc, pi, radio]))
         wait_line(port, "SPEED READY2")
         time.sleep(warmup)
         for key in tests:
             print(TESTS[key], flush=True)
             port.write(key.encode())
             _, size, crc, *_ = wait_line(port, "DATA ").split()
+            if stats:
+                continue
             port.timeout = 0.12
             data = b"".join(read_block(port, i) for i in range(int(size) // BLOCK))
             port.timeout = 0.5
@@ -82,5 +84,10 @@ if __name__ == "__main__":
     parser.add_argument("--fth", type=int, default=0, choices=range(8))
     parser.add_argument("--tau", type=int, default=900, choices=range(100, 2510, 10))
     parser.add_argument("--warmup", type=float, default=0)
+    parser.add_argument("--shadow", action="store_true", help="双驱动禁能，运行实际 FOC")
+    parser.add_argument("--stats", action="store_true", help="仅输出累计时序")
+    parser.add_argument("--foc", type=int, default=10, choices=(10,20))
+    parser.add_argument("--pi", type=int, default=1, choices=(1,2,5,10))
+    parser.add_argument("--radio", action="store_true", help="开启 Wi-Fi AP 信标")
     args = parser.parse_args()
-    capture(args.port, args.output, args.tests, args.idle, args.sf, args.fth, args.tau, args.warmup)
+    capture(args.port, args.output, args.tests, args.idle, args.sf, args.fth, args.tau, args.warmup, args.shadow, args.foc, args.pi, args.stats, args.radio)

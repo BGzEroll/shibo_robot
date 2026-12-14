@@ -2,6 +2,7 @@
 #define WHEEL_H
 
 #include <stdint.h>
+#include "controller/wheel_speed.h"
 
 namespace wheel
 {
@@ -20,9 +21,41 @@ namespace wheel
         uint64_t total_cycles = 0;
         uint32_t late_updates = 0;
         uint32_t max_interval_us = 0;
+        uint32_t retries = 0, stale = 0, sync_cycles_max = 0;
+        uint32_t p99_cycles = 0, p999_cycles = 0;
+        uint32_t pi_updates = 0;
+        uint64_t sync_cycles = 0;
     };
 
+    enum class mode : uint32_t { disabled, voltage, velocity };
+    enum fault : uint32_t { command_expired = 1, encoder_expired = 2, bus_invalid = 4 };
+
+    struct rotor
+    {
+        int32_t count, speed_mrad_s, accel_rad_s2;
+        uint32_t age_us;
+        uint16_t phase;
+    };
+
+    struct feedback
+    {
+        uint64_t load_us;
+        rotor left, right;
+        speed_target left_ref, right_ref;
+        drive_output voltage;
+        int32_t bus_mV;
+        mode active;
+        uint32_t faults;
+    };
+
+    struct rates { unsigned foc_khz = 10, pi_khz = 1; };
     timing get_timing();
+    bool read_feedback(feedback &out);
+    void set_velocity(speed_target l, speed_target r, int32_t bus_mV);
+    void wait_tick();
+#ifdef SHIBO_SPEED_BENCH
+    bool bench_init(const config &settings, rates clock, bool shadow);
+#endif
     bool init(const config &settings = {});
     struct pair { int32_t left, right; };
     pair forward_pair(int32_t left_raw, int32_t right_raw);

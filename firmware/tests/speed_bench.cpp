@@ -7,6 +7,11 @@
 #include "sys_time.h"
 #include "driver/uart.h"
 #include "esp_rom_crc.h"
+#include "esp_system.h"
+#include "esp_wifi.h"
+#include "esp_random.h"
+#include "esp_event.h"
+#include "freertos/idf_additions.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include <algorithm>
@@ -51,7 +56,7 @@ namespace
             default:
             {
                 // 在 8 rad/s 工作点注入正弦，单独测量纯轮速指令的闭环响应。
-                const int hz = test == 'a' ? 5 : test == 'b' ? 10 : test == 'c' ? 20 : 40;
+                const int hz = test == 'a' ? 5 : test == 'b' ? 10 : test == 'c' ? 20 : test == 'e' ? 40 : test == 'g' ? 60 : test == 'h' ? 80 : 100;
                 return {8000 + int32_t(lroundf(3000 * sinf(0.0062831853f * hz * (ms - 100))))};
             }
         }
@@ -61,14 +66,13 @@ namespace
 
     bool run(char test)
     {
-        wheel::speed_loop left(wheel::side::left), right(wheel::side::right);
+        wheel::feedback feedback{};
         const int32_t ceiling = milli(config::get().motor.voltage_limit_V);
-        TickType_t wake = xTaskGetTickCount();
         uint64_t last = sys_time::get_us_tick();
         left_age_us = right_age_us = 0;
         for(int i = 0; i < samples; ++i)
         {
-            vTaskDelayUntil(&wake, pdMS_TO_TICKS(1));
+            wheel::wait_tick();
             const auto enc = sensor::get_encoders();
             const auto bus = battery::get();
             const auto now = sys_time::get_us_tick();
@@ -79,18 +83,17 @@ namespace
             }
             left_age_us = std::max<uint32_t>(left_age_us, now - enc.left_encoder.timestamp_us);
             right_age_us = std::max<uint32_t>(right_age_us, now - enc.right_encoder.timestamp_us);
-            const uint32_t dt = now - last;
+            wheel::read_feedback(feedback);
             last = now;
             const auto count = wheel::forward_pair(enc.left_encoder.full_count, enc.right_encoder.full_count);
             const auto speed = wheel::forward_pair(enc.left_encoder.speed_mrad_s, enc.right_encoder.speed_mrad_s);
             const auto l = reference(test, i, false);
             const auto r = reference(test, i, true);
             const int32_t limit = std::min(ceiling, wheel::linear_limit_mV(bus.bus_mV));
-            const auto u = left.step(l, speed.left, count.left, dt, limit);
-            const auto v = right.step(r, speed.right, count.right, dt, limit);
-            wheel::set_target(u.applied_mV, v.applied_mV, true, bus.bus_mV);
+            const auto &u = feedback.voltage.left, &v = feedback.voltage.right;
+            wheel::set_velocity(l, r, bus.bus_mV);
             trace[i] = {static_cast<uint32_t>(now), count.left, count.right,
-                static_cast<int16_t>(speed.left), static_cast<int16_t>(speed.right), int16_t(l.mrad_s), int16_t(r.mrad_s),
+                static_cast<int16_t>(speed.left), static_cast<int16_t>(speed.right), int16_t(feedback.left_ref.mrad_s), int16_t(feedback.right_ref.mrad_s),
                 int16_t(u.applied_mV), int16_t(v.applied_mV), int16_t(u.requested_mV), int16_t(v.requested_mV),
                 static_cast<uint16_t>(bus.bus_mV), static_cast<uint16_t>(limit)};
         }
@@ -121,6 +124,33 @@ namespace
         return true;
     }
 
+    uint32_t idle_time(int core)
+    {
+#if CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS && CONFIG_FREERTOS_USE_TRACE_FACILITY
+        TaskStatus_t task;
+        vTaskGetInfo(xTaskGetIdleTaskHandleForCore(core), &task, pdFALSE, eInvalid);
+        return task.ulRunTimeCounter;
+#else
+        return 0;
+#endif
+    }
+
+    bool enable_radio()
+    {
+        wifi_init_config_t init = WIFI_INIT_CONFIG_DEFAULT();
+        // 台架仅发信标，不启动 Web 写接口、不接入用户网络。
+        wifi_config_t ap{};
+        std::strcpy(reinterpret_cast<char *>(ap.ap.ssid),"shibo-timing");
+        ap.ap.ssid_hidden=1;
+        ap.ap.authmode=WIFI_AUTH_WPA2_PSK;
+        std::snprintf(reinterpret_cast<char *>(ap.ap.password),sizeof ap.ap.password,"%08lx%08lx",esp_random(),esp_random());
+        ap.ap.max_connection=1;
+        return esp_event_loop_create_default()==ESP_OK && esp_wifi_init(&init)==ESP_OK &&
+            esp_wifi_set_storage(WIFI_STORAGE_RAM)==ESP_OK &&
+            esp_wifi_set_mode(WIFI_MODE_AP)==ESP_OK && esp_wifi_set_config(WIFI_IF_AP,&ap)==ESP_OK &&
+            esp_wifi_start()==ESP_OK;
+    }
+
     uint8_t receive()
     {
         uint8_t c;
@@ -135,13 +165,16 @@ extern "C" void app_main()
     if(uart_driver_install(UART_NUM_0, 256, 0, 0, nullptr, 0) != ESP_OK){return;}
     puts("SPEED READY");
     const char mode = receive();
-    if(mode != 'D' && mode != 'R'){return;}
+    if(mode != 'D' && mode != 'R' && mode != 'S'){return;}
     const bool idle = mode=='D';
     if(receive() != 'U' || receive() != 'N' || receive() != '\n'){return;}
     const uint8_t sf = receive(), fth = receive(), tau = receive();
+    const uint8_t foc = receive(), pi = receive();
+    if((foc!=10 && foc!=20) || (pi!=1 && pi!=2 && pi!=5 && pi!=10)){return;}
+    if(receive() && !enable_radio()){puts("RADIO FAILED"); return;}
     if(sf>3 || fth>7 || !tau || !sensor::init({sf, fth, tau*10})){return;}
-    if(idle){vTaskDelay(pdMS_TO_TICKS(1500));}
-    else if(!wheel::init(config::get().motor)){puts("ALIGN FAILED");return;}
+    vTaskDelay(pdMS_TO_TICKS(1500));
+    if(!idle && !wheel::bench_init(config::get().motor,{foc,pi},mode=='S')){puts("ALIGN FAILED");return;}
     vTaskPrioritySet(nullptr, 24);
     printf("SPEED READY2 %.3f V\n", battery::get().voltage_V);
     for(;;)
@@ -157,12 +190,22 @@ extern "C" void app_main()
             continue;
         }
         if(test == 'q'){break;}
-        if(!test || !std::strchr("lsfdrabcex", test)){continue;}
+        if(!test || !std::strchr("lsfdrabcexghi", test)){continue;}
+        uint32_t t = sys_time::get_us_tick(), a = idle_time(0), b = idle_time(1);
         const bool done = idle ? stationary() : run(test);
         wheel::set_target(0, 0, false, 0);
+        t = uint32_t(sys_time::get_us_tick())-t;
+        printf("CPU elapsed=%lu idle0=%lu idle1=%lu\n",t,idle_time(0)-a,idle_time(1)-b);
         if(!done){puts("SAMPLE FAILED");return;}
         vTaskDelay(pdMS_TO_TICKS(1));
         const auto stats = wheel::get_timing();
+        if(stats.updates)
+        {
+            printf("PROFILE p99=%lu p999=%lu sync=%lu sync_max=%lu missed=%lu stale=%lu pi=%lu heap=%lu stack=%u\n",
+                stats.p99_cycles,stats.p999_cycles,uint32_t(stats.sync_cycles/stats.updates),
+                stats.sync_cycles_max,stats.retries,stats.stale,stats.pi_updates,
+                esp_get_minimum_free_heap_size(),unsigned(uxTaskGetStackHighWaterMark(nullptr)));
+        }
         const auto data = reinterpret_cast<const uint8_t *>(trace);
         printf("DATA %u %lu %lu %lu %ld %lu %lu %lu %lu %lu %lu\n", unsigned(sizeof(trace)),
             static_cast<unsigned long>(esp_rom_crc32_le(0, data, sizeof(trace))),

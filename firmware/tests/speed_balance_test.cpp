@@ -1,3 +1,4 @@
+#include "sim_drive.h"
 // 从首次实车起身中途开始，闭环运行实际控制器。只模拟纵向，不含落地接触和偏航。
 #include "controller/balance.h"
 #include "controller/wheel_speed.h"
@@ -21,6 +22,7 @@ static void run(plant m, float sign, float limit)
     std::fill_n(angles, 16, pitch);
     std::fill_n(rates, 16, rate);
     balance::init({});
+    sim_drive sim;
     control::balance_command command;
     command.mode = control::balance_mode::BALANCE;
     float travel = 0, peak = 0, start = 0;
@@ -50,7 +52,7 @@ static void run(plant m, float sign, float limit)
         }
         const int count = lroundf(position * 4096 / (0.0263f * 6.2831853f));
         const int w = lroundf(measured * 1000 / 0.0263f);
-        const auto u = balance::step(0.048f, angles[j] + rates[j] * (ms % 5) * 0.001f,
+        const auto u = sim.step(0.048f, angles[j] + rates[j] * (ms % 5) * 0.001f,
             rates[j], measured, 0, 0.001f, command, limit, {count, count, w, w});
         // 假设标定的周期电压恰好抵消齿槽扰动。仅保留摩擦和反电动势。
         const auto ripple = [count](wheel::side side) {

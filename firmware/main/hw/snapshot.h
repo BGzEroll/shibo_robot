@@ -18,13 +18,10 @@ public:
     {
         uint32_t next = seq.load(std::memory_order_relaxed) + 1;
         auto &dst = slot[next & 1];
+        uint32_t words[N];
+        std::memcpy(words, &data, sizeof data);
         std::atomic_thread_fence(std::memory_order_release);
-        for(unsigned i=0; i<N; ++i)
-        {
-            uint32_t word;
-            std::memcpy(&word, reinterpret_cast<const char *>(&data) + i*4, 4);
-            dst[i].store(word, std::memory_order_relaxed);
-        }
+        for(unsigned i=0; i<N; ++i){dst[i].store(words[i], std::memory_order_relaxed);}
         seq.store(next, std::memory_order_release);
     }
 

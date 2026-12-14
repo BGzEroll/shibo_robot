@@ -1,4 +1,5 @@
 #include "wheel.h"
+#include "snapshot.h"
 #include "esp_log.h"
 #include "esp_cpu.h"
 
@@ -22,7 +23,6 @@ namespace wheel
         constexpr int32_t POLE_PAIRS = 7;
         constexpr uint64_t ENCODER_TIMEOUT_US = 5000;
         constexpr uint64_t COMMAND_TIMEOUT_US = 20000;
-        constexpr uint32_t MAX_PREDICT_US = 1000;
         constexpr uint32_t DIRECTION_STEPS = 500;
         constexpr int32_t DIRECTION_MIN_COUNT = 41;
         constexpr uint32_t ZERO_SAMPLES = 32;
@@ -30,7 +30,16 @@ namespace wheel
         config settings;
         int32_t alignment_uq = 0;
         timing stats;
-        portMUX_TYPE timing_lock = portMUX_INITIALIZER_UNLOCKED;
+        snapshot<timing> published_stats;
+        snapshot<feedback> outputs;
+        dual_drive drive;
+        unsigned foc_div = 2, pi_div = 10;
+        int32_t ceiling;
+        std::atomic<TaskHandle_t> waiter{nullptr};
+#ifdef SHIBO_SPEED_BENCH
+        bool shadow = false;
+        uint32_t histogram[401];
+#endif
 
         struct context
         {
@@ -51,16 +60,16 @@ namespace wheel
 
         struct command
         {
-            int32_t left_q15 = 0;
-            int32_t right_q15 = 0;
-            uint64_t timestamp_us = 0;
-            bool enabled = false;
+            uint64_t timestamp_us;
+            mode active;
+            speed_target l, r;
+            pair voltage;
+            int32_t bus_mV;
         };
 
-        portMUX_TYPE command_lock = portMUX_INITIALIZER_UNLOCKED;
-        command target;
+        snapshot<command> commands;
         mcpwm_timer_handle_t timer = nullptr;
-        volatile bool calibrated = false;
+        std::atomic<bool> calibrated{false};
         constexpr unsigned ENABLE_MASK = (1U << board::left_enable) | (1U << board::right_enable);
         constexpr unsigned PWM_PERIOD_US = 50;
 
@@ -306,27 +315,10 @@ namespace wheel
             return true;
         }
 
-        /**
-         * @brief 根据新鲜编码器样本计算电压并更新当前电机
-         *
-         * @param[in, out] motor 电机上下文
-         * @param[in] encoder 编码器样本
-         * @param[in] uq 归一化 q 轴电压，Q15
-         * @param[in] now_us 当前时间，单位 us
-         */
-        pwm_values IRAM_ATTR wheel_pwm(const context &motor, const sensor::encoder_data &encoder,
-            int32_t uq, uint64_t now_us)
+        rotor IRAM_ATTR forward(const sensor::encoder_data &x, sensor::rotor_state p, int sign)
         {
-            const int32_t age_us = static_cast<int32_t>(
-                now_us - encoder.timestamp_us > MAX_PREDICT_US ?
-                MAX_PREDICT_US : now_us - encoder.timestamp_us);
-            const int32_t advance = phase_advance(encoder.speed_mrad_s, age_us);
-            const uint16_t mechanical = static_cast<uint16_t>(
-                (static_cast<uint32_t>(encoder.full_count) << 4) + advance);
-            const uint16_t electrical = static_cast<uint16_t>(
-                motor.direction * POLE_PAIRS * static_cast<int32_t>(mechanical) - motor.zero_phase);
-
-            return modulate(uq, electrical);
+            return {x.full_count*sign, p.speed_mrad_s*sign, x.accel_rad_s2*sign,
+                p.age_us, uint16_t(p.phase*sign)};
         }
 
         bool prepare()
@@ -355,88 +347,182 @@ namespace wheel
             return true;
         }
 
-        bool IRAM_ATTR on_pwm_empty(mcpwm_timer_handle_t, const mcpwm_timer_event_data_t *, void *)
+        void IRAM_ATTR update(bool publish)
         {
-            static bool alternate = false;
-            static uint64_t enable_after_us = 0;
-            static uint64_t last_commit_us = 0;
-            alternate = !alternate;
-            if(!alternate || !calibrated){return false;}
-
-            const uint32_t start_cycles = esp_cpu_get_cycle_count();
-            const uint64_t entry_us = sys_time::get_us_tick();
+            static uint64_t enable_after_us, last_commit_us, last_pi;
+            static command current{};
+            static sensor::encoders enc;
+            static unsigned divider;
+            static mode previous;
+            const uint32_t start = esp_cpu_get_cycle_count();
+            const uint64_t entry = sys_time::get_us_tick();
             mcpwm_timer_status_reg_t phase;
             phase.val = MCPWM0.timer[0].timer_status.val;
-            const unsigned ticks = phase.timer_direction ? phase.timer_value : 2 * PWM_PEAK - phase.timer_value;
-            const uint64_t load_us = entry_us + ticks / 80;
-            portENTER_CRITICAL_ISR(&command_lock);
-            const command current = target;
-            portEXIT_CRITICAL_ISR(&command_lock);
-            const auto enc = sensor::get_encoders();
+            const unsigned ticks = phase.timer_direction ? phase.timer_value : 2*PWM_PEAK-phase.timer_value;
+            const uint64_t load = entry + ticks/80;
+            const auto sync = esp_cpu_get_cycle_count();
+            if(!commands.read(current)){++stats.retries;}
+            if(!sensor::read_encoders(enc)){++stats.retries;}
+            const uint32_t cost = esp_cpu_get_cycle_count()-sync;
+            const auto lp = sensor::predict(enc.left_encoder, load);
+            const auto rp = sensor::predict(enc.right_encoder, load);
+            const auto l = forward(enc.left_encoder, lp, settings.left_wheel_direction*left.direction);
+            const auto r = forward(enc.right_encoder, rp, settings.right_wheel_direction*right.direction);
             const uint64_t now = sys_time::get_us_tick();
-            if(!current.enabled || now - current.timestamp_us > COMMAND_TIMEOUT_US ||
-               !enc.left_encoder.timestamp_us || !enc.right_encoder.timestamp_us ||
-               now - enc.left_encoder.timestamp_us > ENCODER_TIMEOUT_US ||
-               now - enc.right_encoder.timestamp_us > ENCODER_TIMEOUT_US)
+            uint32_t faults = 0;
+            if(now-current.timestamp_us > COMMAND_TIMEOUT_US){faults |= command_expired;}
+            if(!lp.valid || !rp.valid){faults |= encoder_expired;}
+            if(current.bus_mV <= 0){faults |= bus_invalid;}
+            if(current.active == mode::disabled || faults)
             {
-                last_commit_us = 0;
                 GPIO.out_w1tc = ENABLE_MASK;
                 left.enabled = right.enabled = false;
-                enable_after_us = 0;
-                return false;
+                enable_after_us = last_commit_us = 0;
+                if(previous != mode::disabled)
+                {
+                    if(current.active!=mode::disabled && faults){++stats.stale;}
+                    drive.reset();
+                    previous = mode::disabled;
+                    published_stats.publish(stats);
+                }
+                if(publish){outputs.publish({load,l,r,{},{},{},current.bus_mV,mode::disabled,faults});}
+                return;
             }
-
-            if(enable_after_us)
+            if(enable_after_us && now >= enable_after_us)
             {
-                if(now < enable_after_us){return false;}
-                GPIO.out_w1ts = ENABLE_MASK;
+#ifdef SHIBO_SPEED_BENCH
+                if(!shadow)
+#endif
+                {GPIO.out_w1ts = ENABLE_MASK;}
                 left.enabled = right.enabled = true;
                 enable_after_us = 0;
             }
-
-            const auto l = wheel_pwm(left, enc.left_encoder, current.left_q15, load_us);
-            const auto r = wheel_pwm(right, enc.right_encoder, current.right_q15, load_us);
-            // Operators are allocated in phase order, comparator A left and B right.
-            MCPWM0.update_cfg.global_up_en = 0;
-            for(unsigned i = 0; i < 3; ++i)
+            if(previous != current.active)
             {
-                MCPWM0.operators[i].timestamp[0].val = l.phase[i];
-                MCPWM0.operators[i].timestamp[1].val = r.phase[i];
+                drive.reset();
+                divider = 0;
+                last_pi = 0;
+                previous = current.active;
+            }
+            const int32_t limit = std::min(ceiling, linear_limit_mV(current.bus_mV));
+            drive_output u;
+            if(current.active == mode::velocity)
+            {
+                uint32_t dt = 0;
+                if(!divider)
+                {
+                    dt = last_pi ? std::min<uint64_t>(load-last_pi, 2000) : pi_div*foc_div*PWM_PERIOD_US;
+                    last_pi = load;
+                    ++stats.pi_updates;
+                    divider = pi_div;
+                }
+                --divider;
+                u = drive.step({current.l,l.speed_mrad_s,l.phase},
+                    {current.r,r.speed_mrad_s,r.phase}, dt, limit);
+            }
+            else
+            {
+                const auto a = current.voltage.left, b = current.voltage.right;
+                u = {{a,std::clamp(a,-limit,limit),0,0},{b,std::clamp(b,-limit,limit),0,0}};
+            }
+            const auto a = modulate(settings.left_wheel_direction*normalize_mV(u.left.applied_mV, current.bus_mV),
+                left.direction*POLE_PAIRS*lp.phase-left.zero_phase);
+            const auto b = modulate(settings.right_wheel_direction*normalize_mV(u.right.applied_mV, current.bus_mV),
+                right.direction*POLE_PAIRS*rp.phase-right.zero_phase);
+            MCPWM0.update_cfg.global_up_en = 0;
+            for(unsigned i=0; i<3; ++i)
+            {
+                MCPWM0.operators[i].timestamp[0].val = a.phase[i];
+                MCPWM0.operators[i].timestamp[1].val = b.phase[i];
             }
             MCPWM0.update_cfg.global_up_en = 1;
-            const uint32_t cycles = esp_cpu_get_cycle_count() - start_cycles;
             const uint64_t committed = sys_time::get_us_tick();
-            const int32_t margin = static_cast<int32_t>(load_us - committed);
-            portENTER_CRITICAL_ISR(&timing_lock);
+            const int32_t margin = int32_t(load-committed);
+            if(!left.enabled && !enable_after_us){enable_after_us = committed+PWM_PERIOD_US+1;}
             if(!stats.updates || margin < stats.min_margin_us){stats.min_margin_us = margin;}
-            const uint32_t interval = static_cast<uint32_t>(committed - last_commit_us);
+            const uint32_t interval = committed-last_commit_us;
             if(last_commit_us && interval > stats.max_interval_us){stats.max_interval_us = interval;}
             last_commit_us = committed;
             ++stats.updates;
+            stats.sync_cycles += cost;
+            if(cost>stats.sync_cycles_max){stats.sync_cycles_max=cost;}
+            if(margin<=0){++stats.late_updates;}
+            if(publish)
+            {
+                const bool velocity = current.active == mode::velocity;
+                outputs.publish({load,l,r,velocity ? current.l : speed_target{},
+                    velocity ? current.r : speed_target{},u,current.bus_mV,current.active,0});
+                published_stats.publish(stats);
+            }
+            const uint32_t cycles = esp_cpu_get_cycle_count()-start;
             stats.total_cycles += cycles;
-            if(cycles > stats.max_cycles){stats.max_cycles = cycles;}
-            if(margin <= 0){++stats.late_updates;}
-            portEXIT_CRITICAL_ISR(&timing_lock);
-            if(!left.enabled){enable_after_us = committed + PWM_PERIOD_US + 1;}
-            return false;
+            if(cycles > stats.max_cycles){stats.max_cycles=cycles;}
+#ifdef SHIBO_SPEED_BENCH
+            ++histogram[std::min<uint32_t>((cycles+31)/32,400)];
+#endif
+        }
+
+        bool IRAM_ATTR on_pwm_empty(mcpwm_timer_handle_t, const mcpwm_timer_event_data_t *, void *)
+        {
+            static unsigned tick;
+            if(!calibrated.load(std::memory_order_acquire)){return false;}
+            if(++tick == 20){tick=0;}
+            if(foc_div==1 || !(tick&1)){update(!tick);}
+            if(tick){return false;}
+            BaseType_t woken = pdFALSE;
+            if(auto task = waiter.load(std::memory_order_acquire)){vTaskNotifyGiveFromISR(task,&woken);}
+            return woken==pdTRUE;
         }
     }
 
     bool init(const config &next_settings)
     {
         settings = next_settings;
-        // 由 core 0 的 app_main 注册三级 MCPWM 中断，避开 core 1 的两条 I²C 总线。
+        ceiling = int32_t(settings.voltage_limit_V*1000+0.5f);
         calibrated = prepare();
         return calibrated;
     }
 
+#ifdef SHIBO_SPEED_BENCH
+    bool bench_init(const config &cfg, rates clock, bool dry)
+    {
+        foc_div = 20/clock.foc_khz;
+        pi_div = clock.foc_khz/clock.pi_khz;
+        if(!dry){return init(cfg);}
+        shadow = true;
+        settings = cfg;
+        ceiling = int32_t(settings.voltage_limit_V*1000+0.5f);
+        left.direction = 1;
+        right.direction = -1;
+        calibrated = init_pwm();
+        return calibrated;
+    }
+#endif
+
+    void wait_tick()
+    {
+        waiter.store(xTaskGetCurrentTaskHandle(),std::memory_order_release);
+        ulTaskNotifyTake(pdTRUE,pdMS_TO_TICKS(6));
+    }
+
     timing get_timing()
     {
-        portENTER_CRITICAL(&timing_lock);
-        const timing result = stats;
-        portEXIT_CRITICAL(&timing_lock);
+        timing result{};
+        published_stats.read(result);
+#ifdef SHIBO_SPEED_BENCH
+        // 台架端只在禁能后统计分位数。
+        uint64_t n=0;
+        for(unsigned i=0; i<=400; ++i)
+        {
+            n += histogram[i];
+            if(!result.p99_cycles && n*100>=result.updates*99ULL){result.p99_cycles=i*32;}
+            if(n*1000>=result.updates*999ULL){result.p999_cycles=i*32; break;}
+        }
+#endif
         return result;
     }
+
+    bool read_feedback(feedback &out){return outputs.read(out);}
 
     pair forward_pair(int32_t left_raw, int32_t right_raw)
     {
@@ -444,24 +530,14 @@ namespace wheel
                 settings.right_wheel_direction * right.direction * right_raw};
     }
 
-    /**
-     * @brief 提交车体前向为正的左右轮电压目标与使能状态
-     *
-     * @param[in] left_mV 左电机目标电压，单位 mV
-     * @param[in] right_mV 右电机目标电压，单位 mV
-     * @param[in] enabled 是否使能输出
-     * @param[in] bus_mV 与限幅使用同帧的母线电压
-     */
     void set_target(int32_t left_mV, int32_t right_mV, bool enabled, int32_t bus_mV)
     {
-        const int32_t left_q15 = normalize_mV(left_mV, bus_mV);
-        const int32_t right_q15 = normalize_mV(right_mV, bus_mV);
-        const uint64_t now_us = sys_time::get_us_tick();
-        portENTER_CRITICAL(&command_lock);
-        target.left_q15 = settings.left_wheel_direction * left_q15;
-        target.right_q15 = settings.right_wheel_direction * right_q15;
-        target.timestamp_us = now_us;
-        target.enabled = enabled && bus_mV > 0;
-        portEXIT_CRITICAL(&command_lock);
+        commands.publish({sys_time::get_us_tick(), enabled ? mode::voltage : mode::disabled,
+                          {},{},{left_mV,right_mV},bus_mV});
+    }
+
+    void set_velocity(speed_target l, speed_target r, int32_t bus_mV)
+    {
+        commands.publish({sys_time::get_us_tick(),mode::velocity,l,r,{},bus_mV});
     }
 }

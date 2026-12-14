@@ -3,7 +3,6 @@
 
 namespace wheel
 {
-    // 轮端坐标以前进为正。连续轨迹可同时给出加速度，阶跃只给速度。
     struct speed_target
     {
         int32_t mrad_s;
@@ -12,23 +11,42 @@ namespace wheel
 
     struct speed_output
     {
-        int32_t requested_mV;
-        int32_t applied_mV;
+        int32_t requested_mV, applied_mV, integral_mV, ripple_mV;
+        bool saturated() const {return applied_mV != requested_mV;}
     };
 
+    struct drive_output { speed_output left, right; };
     enum class side { left, right };
 
-    // 每个轮子独享一个实例。使能前清零，之后每个控制周期调用一次。
+    // 输入均为车体前向坐标，机械相位每圈 65536。dt=0 仅刷新角度补偿和限幅。
     class speed_loop
     {
     public:
         explicit speed_loop(side motor) : motor(motor) {}
         speed_output step(speed_target target, int32_t measured_mrad_s, int32_t count,
                           uint32_t dt_us, int32_t limit_mV);
-        float integral_V() const {return integral_q17 * (0.001f / 131072.0f);}
-        void reset(){integral_q17 = 0;}
+        void reset(){integral_q17 = base = error = 0;}
     private:
+        friend class dual_drive;
+        speed_output request(speed_target target, int32_t speed, uint16_t phase, bool update);
+        void commit(speed_output &out, uint32_t dt, int32_t limit);
         side motor;
-        int32_t integral_q17 = 0;
+        int32_t integral_q17 = 0, base = 0, error = 0;
+    };
+
+    struct axis
+    {
+        speed_target target;
+        int32_t speed;
+        uint16_t phase;
+    };
+
+    class dual_drive
+    {
+    public:
+        drive_output step(axis l, axis r, uint32_t dt_us, int32_t limit_mV);
+        void reset(){left.reset(); right.reset();}
+    private:
+        speed_loop left{side::left}, right{side::right};
     };
 }

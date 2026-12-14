@@ -65,7 +65,7 @@ namespace control
             uint8_t stale_at_trip = 0;
             arm_state fault_reason = arm_state::tripped_sensor;
             bool was_enabled = false;
-            TickType_t wake = xTaskGetTickCount();
+            wheel::feedback actuator{};
 
             while(true)
             {
@@ -88,6 +88,7 @@ namespace control
                 }
 
                 sensor::package snapshot;
+                wheel::read_feedback(actuator);
                 const bool imu_ready = sensor::get_package(snapshot);
                 const leg::package legs = board::drive_servos ? leg::get() : leg::package{};
                 const battery::state battery = battery::get();
@@ -221,7 +222,7 @@ namespace control
                         wheel::linear_limit_mV(battery.bus_mV) * 0.001f);
                     voltage = balance::step(measured.avg_leg_height, pitch_now, measured.pitch_rate,
                         measured.speed_m_s, measured.yaw_rate, dt, actions.command, limit_V,
-                        {measured.left_count, measured.right_count, speed.left, speed.right});
+                        {measured.left_count, measured.right_count, speed.left, speed.right, actuator.voltage});
                     actions.command.reset_reference = false;
                     if(!std::isfinite(voltage.requested_left_V) || !std::isfinite(voltage.requested_right_V))
                     {
@@ -259,13 +260,17 @@ namespace control
                 portENTER_CRITICAL(&lock);
                 next.can_arm = next.can_arm && next.mode == mode::STOP && !maintenance;
                 if(maintenance){next.enabled = false;}
-                wheel::set_target(static_cast<int32_t>(roundf(voltage.left_V * 1000)),
+                if(next.enabled && voltage.velocity)
+                {
+                    wheel::set_velocity({voltage.left_ref},{voltage.right_ref},battery.bus_mV);
+                }
+                else wheel::set_target(static_cast<int32_t>(roundf(voltage.left_V * 1000)),
                     static_cast<int32_t>(roundf(voltage.right_V * 1000)), next.enabled, battery.bus_mV);
                 latest = next;
                 portEXIT_CRITICAL(&lock);
 
                 was_enabled = next.enabled;
-                vTaskDelayUntil(&wake, pdMS_TO_TICKS(1));
+                wheel::wait_tick();
             }
         }
     }

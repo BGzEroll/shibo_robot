@@ -37,5 +37,21 @@ int main()
     assert(left.step({}, 0, 0, 1000, 3850).applied_mV == idle);
     const auto accel = left.step({0, 60}, 0, 0, 1000, 3850);
     assert(accel.applied_mV == idle + 105);
+    dual_drive both;
+    // 单侧大幅饱和，另一侧被共模分配拉到负电压。分配应反馈到两侧积分器。
+    auto clipped = both.step({{30000},-12000,0},{{1000},0,0},1000,3850);
+    assert(clipped.left.saturated() && clipped.right.saturated());
+    assert(clipped.left.integral_mV == 0 && clipped.right.integral_mV == 0);
+    auto held = both.step({{0},0,512},{{0},0,512},0,3000);
+    assert(held.left.integral_mV == 0 && held.left.applied_mV == 3000);
+    assert(held.left.ripple_mV != clipped.left.ripple_mV);
+    both.reset();
+    auto cleared = both.step({{},0,0},{{},0,0},1000,3850);
+    assert(cleared.left.applied_mV == idle);
+    for(int i=0; i<100; ++i)
+    {
+        auto out = both.step({{1000},0,0},{{-1000},0,0},100,3850);
+        assert(out.left.integral_mV == -out.right.integral_mV);
+    }
     puts("speed tests passed: angle interpolation, saturation, time integration, reset, acceleration");
 }

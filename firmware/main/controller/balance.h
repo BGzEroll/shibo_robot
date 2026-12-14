@@ -2,6 +2,7 @@
 #define BALANCE_H
 
 #include <stdint.h>
+#include "wheel_speed.h"
 
 namespace control
 {
@@ -42,6 +43,7 @@ namespace balance
     {
         int32_t left, right;
         int32_t left_mrad_s = 0, right_mrad_s = 0;
+        wheel::drive_output voltage{};
     };
 
     struct output
@@ -50,6 +52,8 @@ namespace balance
         float right_V = 0.0f;
         float requested_left_V = 0.0f;
         float requested_right_V = 0.0f;
+        bool velocity = false;
+        int32_t left_ref = 0, right_ref = 0;
     };
 
     struct config

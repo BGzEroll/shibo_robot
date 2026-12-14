@@ -1,3 +1,4 @@
+#include "sim_drive.h"
 #include "controller/control.h"
 #include "controller/wheel_speed.h"
 #include "controller/action.h"
@@ -119,6 +120,17 @@ namespace sensor
 
 namespace wheel
 {
+    dual_drive drive;
+    feedback last{};
+    bool read_feedback(feedback &f){f=last;return true;}
+    void wait_tick(){vTaskDelayUntil(nullptr,1);}
+    void set_velocity(speed_target l, speed_target r, int32_t bus)
+    {
+        enabled=true;
+        left_foc_mV=::settings.motor.left_wheel_direction*last.voltage.left.applied_mV;
+        right_foc_mV=::settings.motor.right_wheel_direction*last.voltage.right.applied_mV;
+        last.voltage=drive.step({l,1000,0},{r,2000,0},1000,bus*18919/32768);
+    }
     /**
      * @brief 提供测试用的左右电机方向
      *
@@ -139,6 +151,7 @@ namespace wheel
     void set_target(int32_t left_mV, int32_t right_mV, bool active, int32_t)
     {
         assert(std::abs(left_mV) <= 4618 && std::abs(right_mV) <= 4618);
+        drive.reset(); last={};
         enabled = active;
         left_foc_mV = ::settings.motor.left_wheel_direction * left_mV;
         right_foc_mV = ::settings.motor.right_wheel_direction * right_mV;
@@ -553,11 +566,12 @@ int32_t main()
     if(!board::drive_servos)
     {
         balance::init(settings.balance);
+        sim_drive sim;
         control::balance_command hold;
         hold.mode = control::balance_mode::BALANCE;
         hold.yaw_feedback = true;
         const auto at = [&](int32_t left, int32_t right) {
-            return balance::step(0.048f, 0, 0, 0, 0, 0.001f, hold, 3.85f, {left, right});
+            return sim.step(0.048f, 0, 0, 0, 0, 0.001f, hold, 3.85f, {left, right});
         };
         const auto ripple = [](wheel::side side, int32_t count) {
             return wheel::speed_loop(side).step({0}, 0, count, 1000, 3850).applied_mV;
@@ -568,7 +582,7 @@ int32_t main()
         output = at(7500, -5200);
         assert(lroundf(output.left_V * 1000) < ripple(wheel::side::left, 7500));
         assert(lroundf(output.right_V * 1000) < ripple(wheel::side::right, -5200));
-        balance::reset();
+        sim.reset();
         at(8500, -4200);
         output = at(8200, -3900);
         assert(lroundf(output.left_V * 1000) > ripple(wheel::side::left, 8200));
@@ -578,19 +592,19 @@ int32_t main()
         for(float yaw : {-1.0f, 1.0f})
         {
             hold.mode = control::balance_mode::RECOVER;
-            balance::reset();
-            output = balance::step(0.048f, 0, 0, 0, yaw, 0.001f, hold, 3.85f);
+            sim.reset();
+            output = sim.step(0.048f, 0, 0, 0, yaw, 0.001f, hold, 3.85f);
             assert((output.left_V - output.right_V) * yaw > 0);
             hold.mode = control::balance_mode::BALANCE;
-            output = balance::step(0.048f, 0.42f, 1.8f, 0, yaw, 0.001f, hold, 3.85f);
+            output = sim.step(0.048f, 0.42f, 1.8f, 0, yaw, 0.001f, hold, 3.85f);
             assert((output.left_V - output.right_V) * yaw > 0);
             assert(fabsf(output.left_V) <= 3.85f && fabsf(output.right_V) <= 3.85f);
         }
-        balance::reset();
+        sim.reset();
         output = at(12, 34);
         assert(lroundf(output.left_V * 1000) == ripple(wheel::side::left, 12));
         assert(lroundf(output.right_V * 1000) == ripple(wheel::side::right, 34));
-        output = balance::step(0.048f, 0, 0, 0, 0, 0.001f, hold, 3.85f, {12, 34, 3000, -3000});
+        output = sim.step(0.048f, 0, 0, 0, 0, 0.001f, hold, 3.85f, {12, 34, 3000, -3000});
         assert(output.left_V < -0.3f && output.right_V > 0.3f);
 
         // 取实测后支撑离地过程，前支撑镜像。只在首次进入稳态时开放摇杆。

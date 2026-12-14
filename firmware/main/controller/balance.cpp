@@ -37,7 +37,6 @@ namespace balance
             float pitch_dc = 0.0f;
             float first_speed = 0.0f, second_speed = 0.0f, filtered_stick = 0.0f;
             float quiet_time = 0.0f;
-            wheel::speed_loop left_loop{wheel::side::left}, right_loop{wheel::side::right};
             float heading = 0.0f, last_wheel_yaw = 0.0f;
         };
         ground_state ground;
@@ -113,10 +112,12 @@ namespace balance
         }
 
         output ground_step(float pitch, float rate, float speed, float yaw_rate, float dt,
-            const control::balance_command &command, float limit, wheel_feedback counts)
+            const control::balance_command &command, wheel_feedback counts)
         {
             auto &g = ground;
             const float tilt = pitch - settings.pitch_offset_rad;
+            const auto &u = counts.voltage;
+            g.common_voltage = (u.left.applied_mV+u.right.applied_mV)*0.0005f;
             const float pitch_rate = estimate_pitch_rate(tilt, rate, speed, dt, counts);
             const float angle = tilt + 0.0075f * pitch_rate;
             const float target = command.linear_vel;
@@ -153,7 +154,7 @@ namespace balance
             }
             const float position_error = std::clamp(g.position_target - distance, -pos_limit, pos_limit);
             // 固定腿姿，含轮速 PI 积分电压的五状态反馈，输出轮缘线速度 (m/s)。
-            const float integral = (g.left_loop.integral_V() + g.right_loop.integral_V()) * 0.5f;
+            const float integral = (u.left.integral_mV + u.right.integral_mV) * 0.0005f;
             // 车身低频速度补偿摩擦引起的往复运动，起身时额外轮速限制在 ±0.06 m/s。
             const float damping = 1.20f * std::clamp(g.body_speed - linear_reference, -0.05f, 0.05f);
             const float common = ref.wheel_speed + damping + 2.44735f * (angle - ref.pitch) +
@@ -173,29 +174,16 @@ namespace balance
             const float turn = command.yaw_feedback ? 0.0571f * yaw_reference +
                 0.04f * (yaw_reference - yaw_rate) + 0.20f * heading_error : 0.0f;
             const float to_mrad_s = 1000.0f / settings.wheel_radius_m;
-            const int32_t limit_mV = lroundf(limit * 1000.0f);
-            const uint32_t dt_us = lroundf(dt * 1e6f);
-            const auto run = [&](wheel::speed_loop &loop, float v, int32_t measured, int32_t count) {
-                const int32_t target_speed = lroundf(std::clamp(v, -0.95f, 0.95f) * to_mrad_s);
-                return loop.step({target_speed}, measured, count, dt_us, limit_mV);
-            };
             const float forward = std::clamp(common, -0.85f, 0.85f);
-            const auto l = run(g.left_loop, forward - turn, counts.left_mrad_s, counts.left);
-            const auto r = run(g.right_loop, forward + turn, counts.right_mrad_s, counts.right);
-            output result{l.applied_mV * 0.001f, r.applied_mV * 0.001f,
-                l.requested_mV * 0.001f, r.requested_mV * 0.001f};
-            if(l.applied_mV != l.requested_mV || r.applied_mV != r.requested_mV)
+            output result{u.left.applied_mV * 0.001f, u.right.applied_mV * 0.001f,
+                u.left.requested_mV * 0.001f, u.right.requested_mV * 0.001f, true,
+                int32_t(lroundf(std::clamp(forward-turn,-0.95f,0.95f)*to_mrad_s)),
+                int32_t(lroundf(std::clamp(forward+turn,-0.95f,0.95f)*to_mrad_s))};
+            if(u.left.saturated() || u.right.saturated())
             {
-                // 大幅扶正时为差动保留最多 0.4 V，避免两轮同向饱和丢失偏航阻尼。
-                const float diff = std::clamp((result.requested_right_V - result.requested_left_V) * 0.5f, -limit, limit);
-                const float room = limit - std::min(fabsf(diff), 0.40f);
-                const float avg = std::clamp((result.requested_left_V + result.requested_right_V) * 0.5f, -room, room);
-                result.left_V = std::clamp(avg - diff, -limit, limit);
-                result.right_V = std::clamp(avg + diff, -limit, limit);
                 if((g.position_target - old_target) * position_error > 0.0f){g.position_target = old_target;}
                 if((g.heading_target - old_heading) * heading_error > 0.0f){g.heading_target = old_heading;}
             }
-            g.common_voltage = (result.left_V + result.right_V) * 0.5f;
             return result;
         }
 
@@ -273,7 +261,7 @@ namespace balance
         if(!board::drive_servos && command.mode == control::balance_mode::BALANCE)
         {
             return ground_step(pitch_rad, pitch_rate_rad_s, linear_speed_m_s, yaw_rate_rad_s,
-                dt_s, command, voltage_limit_V, counts);
+                dt_s, command, counts);
         }
         update_gain(height_m);
         const float alpha = dt_s / (settings.reference_filter_s + dt_s);

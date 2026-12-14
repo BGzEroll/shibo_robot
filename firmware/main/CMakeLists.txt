@@ -26,6 +26,10 @@ idf_component_register(SRCS "${app_entry}" "config.cpp"
                              esp_hid bt nvs_flash espressif__cjson
                     EMBED_FILES "io/index.html")
 
+if(SHIBO_SPEED_BENCH)
+    target_compile_definitions(${COMPONENT_LIB} PRIVATE SHIBO_SPEED_BENCH=1)
+endif()
+
 option(SHIBO_DRIVE_SERVOS "Enable the leg bus and camera servo for the wheel-legged configuration" OFF)
 if(SHIBO_DRIVE_SERVOS)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE SHIBO_DRIVE_SERVOS=1)
