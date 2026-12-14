@@ -171,6 +171,10 @@ namespace host
  */
 int32_t main()
 {
+    static_assert(control::alignment_pose(-0.51f, 0.02f));
+    static_assert(control::alignment_pose(0.52f, 0.0f));
+    static_assert(!control::alignment_pose(1.06f, 0.0f));
+    static_assert(!control::alignment_pose(0.0f, -0.40f));
     using namespace control;
     feedback measured;
     control_input input;

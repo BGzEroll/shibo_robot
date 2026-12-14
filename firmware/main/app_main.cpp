@@ -32,18 +32,26 @@ extern "C" void app_main(void)
     const bool legs_ready = leg::init();
     const bool aux_ready = aux_servo::init();
     bool sensors_ready = sensor::init();
+    sensor::package sample{};
     if(sensors_ready)
     {
         // Keep both wheels off while the DMP converges on gravity.
-        sensor::package sample{};
         const uint64_t deadline = sys_time::get_us_tick() + 22000000;
         while(!(sensors_ready = sensor::get_package(sample)) && sys_time::get_us_tick() < deadline)
         {
             vTaskDelay(pdMS_TO_TICKS(10));
         }
     }
-    const bool motors_ready = battery_ready && sensors_ready && legs_ready && wheel::init(config::get().motor);
+    const float pitch = sample.imu.angle[1] - config::get().balance.pitch_offset_rad;
+    const float roll = sample.imu.angle[0];
+    const bool alignment_allowed = board::drive_servos || control::alignment_pose(pitch, roll);
+    const bool motors_ready = battery_ready && sensors_ready && legs_ready && alignment_allowed &&
+        wheel::init(config::get().motor);
     const bool host_ready = host::init();
+    if(sensors_ready && !alignment_allowed)
+    {
+        ESP_LOGW("app", "Alignment blocked: pitch %.3f roll %.3f. Reposition and restart.", pitch, roll);
+    }
     const bool gamepad_ready = gamepad::init();
     const bool control_ready = control::init(motors_ready && (board::drive_servos || aux_ready));
 

@@ -112,7 +112,16 @@ namespace monitor
                 const leg::package servos = leg::get();
                 left_servo = servos.left;
                 right_servo = servos.right;
-                const control::status control_status = control::get_status();
+                auto control_status = control::get_status();
+                // 未执行上电对齐时没有控制快照，仍报告真实姿态供移车判断。
+                if(control_status.state == control::arm_state::init_failed && sensor::get_package(snapshot))
+                {
+                    control_status.measured.pitch_rad = snapshot.imu.angle[1];
+                    control_status.measured.pitch_rate = snapshot.imu.rate[1];
+                    control_status.measured.yaw_rate = snapshot.imu.rate[2];
+                    control_status.timestamp_us = snapshot.imu.timestamp_us;
+                    control_status.bus_V = battery::get().voltage_V;
+                }
                 const auto pwm = wheel::get_timing();
                 control::remote_input remote;
                 if(host::get_input(remote) && sys_time::get_us_tick() - remote.timestamp_us <= 250000)

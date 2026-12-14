@@ -76,6 +76,12 @@ namespace control
         bool calibration_sent = false;
     };
 
+    // 固定腿上电对齐会主动转轮，姿态不能越过离地保护范围。
+    constexpr bool alignment_pose(float pitch, float roll)
+    {
+        return pitch >= -0.61f && pitch <= 0.61f && roll >= -0.30f && roll <= 0.30f;
+    }
+
     bool init(bool hardware_ready = true);
     status get_status();
     bool begin_configuration();
