@@ -4,7 +4,7 @@ import csv
 import re
 from pathlib import Path
 import numpy as np
-from report_speed import load
+from report_speed import load, align_command, TONES
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / 'measurements' / '2026-12-14-wheel-speed-final.csv.gz'
@@ -29,6 +29,7 @@ def metrics(paths, output):
         for path in paths:
             data=load(path)
             for name,q in data.items():
+                align_command(q)
                 t=q['time_us']*.001
                 assert np.all(np.diff(t)>0)
                 err=lambda s:(q[s+'_mrad_s']-q[s+'_ref'])*.001
@@ -38,9 +39,11 @@ def metrics(paths, output):
                     pos=q[side+'_count']*2*np.pi/4096
                     dv=abs(q[side+'_request_mV']-q[side+'_mV'])
                     row=[path.stem,name,side]
-                    if name.startswith('sine'):
-                        g,h=harmonic(q,side,int(name[4:]))
-                        writer.writerow(row+['']*12+[abs(g),np.angle(g,deg=True),abs(h),np.angle(h,deg=True)])
+                    if name.startswith("sine") or name=="multi":
+                        for f in TONES if name=="multi" else (int(name[4:]),):
+                            g,h=harmonic(q,side,f)
+                            label=name if name!="multi" else f"multi{f}"
+                            writer.writerow([path.stem,label,side]+['']*12+[abs(g),np.angle(g,deg=True),abs(h),np.angle(h,deg=True)])
                         continue
                     edges=np.flatnonzero(np.diff(ref)!=0)+1
                     if name=='ramp':
@@ -132,6 +135,7 @@ def plot(d, paths):
     ax[0,1].set(title='禁能运行 · FOC 回调耗时（µs）')
     for path in paths:
         data=load(path)
+        for q in data.values():align_command(q)
         for s,title in zip(['left','right'],['左','右']):
             freq=sorted(int(n[4:]) for n in data if n.startswith('sine'))
             if not freq:continue

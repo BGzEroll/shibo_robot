@@ -9,7 +9,7 @@ import zlib
 import serial
 
 TESTS = dict(l="slow", s="step", f="fast", d="turn", r="ramp",
-             a="sine5", b="sine10", c="sine20", e="sine40", x="mixed", g="sine60", h="sine80", i="sine100")
+             a="sine5", b="sine10", c="sine20", e="sine40", x="mixed", g="sine60", h="sine80", i="sine100", m="multi")
 BLOCK = 480
 SAMPLE = struct.Struct("<Iii8h2H")
 
@@ -20,7 +20,7 @@ def wait_line(port, prefix, timeout=12):
         line = port.readline().decode(errors="replace").strip()
         if line.endswith("FAILED"):
             raise RuntimeError(line)
-        if line.startswith(("CPU ","PROFILE","ADC ","SENSOR ","SLACK ")) or "AS5600 " in line or " direction " in line or line.startswith(prefix):
+        if line.startswith(("CPU ","PROFILE","ADC ","SENSOR ","SLACK ")) or "STS center" in line or "AS5600 " in line or " direction " in line or line.startswith(prefix):
             print(line, flush=True)
         if line.startswith(prefix):
             return line
@@ -56,21 +56,31 @@ def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, 
         print("profile", idle, sf, fth, tau, warmup, shadow, foc, pi, radio, imu, ab)
         port.write((b"DUN\n" if idle else b"SUN\n" if shadow else b"RUN\n") + bytes([sf, fth, tau // 10, foc, pi, radio, imu//500, ab]))
         wait_line(port, "SPEED READY2")
-        time.sleep(warmup)
-        for key in tests:
-            print(TESTS.get(key,"dry120s"), flush=True)
-            port.write(key.encode())
-            _, size, crc, *_ = wait_line(port, "DATA ", 135 if key=="z" else 12).split()
-            if stats:
-                continue
-            port.timeout = 0.12
-            data = b"".join(read_block(port, i) for i in range(int(size) // BLOCK))
-            port.timeout = 0.5
-            if len(data) != 1500 * SAMPLE.size or zlib.crc32(data) != int(crc):
-                raise ValueError(f"数据长度或校验出错，收到 {len(data)} 字节")
-            writer.writerows((TESTS[key], *row) for row in SAMPLE.iter_unpack(data))
-            stream.flush()
-        port.write(b"q")
+        try:
+            time.sleep(warmup)
+            for key in tests:
+                print(TESTS.get(key,"dry120s"), flush=True)
+                port.write(key.encode())
+                try:
+                    header = wait_line(port, "DATA ", 135 if key=="z" else 5)
+                    if len(header.split())!=12:
+                        raise TimeoutError("short header")
+                except TimeoutError:
+                    # 只重传当前段的摘要，不再次起动。
+                    port.write(b"?")
+                    header = wait_line(port,"DATA ",2)
+                _, size, crc, *_ = header.split()
+                if stats:
+                    continue
+                port.timeout = 0.12
+                data = b"".join(read_block(port, i) for i in range(int(size) // BLOCK))
+                port.timeout = 0.5
+                if len(data) != 1500 * SAMPLE.size or zlib.crc32(data) != int(crc):
+                    raise ValueError(f"数据长度或校验出错，收到 {len(data)} 字节")
+                writer.writerows((TESTS[key], *row) for row in SAMPLE.iter_unpack(data))
+                stream.flush()
+        finally:
+            port.write(b"q")
         wait_line(port, "SPEED DONE")
         port.timeout = 1.0
         tail = port.read(2048)

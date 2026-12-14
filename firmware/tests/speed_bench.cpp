@@ -1,5 +1,6 @@
 // 双轮悬空。收到 RUN 后对齐，每条单字节指令只采一段，关驱动后再传数据。
 #include "config.h"
+#include "controller/leg.h"
 #include "controller/wheel_speed.h"
 #include "hw/battery.h"
 #include "hw/sensor.h"
@@ -34,12 +35,28 @@ namespace
     sample trace[samples];
     constexpr int block_size = 480;
     uint32_t left_age_us, right_age_us;
+    int16_t multisine[200];
+
+    void prepare_multisine()
+    {
+        constexpr int tones[]={5,10,20,30,40,50,60,80,100};
+        for(int i=0; i<200; ++i)
+        {
+            float value=8000;
+            for(int j=0; j<9; ++j)
+            {
+                value+=1200*sinf(0.0062831853f*tones[j]*i+0.34906585f*j*(j-1));
+            }
+            multisine[i]=int16_t(lroundf(value));
+        }
+    }
 
     wheel::speed_target reference(char test, int ms, bool right)
     {
         if(ms < 100 || ms >= 1200){return {};}
         switch(test)
         {
+            case 'm': return {multisine[(ms-100)%200]};
             case 'l': return {ms < 650 ? 1000 : -1000};
             case 'x': return {(right ? -1 : 1) * (ms < 650 ? 2500 : -12000)};
             case 's': return {ms < 650 ? 5000 : -5000};
@@ -179,9 +196,26 @@ extern "C" void app_main()
     const uint8_t imu = receive(), ab = receive();
     if(sf>3 || fth>7 || !tau || imu>2 || !sensor::init({sf,fth,tau*10,uint16_t(imu*500),bool(ab)})){return;}
     vTaskDelay(pdMS_TO_TICKS(1500));
-    if(!idle && !wheel::bench_init(config::get().motor,{foc,pi},mode=='S')){puts("ALIGN FAILED");return;}
+    // 悬空时腿已自然展开。先以实际读数校中，锁定当前间距，避免叠加多次相对抬升。
+    if(mode=='R')
+    {
+        if(!leg::init()){puts("LEG FAILED");return;}
+        vTaskDelay(pdMS_TO_TICKS(100));
+        const auto legs=leg::get();
+        if(!legs.left.valid || !legs.right.valid){puts("LEG FAILED");return;}
+        leg::nudge_fixed_pose(0);
+        vTaskDelay(pdMS_TO_TICKS(150));
+    }
+    prepare_multisine();
+    if(!idle && !wheel::bench_init(config::get().motor,{foc,pi},mode=='S'))
+    {
+        if(mode=='R'){leg::set_mode(0);}
+        puts("ALIGN FAILED");
+        return;
+    }
     vTaskPrioritySet(nullptr, 24);
     printf("SPEED READY2 %.3f V\n", battery::get().voltage_V);
+    char header[160]{};
     for(;;)
     {
         const auto test = receive();
@@ -194,9 +228,10 @@ extern "C" void app_main()
             uart_write_bytes(UART_NUM_0, &crc, sizeof(crc));
             continue;
         }
+        if(test=='?'){puts(header);continue;}
         if(test == 'q'){break;}
-        if(test=='z' && mode!='S'){return;}
-        if(!test || !std::strchr("lsfdrabcexghiz",test)){continue;}
+        if(test=='z' && mode!='S'){break;}
+        if(!test || !std::strchr("lsfdrabcexghizm",test)){continue;}
         const auto before=sensor::get_counters();
         const auto adc_start = battery::get();
         uint32_t t = sys_time::get_us_tick(), a = idle_time(0), b = idle_time(1);
@@ -214,7 +249,7 @@ extern "C" void app_main()
             after.left_max_us,after.imu_max_us,after.publish_max_us);
         vTaskDelay(pdMS_TO_TICKS(10));
         printf("CPU elapsed=%lu idle0=%lu idle1=%lu\n",t,i0,i1);
-        if(!done){puts("SAMPLE FAILED");return;}
+        if(!done){puts("SAMPLE FAILED");break;}
         vTaskDelay(pdMS_TO_TICKS(1));
         const auto stats = wheel::get_timing();
         if(stats.updates)
@@ -229,7 +264,7 @@ extern "C" void app_main()
         }
         const auto data = reinterpret_cast<const uint8_t *>(trace);
         vTaskDelay(pdMS_TO_TICKS(30));
-        printf("DATA %u %lu %lu %lu %ld %lu %lu %lu %lu %lu %lu\n", unsigned(sizeof(trace)),
+        snprintf(header,sizeof header,"DATA %u %lu %lu %lu %ld %lu %lu %lu %lu %lu %lu", unsigned(sizeof(trace)),
             static_cast<unsigned long>(esp_rom_crc32_le(0, data, sizeof(trace))),
             static_cast<unsigned long>(stats.updates), static_cast<unsigned long>(stats.late_updates),
             static_cast<long>(stats.min_margin_us),
@@ -238,6 +273,8 @@ extern "C" void app_main()
             static_cast<unsigned long>(stats.max_cycles),
             static_cast<unsigned long>(sensor::right_max_interval_us()),
             static_cast<unsigned long>(left_age_us), static_cast<unsigned long>(right_age_us));
+        puts(header);
     }
+    if(mode=='R'){leg::set_mode(0);}
     puts("SPEED DONE");
 }

@@ -17,8 +17,21 @@ def load(path):
             for key, rows in traces.items()}
 
 
+TONES = (5,10,20,30,40,50,60,80,100)
+
+
+def align_command(q):
+    # 旧台架同拍记录提交目标；新台架记录上一拍已被执行器接收的目标。
+    # 由阶跃边沿判断，原始数据不变。三角轨迹第一个目标为零。
+    for side in ('left','right'):
+        ref=q[side+'_ref']
+        if ref[100]==0 and (abs(ref[101])>60 or (ref[101]==0 and abs(ref[102])==60)):
+            q[side+'_ref']=np.r_[ref[1:],0]
+
+
 def report(data):
     for name, q in data.items():
+        align_command(q)
         t = (q["time_us"] - q["time_us"][0]) * 1e-6
         assert len(t) == 1500 and np.all(np.diff(t) > 0)
         print(f"{name:7}  最大周期 {np.diff(q['time_us']).max():.0f} us")
@@ -27,7 +40,9 @@ def report(data):
             position = q[side + "_count"] * (2 * np.pi / 4096)
             ref = q[side + "_ref"] * .001
             assert np.all(np.abs(q[side + "_mV"]) <= q["limit_mV"])
-            if name.startswith("sine"):
+            if name=="multi":
+                print(f"  {side:5} 多频跟踪 RMS {np.mean((ref[400:1200]-speed[400:1200])**2)**.5:.3f} rad/s")
+            elif name.startswith("sine"):
                 # 最后 0.8 s 包含整数个周期，在实际采样时刻拟合基波及直流分量。
                 omega = 2 * np.pi * int(name[4:])
                 phi = omega * t[400:1200]
@@ -68,6 +83,7 @@ def plot(data, output):
             ("ramp", "连续加减速", 60, 1160), ("sine20", "20 Hz 正弦跟踪", 500, 710)]):
         q = data[test]
         ix = slice(start, end)
+        align_command(q)
         t = (q["time_us"][ix] - q["time_us"][0]) * .001
         for key, color, label in [("left_mrad_s", "#00778c", "左轮"), ("right_mrad_s", "#dd6126", "右轮"),
                                   ("left_ref", "#142235", "目标")]:
