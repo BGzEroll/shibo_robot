@@ -24,6 +24,8 @@ namespace wheel
         uint32_t retries = 0, stale = 0, sync_cycles_max = 0;
         uint32_t p99_cycles = 0, p999_cycles = 0;
         uint32_t pi_updates = 0;
+        int32_t min_cycles = 0;
+        uint32_t cycle_late = 0;
         uint64_t sync_cycles = 0;
     };
 

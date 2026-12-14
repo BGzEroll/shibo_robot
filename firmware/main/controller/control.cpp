@@ -88,8 +88,8 @@ namespace control
                 }
 
                 sensor::package snapshot;
-                wheel::read_feedback(actuator);
                 const bool imu_ready = sensor::get_package(snapshot);
+                wheel::read_feedback(actuator);
                 const leg::package legs = board::drive_servos ? leg::get() : leg::package{};
                 const battery::state battery = battery::get();
                 const uint64_t sampled_us = sys_time::get_us_tick();
@@ -104,8 +104,14 @@ namespace control
                 measured.yaw_angle = snapshot.imu.angle[2];
                 measured.yaw_rate = snapshot.imu.rate[2];
                 measured.roll_angle = snapshot.imu.angle[0];
-                const auto speed = wheel::forward_pair(snapshot.left_encoder.speed_mrad_s, snapshot.right_encoder.speed_mrad_s);
-                const auto counts = wheel::forward_pair(snapshot.left_encoder.full_count, snapshot.right_encoder.full_count);
+                // 与平均积分取同一装载帧。独立的 IMU/编码器看门狗仍检查原始完成时间。
+                const bool coherent = actuator.load_us && actuator.load_us <= sampled_us+50 &&
+                    sampled_us <= actuator.load_us+1500 && !actuator.faults;
+                const auto speed = coherent ?
+                    wheel::pair{actuator.left.speed_mrad_s,actuator.right.speed_mrad_s} :
+                    wheel::forward_pair(snapshot.left_encoder.speed_mrad_s,snapshot.right_encoder.speed_mrad_s);
+                const auto counts = coherent ? wheel::pair{actuator.left.count,actuator.right.count} :
+                    wheel::forward_pair(snapshot.left_encoder.full_count,snapshot.right_encoder.full_count);
                 measured.speed_m_s = (speed.left + speed.right) * 0.0005f * settings.balance.wheel_radius_m;
                 measured.left_count = counts.left;
                 measured.right_count = counts.right;
@@ -222,7 +228,7 @@ namespace control
                         wheel::linear_limit_mV(battery.bus_mV) * 0.001f);
                     voltage = balance::step(measured.avg_leg_height, pitch_now, measured.pitch_rate,
                         measured.speed_m_s, measured.yaw_rate, dt, actions.command, limit_V,
-                        {measured.left_count, measured.right_count, speed.left, speed.right, actuator.voltage});
+                        {measured.left_count, measured.right_count, speed.left, speed.right, coherent ? actuator.voltage : wheel::drive_output{}});
                     actions.command.reset_reference = false;
                     if(!std::isfinite(voltage.requested_left_V) || !std::isfinite(voltage.requested_right_V))
                     {

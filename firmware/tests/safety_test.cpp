@@ -25,6 +25,7 @@ namespace
 
     config::settings settings;
     uint64_t clock_us = 1000000;
+    wheel::pair sampled{};
     uint32_t tick_ms = 0;
     void (*control_task)(void *) = nullptr;
     bool enabled = false;
@@ -114,6 +115,7 @@ namespace sensor
             out.left_encoder.speed_mrad_s = settings.motor.left_wheel_direction * 1000;
             out.right_encoder.speed_mrad_s = -settings.motor.right_wheel_direction * 2000;
         }
+        sampled=wheel::forward_pair(out.left_encoder.speed_mrad_s,out.right_encoder.speed_mrad_s);
         return true;
     }
 }
@@ -122,14 +124,21 @@ namespace wheel
 {
     dual_drive drive;
     feedback last{};
-    bool read_feedback(feedback &f){f=last;return true;}
+    bool read_feedback(feedback &f)
+    {
+        f=last;
+        f.load_us=clock_us;
+        f.left.speed_mrad_s=sampled.left;
+        f.right.speed_mrad_s=sampled.right;
+        return true;
+    }
     void wait_tick(){vTaskDelayUntil(nullptr,1);}
     void set_velocity(speed_target l, speed_target r, int32_t bus)
     {
         enabled=true;
         left_foc_mV=::settings.motor.left_wheel_direction*last.voltage.left.applied_mV;
         right_foc_mV=::settings.motor.right_wheel_direction*last.voltage.right.applied_mV;
-        last.voltage=drive.step({l,1000,0},{r,2000,0},1000,bus*18919/32768);
+        last.voltage=drive.step({l,sampled.left,0},{r,sampled.right,0},1000,bus*18919/32768);
     }
     /**
      * @brief 提供测试用的左右电机方向

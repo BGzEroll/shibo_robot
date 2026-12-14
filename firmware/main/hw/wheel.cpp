@@ -347,16 +347,16 @@ namespace wheel
             return true;
         }
 
-        void IRAM_ATTR update(bool publish)
+        bool IRAM_ATTR update(bool publish)
         {
             static uint64_t enable_after_us, last_commit_us, last_pi;
             static command current{};
             static sensor::encoders enc;
             static unsigned divider;
             static mode previous;
-            const uint32_t start = esp_cpu_get_cycle_count();
             const uint64_t entry = sys_time::get_us_tick();
             mcpwm_timer_status_reg_t phase;
+            const uint32_t sampled_cycles = esp_cpu_get_cycle_count();
             phase.val = MCPWM0.timer[0].timer_status.val;
             const unsigned ticks = phase.timer_direction ? phase.timer_value : 2*PWM_PEAK-phase.timer_value;
             const uint64_t load = entry + ticks/80;
@@ -370,9 +370,9 @@ namespace wheel
             const auto r = forward(enc.right_encoder, rp, settings.right_wheel_direction*right.direction);
             const uint64_t now = sys_time::get_us_tick();
             uint32_t faults = 0;
-            if(now-current.timestamp_us > COMMAND_TIMEOUT_US){faults |= command_expired;}
+            if(current.active!=mode::disabled && now-current.timestamp_us > COMMAND_TIMEOUT_US){faults |= command_expired;}
             if(!lp.valid || !rp.valid){faults |= encoder_expired;}
-            if(current.bus_mV <= 0){faults |= bus_invalid;}
+            if(current.active!=mode::disabled && current.bus_mV<=0){faults |= bus_invalid;}
             if(current.active == mode::disabled || faults)
             {
                 GPIO.out_w1tc = ENABLE_MASK;
@@ -386,7 +386,7 @@ namespace wheel
                     published_stats.publish(stats);
                 }
                 if(publish){outputs.publish({load,l,r,{},{},{},current.bus_mV,mode::disabled,faults});}
-                return;
+                return false;
             }
             if(enable_after_us && now >= enable_after_us)
             {
@@ -436,6 +436,11 @@ namespace wheel
                 MCPWM0.operators[i].timestamp[1].val = b.phase[i];
             }
             MCPWM0.update_cfg.global_up_en = 1;
+            // 保留原微秒口径，另按 240 MHz 计数器量化剩余时间。读相位前取拍，保守计入 APB 延迟。
+            const uint32_t elapsed = esp_cpu_get_cycle_count()-sampled_cycles;
+            const int32_t slack = int32_t(3*ticks)-int32_t(elapsed);
+            if(!stats.updates || slack<stats.min_cycles){stats.min_cycles=slack;}
+            if(slack<=0){++stats.cycle_late;}
             const uint64_t committed = sys_time::get_us_tick();
             const int32_t margin = int32_t(load-committed);
             if(!left.enabled && !enable_after_us){enable_after_us = committed+PWM_PERIOD_US+1;}
@@ -454,23 +459,31 @@ namespace wheel
                     velocity ? current.r : speed_target{},u,current.bus_mV,current.active,0});
                 published_stats.publish(stats);
             }
-            const uint32_t cycles = esp_cpu_get_cycle_count()-start;
-            stats.total_cycles += cycles;
-            if(cycles > stats.max_cycles){stats.max_cycles=cycles;}
-#ifdef SHIBO_SPEED_BENCH
-            ++histogram[std::min<uint32_t>((cycles+31)/32,400)];
-#endif
+            return true;
         }
 
         bool IRAM_ATTR on_pwm_empty(mcpwm_timer_handle_t, const mcpwm_timer_event_data_t *, void *)
         {
+            const uint32_t start=esp_cpu_get_cycle_count();
             static unsigned tick;
             if(!calibrated.load(std::memory_order_acquire)){return false;}
-            if(++tick == 20){tick=0;}
-            if(foc_div==1 || !(tick&1)){update(!tick);}
-            if(tick){return false;}
+            if(++tick==20){tick=0;}
+            if(foc_div!=1 && (tick&1)){return false;}
+            const bool active=update(!tick);
             BaseType_t woken = pdFALSE;
-            if(auto task = waiter.load(std::memory_order_acquire)){vTaskNotifyGiveFromISR(task,&woken);}
+            if(!tick)
+            {
+                if(auto task = waiter.load(std::memory_order_acquire)){vTaskNotifyGiveFromISR(task,&woken);}
+            }
+            if(active)
+            {
+                const uint32_t cycles=esp_cpu_get_cycle_count()-start;
+                stats.total_cycles+=cycles;
+                if(cycles>stats.max_cycles){stats.max_cycles=cycles;}
+#ifdef SHIBO_SPEED_BENCH
+                ++histogram[std::min<uint32_t>((cycles+31)/32,400)];
+#endif
+            }
             return woken==pdTRUE;
         }
     }

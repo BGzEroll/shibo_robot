@@ -13,11 +13,12 @@ struct plant
     int imu_delay_ms;
 };
 
-static void run(plant m, float sign, float limit)
+static void run(plant m, float sign, float limit, int delay_ms)
 {
     // 2026-12-14 实车 24.855680 s，后支撑起身。反号检查另一方向。
     float pitch = sign * -0.304620f, rate = sign * 2.832f, speed = sign * -0.423f;
     float position = 0, voltage = 0, first = speed, measured = speed;
+    float previous_target = 0;
     float angles[16], rates[16];
     std::fill_n(angles, 16, pitch);
     std::fill_n(rates, 16, rate);
@@ -60,7 +61,9 @@ static void run(plant m, float sign, float limit)
         };
         const float cogging = (ripple(wheel::side::left) + ripple(wheel::side::right)) * 0.001f;
         const float target = (u.left_V + u.right_V - cogging) * 0.5f;
-        voltage += 0.4f * (target - voltage);
+        // 额外验证上层发布错过当前 PI 拍、保持一个完整控制周期的情形。
+        voltage += 0.4f * ((delay_ms ? previous_target : target) - voltage);
+        previous_target = target;
         const float accel = m.gravity * pitch - m.motor *
             (voltage - m.drag * speed - m.friction * tanhf(speed / 0.025f));
         const float dv = m.body_accel * pitch - m.arm * accel;
@@ -91,8 +94,8 @@ static void run(plant m, float sign, float limit)
     }
     assert(park_ms > 0 && park_ms < 650);
     assert(fabsf(end - start - sign * 0.4f) < 0.03f);
-    printf("模拟起身制动，限幅 %.2f V，最大轮程 %.1f mm，峰值速度 %.3f m/s，行驶净位移 %.3f m，后靠 %d ms\n",
-        limit, travel * 1000, peak, end - start, park_ms);
+    printf("模拟起身制动，额外保持 %d ms，限幅 %.2f V，最大轮程 %.1f mm，峰值速度 %.3f m/s，行驶净位移 %.3f m，后靠 %d ms\n",
+        delay_ms, limit, travel * 1000, peak, end - start, park_ms);
 }
 
 int main()
@@ -107,8 +110,11 @@ int main()
     {
         for(float limit : {3.85f, 4.80f})
         {
-            run(model, 1, limit);
-            run(model, -1, limit);
+            for(int delay : {0,1})
+            {
+                run(model, 1, limit, delay);
+                run(model, -1, limit, delay);
+            }
         }
     }
 }

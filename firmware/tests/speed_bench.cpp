@@ -166,6 +166,7 @@ extern "C" void app_main()
 {
     if(!config::init() || !battery::init()){return;}
     if(uart_driver_install(UART_NUM_0, 256, 0, 0, nullptr, 0) != ESP_OK){return;}
+    vTaskDelay(pdMS_TO_TICKS(150));
     puts("SPEED READY");
     const char mode = receive();
     if(mode != 'D' && mode != 'R' && mode != 'S'){return;}
@@ -219,13 +220,15 @@ extern "C" void app_main()
         if(stats.updates)
         {
             vTaskDelay(pdMS_TO_TICKS(8));
+            printf("SLACK cycles=%ld late=%lu\n",stats.min_cycles,stats.cycle_late);
+            vTaskDelay(pdMS_TO_TICKS(16));
             printf("PROFILE p99=%lu p999=%lu sync=%lu sync_max=%lu missed=%lu stale=%lu pi=%lu heap=%lu stack=%u\n",
                 stats.p99_cycles,stats.p999_cycles,uint32_t(stats.sync_cycles/stats.updates),
                 stats.sync_cycles_max,stats.retries,stats.stale,stats.pi_updates,
                 esp_get_minimum_free_heap_size(),unsigned(uxTaskGetStackHighWaterMark(nullptr)));
         }
         const auto data = reinterpret_cast<const uint8_t *>(trace);
-        vTaskDelay(pdMS_TO_TICKS(10));
+        vTaskDelay(pdMS_TO_TICKS(30));
         printf("DATA %u %lu %lu %lu %ld %lu %lu %lu %lu %lu %lu\n", unsigned(sizeof(trace)),
             static_cast<unsigned long>(esp_rom_crc32_le(0, data, sizeof(trace))),
             static_cast<unsigned long>(stats.updates), static_cast<unsigned long>(stats.late_updates),
