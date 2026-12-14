@@ -19,8 +19,13 @@ keys=['on_pwm_empty(', 'wheel::(anonymous namespace)::update(bool)', 'sensor::re
       'wheel::speed_loop::request(', 'wheel::speed_loop::commit(', 'i2c::done_callback(',
       'battery::(anonymous namespace)::done(', 'battery::(anonymous namespace)::lost(',
       'vTaskGenericNotifyGiveFromISR','sys_time::get_us_tick()']
+# 静态驱动函数可能被 GCC 改名为 $isra$0，直接检查最终链接结果。
+# IDF 的共享处理函数同时有任务和 ISR 分支，逐项核对驻留位置。
+driver=['i2c_master_isr_handler_default','s_i2c_send_command_async','s_i2c_start_end_command',
+        's_i2c_read_command','s_i2c_write_command','i2c_hal_master_trans_start',
+        'xQueueGenericSendFromISR','xQueueGiveFromISR','xQueueReceiveFromISR']
 symbols=dump('-Ct')
-for key in keys:
+for key in keys+driver:
     names=[line for line in symbols if key in line and ' F ' in line]
     if not names or any('.iram' not in line for line in names):
         raise SystemExit(f'IRAM 检查失败 {key} {names}')
@@ -33,14 +38,15 @@ calls=set()
 active=False
 for line in dump('-Cd'):
     if re.match(r'^[a-f0-9]+ <',line):
-        active=any(key in line for key in keys)
+        caller=line.split('<',1)[1].rsplit('>',1)[0]
+        active=any(key in caller for key in keys)
         indirect=''
     if not active: continue
     if 'l32r' in line and 'a8,' in line:indirect=line.split('(')[-1].strip(')')
-    if 'callx8' in line:calls.add(indirect or '手工检查 '+line)
+    if 'callx8' in line:calls.add((caller,indirect or '手工检查 '+line))
     match=re.search(r'call\d+\s+([a-f0-9]+ <.*>)',line)
-    if match:calls.add(match[1])
-for fn in sorted(calls):
-    print('调用',fn)
-    if fn.startswith('400d') or fn.startswith('400e') or fn.startswith('400f'):
+    if match:calls.add((caller,match[1]))
+for caller,fn in sorted(calls):
+    print(caller,'调用',fn)
+    if re.match(r'^(400[d-f]|40[1-3])',fn):
         raise SystemExit('调用到 Flash')

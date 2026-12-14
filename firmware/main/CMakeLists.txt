@@ -34,3 +34,8 @@ option(SHIBO_DRIVE_SERVOS "Enable the leg bus and camera servo for the wheel-leg
 if(SHIBO_DRIVE_SERVOS)
     target_compile_definitions(${COMPONENT_LIB} PRIVATE SHIBO_DRIVE_SERVOS=1)
 endif()
+
+# GCC 的 IPA-SRA 会给静态读写函数改名，导致 IDF 6.1.1 的 noflash 精确匹配失效。
+# BLE 初始化期间 Flash 缓存会短暂停用，此时异步 I2C 中断仍在运行。
+idf_component_get_property(i2c_driver esp_driver_i2c COMPONENT_LIB)
+target_compile_options(${i2c_driver} PRIVATE -fno-ipa-sra)

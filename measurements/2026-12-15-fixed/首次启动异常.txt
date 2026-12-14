@@ -1,0 +1,12 @@
+Guru Meditation Error: Core  1 panic'ed (Cache error).
+Cache disabled but cached memory region accessed
+PC      : 0x4019ab10  PS      : 0x00060035  A0      : 0x8008fb88  A1      : 0x3ffc08e0
+Backtrace: 0x4019ab0d:0x3ffc08e0 0x4008fb85:0x3ffc0920 0x40082789:0x3ffc0970 0x40085189:0x340081676:0x3ffb6f10
+ELF file SHA256: 749d530fc
+rst:0x3 (SW_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+
+ae607a4 对应普通固件，使用该次 ELF 执行 xtensa-esp32-elf-addr2line -pfiC。
+0x4019ab10 s_i2c_read_command，i2c_master.c 第 276 行，位于 Flash
+0x4008fb85 i2c_master_isr_handler_default，i2c_master.c 第 838 行
+0x40082789 shared_intr_isr，intr_alloc.c 第 544 行
+0x40085189 _xt_lowint1，xtensa_vectors.S 第 1262 行
