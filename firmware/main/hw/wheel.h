@@ -50,7 +50,7 @@ namespace wheel
         uint32_t faults;
     };
 
-    struct rates { unsigned foc_khz = 10, pi_khz = 1; };
+    struct rates { unsigned foc_khz = 10, pi_khz = wheel::pi_khz; };
     timing get_timing();
     bool read_feedback(feedback &out);
     void set_velocity(speed_target l, speed_target r, int32_t bus_mV);

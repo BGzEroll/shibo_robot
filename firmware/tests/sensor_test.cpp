@@ -92,7 +92,7 @@ int i2c_master_transmit(Bus *b, const uint8_t *data, size_t size, int)
 {
     if(b->address==0x36)
     {
-        assert(size==3 && data[0]==7 && data[1]==0 && data[2]==0xa0);
+        assert(size==3 && data[0]==7 && data[1]==3 && data[2]==0xa0);
         memcpy(b->conf,data+1,2);
         b->due=clock_us+110;
         return 0;

@@ -8,7 +8,7 @@ namespace sensor
 {
     struct options
     {
-        uint8_t slow_filter = 0;
+        uint8_t slow_filter = 3;
         uint8_t fast_threshold = 0;
         int32_t tau_us = 900;
         uint16_t raw_hz = 0;

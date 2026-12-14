@@ -33,7 +33,7 @@ namespace wheel
         snapshot<timing> published_stats;
         snapshot<feedback> outputs;
         dual_drive drive;
-        unsigned foc_div = 2, pi_div = 10;
+        unsigned foc_div = 20/rates{}.foc_khz, pi_div = rates{}.foc_khz/rates{}.pi_khz;
         int32_t ceiling;
         std::atomic<TaskHandle_t> waiter{nullptr};
 #ifdef SHIBO_SPEED_BENCH

@@ -15,9 +15,13 @@ struct sim_drive
         p.voltage=u;
         auto out=balance::step(height,pitch,rate,speed,yaw,dt,cmd,limit,p);
         if(!out.velocity){drive.reset(); u={}; return out;}
-        u=drive.step({{out.left_ref},p.left_mrad_s,uint16_t(uint32_t(p.left)<<4)},
-                     {{out.right_ref},p.right_mrad_s,uint16_t(uint32_t(p.right)<<4)},
-                     lroundf(dt*1e6f),lroundf(limit*1000));
+        // 一拍上层内保持测量和目标，回传最后一次积分与分配。
+        for(unsigned i=0; i<wheel::pi_khz; ++i)
+        {
+            u=drive.step({{out.left_ref},p.left_mrad_s,uint16_t(uint32_t(p.left)<<4)},
+                         {{out.right_ref},p.right_mrad_s,uint16_t(uint32_t(p.right)<<4)},
+                         lroundf(dt*1e6f/wheel::pi_khz),lroundf(limit*1000));
+        }
         out.left_V=u.left.applied_mV/1000.f;
         out.right_V=u.right.applied_mV/1000.f;
         return out;

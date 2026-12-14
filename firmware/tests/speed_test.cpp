@@ -14,7 +14,8 @@ int main()
         const auto b = left.step({}, 0, count + 4096, 1000, 3850);
         const auto c = left.step({}, 0, count + 1, 1000, 3850);
         assert(a.applied_mV == b.applied_mV);
-        assert(std::abs(a.applied_mV - c.applied_mV) <= 11);
+        // 新表最陡相邻点差 233 mV，16 码插值，取整后每码最多 15 mV。
+        assert(std::abs(a.applied_mV - c.applied_mV) <= 15);
     }
     const int32_t idle = left.step({}, 0, 0, 1000, 3850).applied_mV;
     assert(right.step({}, 0, 0, 1000, 3850).applied_mV != idle);

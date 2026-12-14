@@ -138,7 +138,10 @@ namespace wheel
         enabled=true;
         left_foc_mV=::settings.motor.left_wheel_direction*last.voltage.left.applied_mV;
         right_foc_mV=::settings.motor.right_wheel_direction*last.voltage.right.applied_mV;
-        last.voltage=drive.step({l,sampled.left,0},{r,sampled.right,0},1000,bus*18919/32768);
+        for(unsigned i=0; i<wheel::pi_khz; ++i)
+        {
+            last.voltage=drive.step({l,sampled.left,0},{r,sampled.right,0},1000/wheel::pi_khz,bus*18919/32768);
+        }
     }
     /**
      * @brief 提供测试用的左右电机方向

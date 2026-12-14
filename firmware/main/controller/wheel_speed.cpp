@@ -4,9 +4,9 @@
 
 namespace wheel
 {
-    #include "wheel_ripple.inc"
-#ifdef SHIBO_SPEED_BENCH
     #include "rack_ripple.inc"
+#ifdef SHIBO_SPEED_BENCH
+    #include "wheel_ripple.inc"
     static const int16_t (*active_table)[128]=ripple_mV;
     static int32_t proportional=30, integral_scale=2;
     static bool hold_phase;
@@ -19,8 +19,8 @@ namespace wheel
         hold_phase=selection==12;
     }
 #else
-    constexpr auto active_table=ripple_mV;
-    constexpr int32_t proportional=30, integral_scale=2;
+    constexpr auto active_table=rack_mV;
+    constexpr int32_t proportional=42, integral_scale=2;
 #endif
 
     speed_output IRAM_ATTR speed_loop::request(speed_target target, int32_t speed,

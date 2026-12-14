@@ -157,9 +157,9 @@ namespace balance
             const float integral = (u.left.integral_mV + u.right.integral_mV) * 0.0005f;
             // 车身低频速度补偿摩擦引起的往复运动，起身时额外轮速限制在 ±0.06 m/s。
             const float damping = 1.20f * std::clamp(g.body_speed - linear_reference, -0.05f, 0.05f);
-            const float common = ref.wheel_speed + damping + 2.44735f * (angle - ref.pitch) +
-                0.26615f * (pitch_rate - ref.rate) + 2.71901f * (speed - ref.wheel_speed) -
-                1.90f * position_error - 0.06774f * (integral - 1.01f * ref.wheel_speed);
+            const float common = ref.wheel_speed + damping + 2.38226f * (angle - ref.pitch) +
+                0.26159f * (pitch_rate - ref.rate) + 2.70385f * (speed - ref.wheel_speed) -
+                1.90f * position_error - 0.05558f * (integral - 1.01f * ref.wheel_speed);
 
             yaw_reference += std::clamp(command.yaw_rate - yaw_reference, -10.0f * dt, 10.0f * dt);
             const float wheel_yaw = (right - left) / 0.1142f;

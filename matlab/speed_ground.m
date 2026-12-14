@@ -2,13 +2,13 @@
 root = fileparts(mfilename('fullpath'));
 data = fullfile(root,'..','measurements');
 if ~isfolder(data), data = root; end
-kp = (30/128)/0.0263; kv = (34/128)/0.0263; ki = 7.629/0.0263;
+kp = (42/128)/0.0263; kv = (46/128)/0.0263; ki = 7.629/0.0263;
 p = 186; b = 44.5; h = 0.073; g = 5.2; k = 2.2;
 A = [0 1 0 0 0; p 0 b*(k+kp) 0 -b; g-h*p 0 -h*b*(k+kp) 0 h*b;
      0 0 1 0 0; 0 0 -ki 0 0];
 B = [0; -b*kv; h*b*kv; 0; ki];
 K = -lqr(A,B,diag(1./[0.1 1 0.25 0.05 2].^2),1/0.095^2);
-assert(norm(K-[2.44735 0.26615 2.71901 1.90 -0.06774],inf)<5e-6)
+assert(norm(K-[2.38226 0.26159 2.70385 1.90 -0.05558],inf)<5e-6)
 disp(K)
 disp(eig(A+B*K))
 % USB/IP 遥测有缺帧，使用原始主控时刻做正余弦拟合。
