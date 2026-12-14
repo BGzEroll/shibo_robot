@@ -8,6 +8,7 @@ using BaseType_t = int32_t;
 using portMUX_TYPE = int32_t;
 
 constexpr int32_t pdPASS = 1;
+constexpr TickType_t portMAX_DELAY = UINT32_MAX;
 constexpr int32_t portMUX_INITIALIZER_UNLOCKED = 0;
 
 #define portENTER_CRITICAL(lock) ((void)(lock))

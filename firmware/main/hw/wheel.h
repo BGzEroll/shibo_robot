@@ -26,6 +26,8 @@ namespace wheel
         uint32_t pi_updates = 0;
         int32_t min_cycles = 0;
         uint32_t cycle_late = 0;
+        uint32_t min_budget = 0, max_compute = 0, entry_under_15us = 0;
+        uint32_t worst_budget = 0, worst_compute = 0;
         uint64_t sync_cycles = 0;
     };
 

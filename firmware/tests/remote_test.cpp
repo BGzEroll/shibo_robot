@@ -21,12 +21,18 @@ BaseType_t xTaskCreatePinnedToCore(void (*task)(void *), const char *, uint32_t,
     return pdPASS;
 }
 
-int uart_read_bytes(int, uint8_t *data, size_t capacity, unsigned)
+int uart_read_bytes(int, uint8_t *data, size_t capacity, unsigned wait)
 {
     control::remote_input report;
     uint8_t frame[17] = {'S', 'R', 0, 2, 0, 0, 0, 0, 0, 0, 0x18, 0xfc}; // RB, right Y=-1000
     for(size_t i = 2; i < 16; ++i){frame[16] += frame[i];}
-    assert(capacity >= 33);
+    if(capacity == 1)
+    {
+        assert(wait == portMAX_DELAY);
+        *data = reads == 0 ? 0xff : reads == 1 ? frame[0] : frame[6];
+        return 1;
+    }
+    assert(wait == 0 && capacity >= 33);
     switch(reads++)
     {
         case 0:
@@ -35,15 +41,15 @@ int uart_read_bytes(int, uint8_t *data, size_t capacity, unsigned)
             return 19;
         case 1:
             assert(!host::get_input(report));
-            std::memcpy(data, frame, 17);
-            ++data[16];
-            std::memcpy(data + 17, frame, 6);
-            return 23;
+            std::memcpy(data, frame + 1, 16);
+            ++data[15];
+            std::memcpy(data + 16, frame, 6);
+            return 22;
         case 2:
             assert(!host::get_input(report));
-            std::memcpy(data, frame + 6, 11);
-            std::memcpy(data + 11, frame, 17);
-            return 28;
+            std::memcpy(data, frame + 7, 10);
+            std::memcpy(data + 10, frame, 17);
+            return 27;
         default:
             assert(host::get_input(report) && report.timestamp_us == 0x100000005ULL);
             assert(report.buttons == control::buttons::RB && report.press_count[9] == 1);

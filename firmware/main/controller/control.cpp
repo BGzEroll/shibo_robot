@@ -286,16 +286,19 @@ namespace control
                 else if(!upright_now){next.state = arm_state::wait_pitch;}
                 else{next.state = arm_state::arming;}
 
+                // 将浮点转换移出屏蔽中断的配置互锁区，保留使能和状态发布的一致性。
+                const bool velocity = voltage.velocity;
+                const int32_t l = velocity ? voltage.left_ref : lroundf(voltage.left_V * 1000);
+                const int32_t r = velocity ? voltage.right_ref : lroundf(voltage.right_V * 1000);
                 portENTER_CRITICAL(&lock);
                 next.can_arm = next.can_arm && next.mode == mode::STOP && !maintenance;
                 if(maintenance){next.enabled = false;}
-                if(next.enabled && voltage.velocity)
+                if(next.enabled && velocity)
                 {
-                    wheel::set_velocity({voltage.left_ref},{voltage.right_ref},battery.bus_mV,
+                    wheel::set_velocity({l},{r},battery.bus_mV,
                                         roll_start ? 1350 : INT32_MAX);
                 }
-                else wheel::set_target(static_cast<int32_t>(roundf(voltage.left_V * 1000)),
-                    static_cast<int32_t>(roundf(voltage.right_V * 1000)), next.enabled, battery.bus_mV);
+                else wheel::set_target(l, r, next.enabled, battery.bus_mV);
                 latest = next;
                 portEXIT_CRITICAL(&lock);
 

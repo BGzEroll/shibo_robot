@@ -39,8 +39,10 @@ namespace host
 
             while(true)
             {
-                const int32_t received = uart_read_bytes(UART_NUM_0,
-                    buffer + used, sizeof(buffer) - used, pdMS_TO_TICKS(10));
+                // IDF 会为未填满的部分再等一次。只阻塞等首字节，随后取出已到达的数据。
+                if(uart_read_bytes(UART_NUM_0, buffer + used, 1, portMAX_DELAY) != 1){continue;}
+                ++used;
+                const int received = uart_read_bytes(UART_NUM_0, buffer + used, sizeof(buffer) - used, 0);
                 if(received > 0){used += received;}
 
                 size_t offset = 0;
@@ -80,7 +82,6 @@ namespace host
 
                 memmove(buffer, buffer + offset, used - offset);
                 used -= offset;
-                if(used == sizeof(buffer)){used = 0;}
             }
         }
     }

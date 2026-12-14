@@ -132,6 +132,8 @@ namespace monitor
                         " us pwm_gap=%" PRIu32 " us right_gap=%" PRIu32 " us ctrl_max=%" PRIu32 " us\n"
                         "PWM cycles late=%" PRIu32 " margin=%" PRId32 " max=%" PRIu32
                         " stale=%" PRIu32 " pi=%" PRIu32 " retries=%" PRIu32 "\n"
+                        "TEZ budget=%" PRIu32 " compute=%" PRIu32 " short=%" PRIu32
+                        " worst=%" PRIu32 "/%" PRIu32 " sum=%" PRIu64 " sync=%" PRIu64 "\n"
                         "IMU t=%12" PRIu64 " rateY=%+7.3f rateZ=%+7.3f rad/s\n"
                         "L t=%12" PRIu64 " c=%+10" PRId32 " w=%+8" PRId32 " mrad/s\n"
                         "R t=%12" PRIu64 " c=%+10" PRId32 " w=%+8" PRId32 " mrad/s\n"
@@ -149,6 +151,8 @@ namespace monitor
                         battery::get().voltage_V, pwm.updates, pwm.late_updates, pwm.min_margin_us, pwm.max_interval_us,
                         sensor::right_max_interval_us(), control_status.max_period_us,
                         pwm.cycle_late, pwm.min_cycles, pwm.max_cycles, pwm.stale, pwm.pi_updates, pwm.retries,
+                        pwm.min_budget, pwm.max_compute, pwm.entry_under_15us,
+                        pwm.worst_budget, pwm.worst_compute, pwm.total_cycles, pwm.sync_cycles,
                         snapshot.imu.timestamp_us,
                         snapshot.imu.rate[1],
                         snapshot.imu.rate[2],

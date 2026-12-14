@@ -444,8 +444,14 @@ namespace wheel
             MCPWM0.update_cfg.global_up_en = 1;
             // 保留原微秒口径，另按 240 MHz 计数器量化剩余时间。读相位前取拍，保守计入 APB 延迟。
             const uint32_t elapsed = esp_cpu_get_cycle_count()-sampled_cycles;
-            const int32_t slack = int32_t(3*ticks)-int32_t(elapsed);
-            if(!stats.updates || slack<stats.min_cycles){stats.min_cycles=slack;}
+            const uint32_t budget = 3*ticks;
+            const int32_t slack = int32_t(budget)-int32_t(elapsed);
+            if(!stats.updates || slack<stats.min_cycles)
+            {
+                stats.min_cycles=slack;
+                stats.worst_budget=budget;
+                stats.worst_compute=elapsed;
+            }
             if(slack<=0){++stats.cycle_late;}
             const uint64_t committed = sys_time::get_us_tick();
             const int32_t margin = int32_t(load-committed);
@@ -454,6 +460,9 @@ namespace wheel
             const uint32_t interval = committed-last_commit_us;
             if(last_commit_us && interval > stats.max_interval_us){stats.max_interval_us = interval;}
             last_commit_us = committed;
+            if(!stats.updates || budget<stats.min_budget){stats.min_budget=budget;}
+            if(budget<15*240){++stats.entry_under_15us;}
+            if(elapsed>stats.max_compute){stats.max_compute=elapsed;}
             ++stats.updates;
             stats.sync_cycles += cost;
             if(cost>stats.sync_cycles_max){stats.sync_cycles_max=cost;}
@@ -554,13 +563,13 @@ namespace wheel
                 settings.right_wheel_direction * right.direction * right_raw};
     }
 
-    void set_target(int32_t left_mV, int32_t right_mV, bool enabled, int32_t bus_mV)
+    void IRAM_ATTR set_target(int32_t left_mV, int32_t right_mV, bool enabled, int32_t bus_mV)
     {
         commands.publish({sys_time::get_us_tick(), enabled ? mode::voltage : mode::disabled,
                           {},{},{left_mV,right_mV},bus_mV,std::min(ceiling,linear_limit_mV(bus_mV))});
     }
 
-    void set_velocity(speed_target l, speed_target r, int32_t bus_mV, int32_t limit_mV)
+    void IRAM_ATTR set_velocity(speed_target l, speed_target r, int32_t bus_mV, int32_t limit_mV)
     {
         commands.publish({sys_time::get_us_tick(),mode::velocity,l,r,{},bus_mV,
                           std::min({ceiling,limit_mV,linear_limit_mV(bus_mV)})});
