@@ -1,0 +1,86 @@
+SPEED READY
+profile False 0 0 900 0 False 10 1 False 0 False
+AS5600 0 CONF=0000 STATUS=33 AGC=255 MAG=1528
+AS5600 1 CONF=0000 STATUS=33 AGC=255 MAG=1253
+I (4789) wheel: GPIO 22 direction 1 zero 44407/65536
+I (7426) wheel: GPIO 12 direction -1 zero 45216/65536
+SPEED READY2 8.337 V
+fast
+ADC frames=1501 overflows=0 age=102
+SENSOR l=9224 r=7761 imu=0 retry=0 leftmax=388 imumax=0 pub=261
+CPU elapsed=1500164 idle0=1466553 idle1=658941
+SLACK cycles=3304 late=0
+PROFILE p99=3040 p999=3840 sync=287 sync_max=516 missed=318 stale=0 pi=1499 heap=199224 stack=1984
+DATA 48000 1378577507 14989 0 12 128 2023 4160 999 239 956
+ramp
+ADC frames=1499 overflows=0 age=1094
+SENSOR l=9255 r=7759 imu=0 retry=0 leftmax=388 imumax=0 pub=261
+CPU elapsed=1499449 idle0=1465889 idle1=664287
+SLACK cycles=3304 late=0
+PROFILE p99=3040 p999=3808 sync=286 sync_max=516 missed=699 stale=0 pi=2998 heap=199224 stack=1984
+DATA 48000 548394395 29979 0 12 128 2024 4160 999 223 815
+sine20
+ADC frames=1499 overflows=0 age=1097
+SENSOR l=9254 r=7754 imu=300 retry=0 leftmax=388 imumax=5328 pub=367
+CPU elapsed=1499258 idle0=1462280 idle1=650479
+SLACK cycles=3304 late=0
+PROFILE p99=3040 p999=3808 sync=287 sync_max=516 missed=917 stale=0 pi=4497 heap=199224 stack=1984
+DATA 48000 3621851076 44969 0 12 128 2026 4216 999 233 812
+sine40
+ADC frames=1500 overflows=0 age=95
+SENSOR l=9248 r=7741 imu=299 retry=0 leftmax=388 imumax=5328 pub=367
+CPU elapsed=1499197 idle0=1448150 idle1=651370
+SLACK cycles=3304 late=0
+PROFILE p99=3040 p999=3808 sync=287 sync_max=516 missed=1163 stale=0 pi=5996 heap=199224 stack=1984
+DATA 48000 2606947031 59959 0 12 128 2026 4340 999 237 953
+sine60
+ADC frames=1499 overflows=0 age=1093
+SENSOR l=9225 r=7737 imu=300 retry=0 leftmax=388 imumax=5355 pub=367
+CPU elapsed=1499756 idle0=1436764 idle1=652908
+SLACK cycles=3241 late=0
+PROFILE p99=3040 p999=3808 sync=287 sync_max=516 missed=1395 stale=0 pi=7495 heap=199224 stack=1984
+DATA 48000 1906266297 74949 0 12 128 2027 4510 999 241 952
+sine80
+ADC frames=1499 overflows=0 age=1149
+SENSOR l=9208 r=7728 imu=300 retry=0 leftmax=388 imumax=5355 pub=367
+CPU elapsed=1499115 idle0=1430067 idle1=626123
+SLACK cycles=3241 late=0
+PROFILE p99=3040 p999=3808 sync=287 sync_max=516 missed=1571 stale=0 pi=8994 heap=199224 stack=1984
+DATA 48000 3655014280 89939 0 12 128 2029 4510 999 228 886
+sine100
+ADC frames=1501 overflows=0 age=146
+SENSOR l=9219 r=7735 imu=300 retry=0 leftmax=388 imumax=5355 pub=367
+CPU elapsed=1500021 idle0=1426806 idle1=620793
+SLACK cycles=254 late=0
+PROFILE p99=3040 p999=3808 sync=287 sync_max=522 missed=2138 stale=0 pi=10493 heap=199224 stack=1984
+DATA 48000 3013258784 104929 2 0 140 2029 4510 999 253 886
+sine5
+ADC frames=1501 overflows=0 age=145
+SENSOR l=9219 r=7733 imu=301 retry=0 leftmax=388 imumax=5355 pub=367
+CPU elapsed=1500035 idle0=1465130 idle1=613750
+SLACK cycles=254 late=0
+PROFILE p99=3072 p999=3808 sync=287 sync_max=522 missed=2528 stale=0 pi=11992 heap=199224 stack=1984
+DATA 48000 1130079545 119919 2 0 140 2030 4510 999 235 885
+sine10
+ADC frames=1500 overflows=0 age=136
+SENSOR l=9228 r=7733 imu=300 retry=0 leftmax=388 imumax=5355 pub=367
+CPU elapsed=1500043 idle0=1465081 idle1=615995
+SLACK cycles=254 late=0
+PROFILE p99=3072 p999=3808 sync=287 sync_max=522 missed=3038 stale=0 pi=13491 heap=199224 stack=1984
+DATA 48000 1643104186 134909 2 0 140 2031 4510 999 228 885
+turn
+ADC frames=1499 overflows=0 age=1150
+SENSOR l=9211 r=7743 imu=301 retry=0 leftmax=388 imumax=5355 pub=367
+CPU elapsed=1500028 idle0=1468516 idle1=627948
+SLACK cycles=254 late=0
+PROFILE p99=3072 p999=3808 sync=287 sync_max=522 missed=3638 stale=0 pi=14990 heap=199224 stack=1984
+DATA 48000 1866450685 149899 2 0 140 2031 4510 999 206 886
+mixed
+ADC frames=1500 overflows=0 age=143
+SENSOR l=9224 r=7738 imu=300 retry=0 leftmax=388 imumax=5438 pub=367
+CPU elapsed=1499461 idle0=1467927 idle1=616390
+SLACK cycles=254 late=0
+PROFILE p99=3072 p999=3808 sync=287 sync_max=522 missed=3920 stale=0 pi=16489 heap=199224 stack=1984
+DATA 48000 2325664554 164889 2 0 140 2032 4510 999 208 886
+SPEED DONE
+I (94683) main_task: Returned from app_main()

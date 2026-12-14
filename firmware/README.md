@@ -6,7 +6,9 @@
 
 [架构、实测范围与复现实验](docs/actuator.md) · [台架原始记录](../measurements/2026-12-14-actuator/) · [中文图表](../measurements/2026-12-14-actuator/执行器实测.png)
 
-固定腿平衡通过 wheel::set_velocity 提交轮速，1 kHz PI 和 10 kHz 周期补偿由轮端独立执行。普通版上电会校准电机。禁能试验请构建速度台架，使用 --idle、--shadow 或 --stress。新版尚未完成实转与落地验收。
+[悬空实转、参数筛选和复测](docs/rack.md) · [速度频响](../measurements/2026-12-15-wheel-rack/速度频响.png) · [轨迹和时序原始数据](../measurements/2026-12-15-wheel-rack/)
+
+固定腿平衡每毫秒通过 wheel::set_velocity 提交轮速，轮端以 2 kHz 执行 PI，以 10 kHz 插值周期补偿并更新 FOC。普通版采用 SF3 和新双轮表，上电会校准电机。台架复现普通版参数需显式指定 `--sf 3 --pi 2 --tune fit42`。禁能试验构建速度台架，使用 `--idle`、`--shadow` 或 `--stress`。本版已完成悬空复测，地面数据仍为历史版本。
 
 ## 重构前的双轮速度环（2026-12-14）
 

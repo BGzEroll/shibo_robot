@@ -1,0 +1,32 @@
+40084140 l     F .iram0.text	000000d2 wheel::(anonymous namespace)::on_pwm_empty(mcpwm_timer_t*, mcpwm_timer_event_data_t const*, void*)
+40083764 l     F .iram0.text	000009d9 wheel::(anonymous namespace)::update(bool)
+40083720 g     F .iram0.text	00000044 sensor::read_encoders(sensor::encoders&)
+40084320 g     F .iram0.text	00000032 wheel::normalize_mV(long, long)
+40084214 g     F .iram0.text	0000010c wheel::modulate(long, unsigned short)
+40084500 g     F .iram0.text	000000fb wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long)
+400843a0 g     F .iram0.text	000000ac wheel::speed_loop::request(wheel::speed_target, long, unsigned short, bool)
+4008444c g     F .iram0.text	000000b2 wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long)
+40083478 g     F .iram0.text	00000046 i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*)
+40084374 l     F .iram0.text	0000002a battery::(anonymous namespace)::done(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*)
+40084354 l     F .iram0.text	00000020 battery::(anonymous namespace)::lost(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*)
+4008db80 g     F .iram0.text	000001a8 vTaskGenericNotifyGiveFromISR
+40083468 g     F .iram0.text	0000000f sys_time::get_us_tick()
+3ffc0b10 l     O .dram0.data	00000200 wheel::ripple_mV
+调用 40006760 <_regi2c_impl_write_mask+0x2564>
+调用 4000c2c8 <memcpy>
+调用 40083194 <esp_timer_get_time>
+调用 40083468 <sys_time::get_us_tick()>
+调用 40083720 <sensor::read_encoders(sensor::encoders&)>
+调用 40083764 <wheel::(anonymous namespace)::update(bool)>
+调用 40084214 <wheel::modulate(long, unsigned short)>
+调用 40084320 <wheel::normalize_mV(long, long)>
+调用 400843a0 <wheel::speed_loop::request(wheel::speed_target, long, unsigned short, bool)>
+调用 4008444c <wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long)>
+调用 40084500 <wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long)>
+调用 4008c2a0 <__assert_func>
+调用 4008d26c <vPortExitCritical>
+调用 4008d314 <xPortEnterCriticalTimeout>
+调用 4008d518 <_frxt_setup_switch>
+调用 4008daa8 <prvIsYieldRequiredSMP>
+调用 4008db80 <vTaskGenericNotifyGiveFromISR>
+调用 4008dfd0 <xTaskGenericNotifyFromISR>

@@ -1,0 +1,31 @@
+SPEED READY
+profile False 0 0 600 0 False 10 10 False 0 True
+AS5600 0 CONF=0000 STATUS=33 AGC=255 MAG=1521
+AS5600 1 CONF=0000 STATUS=33 AGC=255 MAG=1263
+STS center: L 2048 -> 2047, R 2048 -> 2048
+I (5468) wheel: GPIO 22 direction 1 zero 45136/65536
+I (8105) wheel: GPIO 12 direction -1 zero 46928/65536
+SPEED READY2 8.345 V
+slow
+ADC frames=1500 overflows=0 age=168
+SENSOR l=9968 r=8393 imu=0 retry=0 leftmax=424 imumax=0 pub=195
+CPU elapsed=1499648 idle0=1441077 idle1=811209
+SLACK cycles=3957 late=0
+PROFILE p99=3328 p999=3808 sync=290 sync_max=514 missed=20 stale=0 pi=14989 heap=192812 stack=1880
+DATA 48000 1965964408 14989 0 16 123 2239 4716 896 217 846
+multi
+ADC frames=1500 overflows=0 age=152
+SENSOR l=9945 r=8382 imu=0 retry=0 leftmax=424 imumax=0 pub=195
+CPU elapsed=1499172 idle0=1440398 idle1=812514
+SLACK cycles=3319 late=0
+PROFILE p99=3328 p999=3840 sync=289 sync_max=514 missed=471 stale=0 pi=29979 heap=192812 stack=1880
+DATA 48000 3521745029 29979 0 13 123 2238 4828 896 217 882
+step
+ADC frames=1500 overflows=0 age=154
+SENSOR l=9939 r=8365 imu=300 retry=0 leftmax=424 imumax=5326 pub=325
+CPU elapsed=1500026 idle0=1442695 idle1=817402
+SLACK cycles=3319 late=0
+PROFILE p99=3328 p999=3904 sync=290 sync_max=514 missed=1095 stale=0 pi=44969 heap=192812 stack=1880
+DATA 48000 1237072632 44969 0 13 126 2240 4828 896 216 910
+SPEED DONE
+I (34612) main_task: Returned from app_main()

@@ -10,11 +10,18 @@ ROOT = Path(__file__).resolve().parents[2]
 BASE = ROOT / 'measurements' / '2026-12-14-wheel-speed-final.csv.gz'
 
 
-def harmonic(q, side, hz):
+def harmonic(q, side, hz, multi=False):
     # 在同一组实际时刻同时拟合位置的斜坡和基波，解析求导避免把测速滤波当作车轮响应。
     t = (q['time_us'] - q['time_us'][0]) * 1e-6
     w = 2*np.pi*hz
-    design = np.column_stack([np.cos(w*t), np.sin(w*t), t, np.ones(len(t))])
+    cols = [np.cos(w*t), np.sin(w*t), t, np.ones(len(t))]
+    # 多频段的其他音调也参与拟合，避免位置斜坡泄漏到低频基波。
+    if multi:
+        for other in TONES:
+            if other != hz:
+                phi=2*np.pi*other*t
+                cols.extend([np.cos(phi),np.sin(phi)])
+    design = np.column_stack(cols)
     y = np.column_stack([q[side+'_ref']/1000, q[side+'_mrad_s']/1000,
                          q[side+'_count']*2*np.pi/4096])
     a, b = np.linalg.lstsq(design[400:1200], y[400:1200], rcond=None)[0][:2]
@@ -41,7 +48,7 @@ def metrics(paths, output):
                     row=[path.stem,name,side]
                     if name.startswith("sine") or name=="multi":
                         for f in TONES if name=="multi" else (int(name[4:]),):
-                            g,h=harmonic(q,side,f)
+                            g,h=harmonic(q,side,f,multi=name=="multi")
                             label=name if name!="multi" else f"multi{f}"
                             writer.writerow([path.stem,label,side]+['']*12+[abs(g),np.angle(g,deg=True),abs(h),np.angle(h,deg=True)])
                         continue
@@ -91,6 +98,15 @@ def parse(path):
             int(p['missed']),int(p['stale']),int(enc),int(p['heap']),*usage,*extra]
 
 
+def timing(d):
+    results=[r for p in sorted(d.glob('*.log')) if (r:=parse(p))]
+    with (d/'时序.csv').open('w',newline='') as f:
+        w=csv.writer(f,lineterminator="\n")
+        w.writerow('记录 次数 迟交 最小余量 最大间隔 均值 P99 P999 最大 同步均值 同步最大 快照回退 过期 右轮最大间隔 最小堆 CPU0非空闲百分比 CPU1非空闲百分比 左样本 右样本 IMU样本 总线重试 ADC帧 ADC累计溢出 周期余量us 周期迟交'.split())
+        w.writerows(results)
+    return results
+
+
 def plot(d, paths):
     import matplotlib.pyplot as plt
     from matplotlib import font_manager
@@ -98,11 +114,7 @@ def plot(d, paths):
     if font.exists(): font_manager.fontManager.addfont(str(font))
     plt.rcParams.update({'font.family':'Noto Sans CJK SC','axes.unicode_minus':False,'axes.grid':True,
                          'grid.alpha':.2,'axes.spines.top':False,'axes.spines.right':False})
-    results=[r for p in sorted(d.glob('*.log')) if (r:=parse(p))]
-    with (d/'时序.csv').open('w',newline='') as f:
-        w=csv.writer(f,lineterminator="\n")
-        w.writerow('记录 次数 迟交 最小余量 最大间隔 均值 P99 P999 最大 同步均值 同步最大 快照回退 过期 右轮最大间隔 最小堆 CPU0非空闲百分比 CPU1非空闲百分比 左样本 右样本 IMU样本 总线重试 ADC帧 ADC累计溢出 周期余量us 周期迟交'.split())
-        w.writerows(results)
+    results=timing(d)
     idle={}
     for p in sorted(d.glob('*.csv.gz')):
         data=next(iter(load(p).values()))
