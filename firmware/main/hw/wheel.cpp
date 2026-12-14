@@ -523,6 +523,10 @@ namespace wheel
     {
         waiter.store(xTaskGetCurrentTaskHandle(),std::memory_order_release);
         ulTaskNotifyTake(pdTRUE,pdMS_TO_TICKS(6));
+#ifdef SHIBO_SPEED_BENCH
+        // 台架 app_main 还会读串口并在结束后删除自身，只在等待期间接收通知。
+        waiter.store(nullptr,std::memory_order_release);
+#endif
     }
 
     timing get_timing()

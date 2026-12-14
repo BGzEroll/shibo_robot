@@ -72,6 +72,12 @@ def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, 
             stream.flush()
         port.write(b"q")
         wait_line(port, "SPEED DONE")
+        port.timeout = 1.0
+        tail = port.read(2048)
+        if tail.strip():
+            print(tail.decode(errors="replace"))
+            if any(word in tail for word in (b"panic", b"Guru Meditation", b"assert", b"rst:", b"abort")):
+                raise RuntimeError("台架任务退出后发生异常")
 
 
 if __name__ == "__main__":
