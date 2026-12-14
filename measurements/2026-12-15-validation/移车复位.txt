@@ -1,0 +1,6 @@
+IMU t=    25302018 rateY= -0.002 rateZ= +0.000 rad/s
+L t=    25304164 c=      +430 w=     -17 mrad/s
+R t=    25304177 c=     +3105 w=     -53 mrad/s
+IMU t=    25467061 rateY= -0.003 rateZ= -0.001 rad/s
+L t=    25470811 c=      +430 w=     -36 mrad/s
+R t=    25470349 c=     +3105 w=    +103 mrad/s

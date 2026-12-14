@@ -1,0 +1,1 @@
+vH I2C l=325137 r=275154 imu=5815 retry=0 lmax=772 imax=5332 pub=450

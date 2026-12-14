@@ -1,0 +1,9 @@
+IMU t=    51581211 rateY= +0.912 rateZ= -0.464 rad/s
+L t=    89299777 c=     +8466 w=     -30 mrad/s
+R t=    51584849 c=     -8392 w=   -1168 mrad/s
+IMU t=    51581211 rateY= +0.912 rateZ= -0.464 rad/s
+L t=    89399881 c=     +8466 w=    -164 mrad/s
+R t=    51584849 c=     -8392 w=   -1168 mrad/s
+IMU t=    51581211 rateY= +0.912 rateZ= -0.464 rad/s
+L t=    89499745 c=     +8466 w=     -40 mrad/s
+R t=    51584849 c=     -8392 w=   -1168 mrad/s

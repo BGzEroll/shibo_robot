@@ -1,0 +1,1188 @@
+STS center: L 2048 -> 2048, R 2047 -> 2047
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1529
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1258
+W (19734) app: Alignment blocked: pitch 1.063 roll -0.020. Reposition and restart.
+I (19769) app: web=1 battery=1 leg=1 aux=1 sensor=1 motor=0 host=1 gamepad=1 control=0
+CTRL INIT_FAILED pitch=+1.063 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=987 us ctrl_max=0 us
+I2C l=127136 r=107513 imu=10 retry=0 lmax=413 imax=5253 pub=432
+IMU t=    19136033 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.063 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=987 us ctrl_max=0 us
+I2C l=127824 r=108095 imu=30 retry=0 lmax=413 imax=5253 pub=432
+IMU t=    19235253 rateY= -0.003 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=987 us ctrl_max=0 us
+I2C l=128520 r=108687 imu=50 retry=0 lmax=413 imax=5253 pub=432
+IMU t=    19335750 rateY= -0.003 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=987 us ctrl_max=0 us
+I2C l=129218 r=109279 imu=70 retry=0 lmax=413 imax=5285 pub=432
+IMU t=    19435123 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=987 us ctrl_max=0 us
+I2C l=129913 r=109870 imu=90 retry=0 lmax=413 imax=5285 pub=432
+IMU t=    19535600 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=987 us ctrl_max=0 us
+I2C l=130610 r=110461 imu=110 retry=0 lmax=413 imax=5285 pub=432
+IMU t=    19635123 rateY= -0.002 rateZ= -0.004 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=987 us ctrl_max=0 us
+I2C l=131305 r=111051 imu=130 retry=0 lmax=413 imax=5285 pub=432
+IMU t=    19735584 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s ld=  0 ms
+VIN=8.329 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=987 us ctrl_max=0 us
+I2C l=132000 r=111640 imu=150 retry=0 lmax=413 imax=5285 pub=432
+IMU t=    19834960 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_update=0 margin=0 us pwm_gap=0 us right_gap=987 us ctrl_max=0 us
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.329 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_maIMU t=    20034743 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.329 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=133973 r=113307 imu=210 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    20135206 rateY= +0.000 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=134640 r=113868 imu=230 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    20234609 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=135316 r=114439 imu=250 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    20335028 rateY= -0.004 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.328 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=136001 r=115020 imu=270 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    20434451 rateY= -0.003 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.333 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=136676 r=115591 imu=290 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    20534966 rateY= -0.003 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.329 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=137347 r=116153 imu=310 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    20634392 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=138016 r=116718 imu=330 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    20734898 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.315 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=138685 r=117283 imu=350 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    20834244 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=139354 r=117847 imu=370 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    20934681 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=147 imu=390 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    21034013 rateY= -0.004 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=140699 r=118985 imu=410 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    21134639 rateY= -0.002 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=141382 r=119562 imu=430 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    21233977 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=142058 r=120134 imu=450 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    21334539 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=142733 r=120704 imu=470 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    21433849 rateY= -0.003 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=1421283 imu=490 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    21534264 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=144102 r=121863 imu=510 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    21633587 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=144783 r=122441 imu=530 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    21734061 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=145453 r=123008 imu=550 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    21833459 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=146118 r=123568 imu=570 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    21933901 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=146803 r=124148 imu=590 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    22033141 rateY= -0.001 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=147480 r=124720 imu=610 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    22133569 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=148162 r=125295 imu=630 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    22232987 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.062 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=148840 r=125870 imu=650 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    22333424 rateY= -0.003 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=149522 r=126447 imu=670 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    22433503 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+IMU t=    22534058 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=150860 r=127580 imu=710 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    22633465 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=151530 r=128145 imu=730 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    22733927 rateY= -0.004 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=152202 r=128712 imu=750 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    22833218 rateY= -0.004 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=152872 r=129281 imu=770 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    22933713 rateY= -0.003 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=153549 r=129852 imu=790 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    23033051 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=154221 r=130419 imu=810 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    23133528 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=154907 r=130999 imu=830 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    23232943 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=155600 r=131588 imu=850 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    23333344 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=156295 r=132177 imu=870 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    23432556 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=156989 r=132767 imu=890 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    23533035 rateY= -0.003 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.329 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=157684 r=133356 imu=910 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    23632395 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=158378 r=133947 imu=930 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    23732756 rateY= +0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=159072 r=134534 imu=950 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    23832120 rateY= -0.003 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=159765 r=135124 imu=970 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    23932605 rateY= +0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=160461 r=135711 imu=990 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    24031831 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=161155 r=136304 imu=1010 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    24132329 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=161838 r=136879 imu=1030 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    24232258 rateY= -0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=162523 r=137461 imu=1050 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    24332740 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1060 us ctrl_max=0 us
+I2C l=163205 r=138034 imu=1070 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    24432013 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=163881 r=138606 imu=1090 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    24532319 rateY= +0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=164567 r=139183 imu=1110 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    24631814 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=165252 r=139767 imu=1130 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    24732190 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=165938 r=140343 imu=1150 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    24831580 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=166619 r=140923 imu=1170 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    24932128 rateY= -0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.316 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=167957 r=142054 imu=1210 retry=0 lmax=810 imax=5362 pub=511
+IMU t=    25132044 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gaI (25969) monitor:
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=169301 r=143188 imu=1250 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    25332023 rateY= +0.001 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=169976 r=143756 imu=1271 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    25436449 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=170646 r=144325 imu=1290 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    25531869 rateY= -0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=171323 r=144895 imu=1311 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    25636415 rateY= +0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updus right_gap=1117 us ctrl_max=0 us
+I2C l=171999 r=145468 imu=1330 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    25731896 rateY= -0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=172656 r=146023 imu=1351 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    25836265 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=173336 r=146598 imu=1370 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    25931589 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=174020 r=147175 imu=1391 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    26036160 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=174706 r=147757 imu=1411 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    26136601 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=175384 r=148329 imu=1431 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    26236011 rateY= -0.002 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=176070 r=148910 imu=1451 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    26336329 rateY= -0.003 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=176747 r=149480 imu=1471 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    26435834 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=177420 r=150048 imu=1491 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    26536188 rateY= -0.003 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=178092 r=150617 imu=1511 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    26635604 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=178759 r=151182 imu=1531 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    26736213 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=179437 r=151755 imu=1551 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    26835408 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=180116 r=152329 imu=1571 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    26935893 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=180792 r=152901 imu=1591 retry=0 lmax=810 imax=5378 pub=511
+IMU t=    27035181 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=181473 r=153475 imu=1611 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    27135741 rateY= -0.002 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=182149 r=154044 imu=1631 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    27235186 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=182844 r=154633 imu=1651 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    27335604 rateY= +0.000 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=183538 r=155222 imu=1671 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    27435004 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.319 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=184231 r=155812 imu=1691 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    27535559 rateY= +0.000 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=184926 r=156400 imu=1711 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    27634750 rateY= -0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=185621 r=156991 imu=1731 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    27735339 rateY= -0.002 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=186316 r=157580 imu=1751 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    27834481 rateY= +0.002 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=187010 r=158172 imu=1771 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    27934976 rateY= +0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=187706 r=158761 imu=1791 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    28034902 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.328 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=188400 r=159351 imu=1811 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    28135505 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=189093 r=159938 imu=1831 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    28234621 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=189773 r=160516 imu=1851 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    28335188 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=190450 r=161088 imu=1871 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    28434492 rateY= -0.002 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=191121 r=161654 imu=1891 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    28535141 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=191795 r=162223 imu=1911 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    28634525 rateY= +0.000 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.331 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=192468 r=162791 imu=1931 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    28735016 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.329 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=193143 r=163360 imu=1951 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    28834142 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=193822 r=163935 imu=1971 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    28934753 rateY= -0.004 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.330 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=194494 r=164501 imu=1991 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    29034087 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.331 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=195180 r=165082 imu=2011 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    29134625 rateY= +0.000 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=195860 r=165658 imu=2031 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    29233964 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.305 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=196540 r=166234 imu=2051 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    29334392 rateY= -0.003 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=197228 r=166817 imu=2071 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    29433617 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=197915 r=167401 imu=2091 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    29534197 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=198594 r=167974 imu=2111 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    29633474 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=199280 r=168556 imu=2131 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    29733900 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=199959 r=169130 imu=2151 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    29833325 rateY= -0.002 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=200613 r=169684 imu=2171 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    29934053 rateY= -0.003 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=201289 r=170253 imu=2191 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    30033243 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=201966 r=170828 imu=2211 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    30133622 rateY= -0.002 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=202647 r=171402 imu=2231 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    30233134 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=203332 r=171981 imu=2251 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    30333504 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=204014 r=172558 imu=2271 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    30432951 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=204696 r=173134 imu=2291 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    30533342 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=205381 r=173711 imu=2311 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    30633312 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=206050 r=174280 imu=2331 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    30734023 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=206735 r=174859 imu=2351 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    30833293 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=207412 r=175433 imu=2371 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    30933832 rateY= +0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=208100 r=176015 imu=2391 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    31033297 rateY= -0.003 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=208771 r=176584 imu=2411 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    31133626 rateY= -0.002 rate   31136726 c=     +1349 w=     -16 mrad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=209444 r=177153 imu=2431 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    31232906 rateY= -0.003 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=210123 r=177728 imu=2451 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    31333323 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=210818 r=178319 imu=2471 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    31432588 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=211513 r=178909 imu=2491 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    31533034 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=212209 r=179500 imu=2511 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    31632441 rateY= -0.002 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=212905 r=180091 imu=2531 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    31733034 rateY= -0.003 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=213601 r=180682 imu=2551 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    31832440 rateY= -0.002 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=214297 r=181273 imu=2571 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    31933030 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=214994 r=181865 imu=2591 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    32032314 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.328 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=215690 r=182456 imu=2611 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    32132902 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=216387 r=183047 imu=2631 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    32232325 rateY= +0.000 rateZ= -0.004 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=217074 r=183632 imu=2651 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    32333023 rateY= +0.000 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=217745 r=184200 imu=2671 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    32432171 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=218430 r=184782 imu=2691 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    32532843 rateY= -0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=219117 r=185362 imu=2711 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    32632188 rateY= -0.002 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=219794 r=185938 imu=2731 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    32732564 rateY= +0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=220466 r=186500 imu=2751 retry=0 lmax=810 imax=5387 pub=511
+IMU t=    32831800 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=221141 r=187075 imu=2771 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    32932448 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=221795 r=187626 imu=2791 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    33031767 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=222469 r=188200 imu=2811 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    33132335 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=223147 r=188770 imu=2831 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    33231612 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=223834 r=189356 imu=2851 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    33332027 rateY= +0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.330 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=224510 r=189923 imu=2872 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    33436469 rateY= -0.004 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=225190 r=190503 imu=2891 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    33531873 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.307 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=225870 r=191073 imu=2912 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    33636352 rateY= -0.003 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=226543 r=191642 imu=2931 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    33731707 rateY= +0.000 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=227223 r=192215 imu=2952 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    33836185 rateY= +0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=227889 r=192777 imu=2971 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    33931639 rateY= +0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+IMU t=    34035843 rateY= -0.003 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=229244 r=193924 imu=30 lmax=810 imax=5387 pub=599
+IMU t=    34136460 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s es=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=2299=194496 imu=3032 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    34235843 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=230597 r=195068 imu=3052 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    34336267 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=231282 r=195648 imu=3072 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    34435553 rateY= +0.000 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=231951 r=196214 imu=3092 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    34536131 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=232628 r=196787 imu=3112 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    34635441 rateY= -0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=233312 r=197367 imu=3132 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    34736035 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=233988 r=197937 imu=3152 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    34835171 rateY= +0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=234666 r=198509 imu=3172 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    34936130 rateY= +0.000 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=235352 r=199089 imu=3192 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    35035559 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=236033 r=199666 imu=3212 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    35136119 rateY= -0.002 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=236697 r=200226 imu=3232 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    35235553 rateY= -0.003 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=237356 r=200781 imu=3252 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    35336181 rateY= +0.002 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=238049 r=201369 imu=3272 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    35435445 rateY= +0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=238745 r=201961 imu=3292 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    35536180 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=239441 r=202552 imu=3312 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    35635445 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=240136 r=203143 imu=3332 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    35736188 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=240831 r=203733 imu=3352 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    35835589 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=241527 r=204325 imu=3372 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    35936032 rateY= -0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=242223 r=204915 imu=3392 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    36035464 rateY= +0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=242919 r=205506 imu=3412 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    36135903 rateY= +0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=243614 r=206096 imu=3432 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    36235188 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=244309 r=206688 imu=3452 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    36335604 rateY= +0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=244977 r=207251 imu=3472 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    36434909 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=245651 r=207822 imu=3492 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    36535329 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=246337 r=208402 imu=3512 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    36634445 rateY= -0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=247015 r=208975 imu=3532 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    36735012 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=247700 r=209554 imu=3552 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    36834332 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=248384 r=210134 imu=3572 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    36934908 rateY= +0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=249058 r=210704 imu=3592 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    37034162 rateY= +0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=249743 r=211286 imu=3612 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    37134757 rateY= -0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=250429 r=211866 imu=3632 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    37233986 rateY= +0.000 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=251115 r=212448 imu=3652 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    37334492 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=251803 r=213030 imu=3672 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    37433858 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.330 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=252484 r=213604 imu=3692 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    37534331 rateY= +0.000 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.332 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=253164 r=214181 imu=3712 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    37633609 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=253842 r=214754 imu=3732 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    37734293 rateY= +0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.315 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+IMU t=    37833664 rateY= -0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_ma
+IMU t=    37934189 rateY= -0.003 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=255862 r=216460 imL  1  3.14  +0.00 +0.00  8.60  37  0  00
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=256533 r=217025 imu=3812 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    38134187 rateY= +0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=257208 r=217593 imu=3832 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    38233504 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=257882 r=218165 imu=3852 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    38334060 rateY= -0.002 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=258561 r=218738 imu=3872 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    38433589 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=259239 r=219312 imu=3892 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    38533975 rateY= +0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=259925 r=219891 imu=3912 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    38633348 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=260611 r=220475 imu=3932 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    38733776 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=261294 r=221052 imu=3952 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    38833049 rateY= +0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=261979 r=221633 imu=3972 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    38933627 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=262658 r=222206 imu=3992 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    39032897 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=263334 r=222779 imu=4012 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    39133610 rateY= -0.002 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=264008 r=223350 imu=4032 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    39232739 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_ga right_gap=1117 us ctrl_max=0 us
+I2C l=264675 r=223913 imu=4052 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    39333196 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=265357 r=224490 imu=4072 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    39432463 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=266053 r=225081 imu=4092 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    39533044 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=266748 r=225670 imu=4112 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    39632463 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=267444 r=226262 imu=4132 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    39733041 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=268139 r=226851 imu=4152 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    39832329 rateY= +0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=268833 r=227441 imu=4172 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    39932909 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=269528 r=228029 imu=4192 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    40032033 rateY= -0.001 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=270224 r=228622 imu=4212 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    40132463 rateY= +0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=270919 r=229208 imu=4232 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    40231755 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=271613 r=229801 imu=4252 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    40332182 rateY= -0.002 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=272285 r=230367 imu=4272 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    40431591 rateY= +0.000 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=272966 r=230947 imu=4292 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    40532580 rateY= +0.000 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=273644 r=231517 imu=4312 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    40632099 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=274319 r=232090 imu=4332 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    40732509 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=274989 r=232654 imu=4352 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    40831747 rateY= +0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=275668 r=233231 imu=4372 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    40932193 rateY= +0.000 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s  V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s wm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us csum=0 sync=0
+I2C l=277023 r=234377 imu=4412 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    41132029 rateY= +0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=277703 r=234946 imu=4433 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    41236553 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=278391 r=235531 imu=4452 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    41331899 rateY= +0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=279069 r=236102 imu=4473 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    41436470 rateY= +0.000 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=279753 r=236683 imu=4492 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    41531741 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=281124 r=237844 imu=4532 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    41731643 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=281804 r=238420 imu=4553 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    41835890 rateY= -0.003 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.060 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=282489 r=239000 imu=4572 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    41931343 rateY= +0.000 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=283161 r=239565 imu=4593 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    42035946 rateY= -0.001 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.311 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=283848 r=240146 imu=4613 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    42136326 rateY= +0.000 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=284526 r=240721 imu=4633 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    42235889 rateY= +0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=285211 r=241300 imu=4653 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    42336329 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=285890 r=241875 imu=4673 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    42435606 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=286569 r=242451 imu=4693 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    42536188 rateY= -0.002 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=287246 r=243022 imu=4713 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    42635456 rateY= -0.003 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=287920 r=243592 imu=4733 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    42736043 rateY= -0.002 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=288596 r=244163 imu=4753 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    42835430 rateY= +0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=289270 r=244733 imu=4773 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    42935908 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=289956 r=245312 imu=4793 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    43035101 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=290615 r=245869 imu=4813 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    43135766 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=291281 r=246429 imu=4833 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    43235004 rateY= -0.002 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=291961 r=247001 imu=4853 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    43336086 rateY= +0.001 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=292635 r=247569 imu=4873 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    43435175 rateY= -0.004 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=293328 r=248159 imu=4893 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    43535760 rateY= -0.002 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=294022 r=248747 imu=4913 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    43634966 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=294717 r=249337 imu=4933 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    43735472 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=295412 r=249926 imu=4953 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    43834760 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=296107 r=250517 imu=4973 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    43935329 rateY= +0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us pi=0 retries=0
+IMU t=    44034606 rateY= -0.001 ra0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=2951698 imu=5013 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    44135188 rateY= -0.003 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=298192 r=252288 imu=5033 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    44234468 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=298886 r=252877 imu=5053 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    44335034 rateY= +0.000 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=299577 r=253462 imu=5073 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    44434335 rateYw=      -2 mrad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s e=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_upd34181 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=301621 r=255191 imu=5133 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    44734604 rateY= +0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=302306 r=255770 imu=5153 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    44833893 rateY= -0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.328 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=302990 r=256351 imu=5173 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    44934586 rateY= +0.000 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=303675 r=256931 imu=5193 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    45033899 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=304340 r=257494 imu=5213 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    45134465 rateY= -0.002 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=305009 r=258057 imu=5233 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    45233894 rateY= +0.000 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=305666 r=258614 imu=5253 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    45334329 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.329 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=306326 r=259171 imu=5273 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    45433750 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=307011 r=259753 imu=5293 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    45534329 rateY= +0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=307693 r=260330 imu=5313 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    45633606 rateY= -0.005 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.326 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=308365 r=260897 imu=5333 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    45734192 rateY= +0.000 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_ga stale=0 pi=0 retries=0
+I2C l=309051 r=261480 imu=5353 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    45833598 rateY= -0.001 rateZ= +0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.327 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=309736 r=262061 imu=5373 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    45934268 rateY= +0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=310423 r=262643 imu=5393 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    46033404 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.329 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=311109 r=263224 imu=5413 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    46133893 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.331 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=311780 r=263790 imu=5433 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    46233357 rateY= -0.002 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=312439 r=264347 imu=5453 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    46333890 rateY= +0.000 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.314 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=313124 r=264927 imu=5473 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    46433010 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=313789 r=265489 imu=5493 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    46533606 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=314461 r=266058 imu=5513 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    46633015 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=315137 r=266628 imu=5533 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    46733409 rateY= -0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=315816 r=267204 imu=5553 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    46833003 rateY= -0.003 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=316502 r=267783 imu=5573 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    46933466 rateY= -0.003 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=317180 r=268358 imu=5593 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    47032764 rateY= +0.000 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=317865 r=268936 imu=5613 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    47133192 rateY= -0.002 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=318546 r=269512 imu=5633 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    47232324 rateY= +0.004 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_maate=0 margin=0 max=0 stale=0 pi=0 retries=0
+I2C l=319221 r=270077 imu=5653 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    47332893 rateY= +0.000 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.325 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+IMU t=    47432899 rateY= -0.003 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_ma0 us
+I2C l=320570 r=271221 imu=5693 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    47533445 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=321264 r=271811 imu=5713 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    47632606 rateY= -0.001 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=321958 r=272399 imu=5733 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    47733188 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=322653 r=272991 imu=5753 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    47832329 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=323348 r=273577 imu=5773 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    47932899 rateY= +0.000 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.323 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=324043 r=274170 imu=570 imax=5387 pub=599
+IMU t=    48032040 rateY= +0.001 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=324738 r=274756 imu=5814 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    48136538 rateY= -0.002 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=32   48231910 rateY= -0.001 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=326128 r=275936 imu=5854 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    48336351 rateY= +0.001 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=326823 r=276527 imu=5873 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    48431605 rateY= +0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s  us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=327508 r=277105 imu=5893max=810 imax=5387 pub=599
+IMU t=    48532760 rateY= +0.002 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.317 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=328189 r=277685 imu=5913 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    48631901 rateY= -0.001 rateZ= +0.000 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=328878 r=278264 imu=5934 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    48736548 rateY= +0.000 rateZ= -0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=329564 r=278848 imu=5953 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    48831900 rateY= +0.000 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=330241 r=279417 imu=5974 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    48936406 rateY= +0.002 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.322 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=330918 r=279991 imu=5993 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    49031845 rateY= -0.002 rateZ= +0.001 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=331587 r=280554 imu=6014 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    49136454 rateY= +0.000 rateZ= -0.002 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.324 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=332254 r=281121 imu=6033 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    49231756 rateY= -0.003 rateZ= -0.003 rad/s
+CTRL INIT_FAILED pitch=+1.061 rad v=+0.000 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.321 V pwm_updates=0 late=0 margin=0 us pwm_gap=0 us right_gap=1117 us ctrl_max=0 us
+I2C l=332931 r=281691 imu=6054 retry=0 lmax=810 imax=5387 pub=599
+IMU t=    49336325 rateY= +0.000 rateZ= +0.001 rad/s

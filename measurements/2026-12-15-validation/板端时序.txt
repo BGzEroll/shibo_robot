@@ -1,0 +1,36 @@
+vA
+VIN=8.329 V pwm_updates=762878 late=29 margin=-6 us pwm_gap=152 us right_gap=1131 us ctrl_max=1347 us
+PWM cycles late=25 margin=-1297 max=8224 stale=0 pi=151572 retries=3345
+TEZ budget=261 compute=2410 short=148 worst=261/1558 sum=1603105180 sync=220132899
+vB
+VIN=8.331 V pwm_updates=5407 late=0 margin=21 us pwm_gap=152 us right_gap=1073 us ctrl_max=1612 us
+PWM cycles late=0 margin=5233 max=3173 stale=0 pi=854 retries=0
+TEZ budget=6654 compute=2054 short=0 worst=6654/1421 sum=10774160 sync=1511561
+vBR
+VIN=8.327 V pwm_updates=64115 late=8 margin=-8 us pwm_gap=182 us right_gap=1084 us ctrl_max=1612 us
+PWM cycles late=6 margin=-1595 max=7193 stale=0 pi=12596 retries=0
+TEZ budget=9 compute=6725 short=12 worst=9/1604 sum=130594129 sync=17916998
+vC
+VIN=8.327 V pwm_updates=4387 late=0 margin=22 us pwm_gap=118 us right_gap=1049 us ctrl_max=1658 us
+PWM cycles late=0 margin=5671 max=4687 stale=0 pi=650 retries=0
+TEZ budget=7185 compute=1782 short=0 worst=7284/1613 sum=8668069 sync=1225752
+vD
+VIN=8.321 V pwm_updates=71476 late=3 margin=-4 us pwm_gap=143 us right_gap=1079 us ctrl_max=1065 us
+PWM cycles late=3 margin=-757 max=6415 stale=0 pi=14092 retries=3182
+TEZ budget=1089 compute=2411 short=7 worst=1089/1846 sum=150291018 sync=20638542
+vDR
+VIN=8.325 V pwm_updates=67058 late=3 margin=-4 us pwm_gap=143 us right_gap=1067 us ctrl_max=1056 us
+PWM cycles late=3 margin=-757 max=6415 stale=0 pi=13412 retries=2518
+TEZ budget=1089 compute=2411 short=7 worst=1089/1846 sum=141256978 sync=19356820
+vE
+VIN=8.329 V pwm_updates=4646 late=4 margin=-5 us pwm_gap=144 us right_gap=1121 us ctrl_max=1377 us
+PWM cycles late=3 margin=-847 max=5071 stale=0 pi=716 retries=232
+TEZ budget=690 compute=2223 short=7 worst=690/1537 sum=9462826 sync=1346963
+vG
+VIN=8.323 V pwm_updates=4287 late=0 margin=10 us pwm_gap=129 us right_gap=1065 us ctrl_max=1123 us
+PWM cycles late=0 margin=2732 max=5979 stale=0 pi=566 retries=513
+TEZ budget=4287 compute=1982 short=0 worst=4287/1555 sum=8615573 sync=1241712
+vH
+VIN=8.333 V pwm_updates=5196 late=0 margin=11 us pwm_gap=129 us right_gap=1054 us ctrl_max=1142 us
+PWM cycles late=0 margin=2924 max=4756 stale=0 pi=830 retries=561
+TEZ budget=4227 compute=1851 short=0 worst=4227/1303 sum=10612580 sync=1502065
