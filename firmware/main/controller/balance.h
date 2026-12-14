@@ -46,6 +46,12 @@ namespace balance
         wheel::drive_output voltage{};
     };
 
+    struct motion_state
+    {
+        float body_speed, equilibrium, position_error, reference, integral_V;
+        bool braking;
+    };
+
     struct output
     {
         float left_V = 0.0f;
@@ -54,6 +60,7 @@ namespace balance
         float requested_right_V = 0.0f;
         bool velocity = false;
         int32_t left_ref = 0, right_ref = 0;
+        motion_state motion{};
     };
 
     struct config

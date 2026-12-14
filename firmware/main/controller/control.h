@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include "input.h"
+#include "balance.h"
 
 namespace control
 {
@@ -55,6 +56,8 @@ namespace control
         uint8_t phase = 0;
 
         feedback measured;
+        balance::motion_state motion{};
+        float target_speed_m_s = 0.0f;
         float command_linear_m_s = 0.0f;
         float command_yaw_rad_s = 0.0f;
 

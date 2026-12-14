@@ -40,6 +40,8 @@ class GroundRunTest(unittest.TestCase):
             self.assertTrue(rows)
             self.assertEqual(rows[-1]["left_leg_permille"], "-31")
             self.assertEqual(rows[-1]["right_leg_c"], "37")
+            self.assertEqual(rows[-1]["equilibrium_mrad"], "-120")
+            self.assertEqual(rows[-1]["braking"], "1")
             if scenario == "roll":
                 self.assertIn(4160, commands)
                 self.assertIn("STOP confirmed", log)
@@ -149,8 +151,8 @@ class GroundRunTest(unittest.TestCase):
                     fields[0] = -500000
             if scenario == "drift" and armed_at is not None and tick > armed_at + 8:
                 fields[8] = fields[9] = -4200
-            packet = struct.pack("<2sQ10i2h2H2I4B2h2B", b"SV", tick * period_us, *fields,
-                                 state, mode, 0, flags, -31, 42, 36, 37)
+            packet = struct.pack("<2sQi7h2i2hHB2I4B2h2B7hB", b"SW", tick * period_us, *fields,
+                                 state, mode, 0, flags, -31, 42, 36, 37, 80, 69, -35, 40, -120, -4, 310, 1)
             frame = packet + struct.pack("<I", zlib.crc32(packet))
             if tick == 2:
                 os.write(master, b"boot log\n" + frame[:-1] + bytes([frame[-1] ^ 1]))

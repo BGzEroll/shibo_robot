@@ -264,6 +264,8 @@ namespace control
                     next.can_arm=false;
                 }
                 next.enabled = (enable || roll_start) && !faulted;
+                next.motion = voltage.motion;
+                next.target_speed_m_s = (voltage.left_ref + voltage.right_ref) * 0.0005f * settings.balance.wheel_radius_m;
                 next.command_linear_m_s = actions.command.linear_vel;
                 next.command_yaw_rad_s = actions.command.yaw_rate;
                 next.bus_V = battery.voltage_V;

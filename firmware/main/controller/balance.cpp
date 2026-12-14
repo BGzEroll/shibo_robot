@@ -34,7 +34,7 @@ namespace balance
             float common_voltage = 0.0f;
             float pitch_acceleration = 0.0f;
             float body_speed = 0.0f;
-            float pitch_dc = 0.0f;
+            float equilibrium = 0.0f;
             float first_speed = 0.0f, second_speed = 0.0f, filtered_stick = 0.0f;
             float quiet_time = 0.0f;
             float heading = 0.0f, last_wheel_yaw = 0.0f;
@@ -78,10 +78,14 @@ namespace balance
             g.history_index = (g.history_index + 1) % rate_ticks;
             const float accel = 186.0f * tilt - 44.5f * (g.common_voltage - 2.2f * speed);
             g.pitch_acceleration += dt / (0.0045f + dt) * (accel - g.pitch_acceleration);
-            g.pitch_dc += dt / (0.80f + dt) * (tilt - g.pitch_dc);
-            const float body_accel = 5.2f * (tilt - g.pitch_dc);
+            // v' = 5.2 (倾角 - 平衡角)，把拖线、姿态偏差等慢扰动并入平衡角。
+            // 用相位对齐后的车身速度校正两个状态，误差极点均为 -9 rad/s。
+            const float body_accel = 5.2f * (tilt - g.equilibrium);
             const float measured_speed = past_speed + 0.073f * rate + rate_delay * body_accel;
-            g.body_speed += dt * (body_accel + (measured_speed - g.body_speed) / 0.060f);
+            const float innovation = measured_speed - g.body_speed;
+            constexpr float pole = 9.0f;
+            g.body_speed += dt * (body_accel + 2.0f * pole * innovation);
+            g.equilibrium = std::clamp(g.equilibrium - dt * (pole*pole/5.2f) * innovation, -0.21f, 0.21f);
             const float model_rate = rate + 0.0095f * g.pitch_acceleration;
             const float encoder_rate = rate + (rate_delay * body_accel + past_speed - speed) / 0.070f;
             return 0.30f * model_rate + 0.70f * encoder_rate;
@@ -119,7 +123,8 @@ namespace balance
             const auto &u = counts.voltage;
             g.common_voltage = (u.left.applied_mV+u.right.applied_mV)*0.0005f;
             const float pitch_rate = estimate_pitch_rate(tilt, rate, speed, dt, counts);
-            const float angle = tilt + 0.0075f * pitch_rate;
+            // 保留 10% 静态角反馈，避免完全跟随地面阻力变化。
+            const float angle = tilt - 0.90f * g.equilibrium + 0.0075f * pitch_rate;
             const float target = command.linear_vel;
             const auto ref = reference_for(target, dt);
             const float metres_per_count = settings.wheel_radius_m * (6.28318530718f / 4096.0f);
@@ -179,6 +184,7 @@ namespace balance
                 u.left.requested_mV * 0.001f, u.right.requested_mV * 0.001f, true,
                 int32_t(lroundf(std::clamp(forward-turn,-0.95f,0.95f)*to_mrad_s)),
                 int32_t(lroundf(std::clamp(forward+turn,-0.95f,0.95f)*to_mrad_s))};
+            result.motion = {g.body_speed, g.equilibrium, position_error, linear_reference, integral, g.braking};
             if(u.left.saturated() || u.right.saturated())
             {
                 if((g.position_target - old_target) * position_error > 0.0f){g.position_target = old_target;}

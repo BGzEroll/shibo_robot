@@ -15,7 +15,7 @@ from typing import NamedTuple
 
 import serial
 
-PACKET = struct.Struct("<2sQ10i2h2H2I4B2h2BI")
+PACKET = struct.Struct("<2sQi7h2i2hHB2I4B2h2B7hBI")
 STOP_BUTTON = 1 << 5
 PARK_BUTTON = 1 << 9
 ROLL = (1 << 6) | (1 << 12)
@@ -55,6 +55,14 @@ class Sample(NamedTuple):
     right_leg_permille: int
     left_leg_c: int
     right_leg_c: int
+    command_mm_s: int
+    reference_mm_s: int
+    body_mm_s: int
+    target_mm_s: int
+    equilibrium_mrad: int
+    error_mm: int
+    integral_mV: int
+    braking: int
 
     def ready(self):
         required = HOST_SELECTED | CAN_ARM
@@ -80,7 +88,7 @@ def send(port, buttons, linear_axis=0, yaw_axis=0):
 def receive(port, buffer):
     buffer.extend(port.read(port.in_waiting or 1))
     while len(buffer) >= PACKET.size:
-        pos = buffer.find(b"SV")
+        pos = buffer.find(b"SW")
         if pos < 0:
             del buffer[:-1]
             break

@@ -32,17 +32,22 @@ namespace monitor
         // Little-endian UART record. Keep the checksum last for stream resynchronization.
         struct __attribute__((packed)) sample
         {
-            char sync[2] = {'S', 'V'};
+            char sync[2] = {'S', 'W'};
             uint64_t time_us;
-            int32_t pitch_urad, pitch_rate_mrad_s, speed_mm_s, yaw_rate_mrad_s;
-            int32_t left_mV, right_mV, requested_left_mV, requested_right_mV;
+            int32_t pitch_urad;
+            int16_t pitch_rate_mrad_s, speed_mm_s, yaw_rate_mrad_s;
+            int16_t left_mV, right_mV, requested_left_mV, requested_right_mV;
             int32_t left_count, right_count;
             int16_t left_leg_count, right_leg_count;
-            uint16_t bus_mV, upright_ms;
+            uint16_t bus_mV;
+            uint8_t upright_ms;
             uint32_t wheel_late, control_max_us;
             uint8_t state, mode, phase, flags;
             int16_t left_leg_permille, right_leg_permille;
             uint8_t left_leg_c, right_leg_c;
+            int16_t command_mm_s, reference_mm_s, body_mm_s, target_mm_s;
+            int16_t equilibrium_mrad, error_mm, integral_mV;
+            uint8_t braking;
             uint32_t crc;
         };
         static_assert(sizeof(sample) == 80);
@@ -77,6 +82,14 @@ namespace monitor
             s.right_leg_permille = lroundf(legs.right.drive_duty * 1000);
             s.left_leg_c = legs.left.temperature_c;
             s.right_leg_c = legs.right.temperature_c;
+            s.command_mm_s = lroundf(ctrl.command_linear_m_s * 1000);
+            s.reference_mm_s = lroundf(ctrl.motion.reference * 1000);
+            s.body_mm_s = lroundf(ctrl.motion.body_speed * 1000);
+            s.target_mm_s = lroundf(ctrl.target_speed_m_s * 1000);
+            s.equilibrium_mrad = lroundf(ctrl.motion.equilibrium * 1000);
+            s.error_mm = lroundf(ctrl.motion.position_error * 1000);
+            s.integral_mV = lroundf(ctrl.motion.integral_V * 1000);
+            s.braking = ctrl.motion.braking;
             s.crc = esp_rom_crc32_le(0, reinterpret_cast<const uint8_t *>(&s), offsetof(sample, crc));
             // IDF 在临界区内逐字节填 FIFO，限制单次屏蔽 PWM 中断的长度。
             constexpr size_t chunk = 16;
