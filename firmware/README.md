@@ -8,9 +8,11 @@
 
 [悬空实转、参数筛选和复测](docs/rack.md) · [速度频响](../measurements/2026-12-15-wheel-rack/速度频响.png) · [轨迹和时序原始数据](../measurements/2026-12-15-wheel-rack/)
 
-固定腿平衡每毫秒通过 wheel::set_velocity 提交轮速，轮端以 2 kHz 执行 PI，以 10 kHz 插值周期补偿并更新 FOC。普通版采用 SF3 和新双轮表，上电会校准电机。台架复现普通版参数需显式指定 `--sf 3 --pi 2 --tune fit42`。禁能试验构建速度台架，使用 `--idle`、`--shadow` 或 `--stress`。整车落地已验证起身、固定腿保持、换向、转向和后靠，大幅松杆回退与 PWM 迟交仍需改进。
+固定腿平衡每毫秒通过 wheel::set_velocity 提交轮速，轮端以 2 kHz 执行 PI，以 10 kHz 插值周期补偿并更新 FOC。普通版采用 SF3 和新双轮表，上电会校准电机。台架复现普通版参数需显式指定 `--sf 3 --pi 2 --tune fit42`。禁能试验构建速度台架，使用 `--idle`、`--shadow` 或 `--stress`。整车落地已验证起身、固定腿保持、换向、转向和后靠，大幅松杆后的前滑、锁位漂移与 PWM 迟交仍需改进。
 
 [整车复测和后支撑挪车](docs/fixed.md) · [固定腿实测图](../measurements/2026-12-15-fixed/固定腿实测.png) · [原始遥测](../measurements/2026-12-15-fixed/)
+
+[起身、平衡角估计与松杆制动](docs/handling.md) · [行驶与制动图](../measurements/2026-12-15-handling/行驶与制动.png) · [五轮实测和仿真筛选](../measurements/2026-12-15-handling/)
 
 ## 重构前的双轮速度环（2026-12-14）
 

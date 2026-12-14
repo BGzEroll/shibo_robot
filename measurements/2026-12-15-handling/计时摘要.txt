@@ -1,0 +1,9 @@
+重建
+VIN=8.329 V pwm_updates=936106 late=9 margin=-7 us pwm_gap=150 us right_gap=1006 us ctrl_max=1090 us
+PWM cycles late=7 margin=-1285 max=5509 stale=0 pi=185952 retries=4823
+早接管
+VIN=8.328 V pwm_updates=501767 late=8 margin=-7 us pwm_gap=152 us right_gap=1144 us ctrl_max=1088 us
+PWM cycles late=5 margin=-1433 max=6303 stale=0 pi=99308 retries=3595
+早接管复测
+VIN=8.324 V pwm_updates=732546 late=39 margin=-7 us pwm_gap=162 us right_gap=1001 us ctrl_max=1072 us
+PWM cycles late=25 margin=-1520 max=6530 stale=0 pi=145534 retries=3252
