@@ -132,7 +132,7 @@ namespace wheel
      * @param[in] right_mV 右轮目标电压，单位 mV
      * @param[in] active 是否使能输出
      */
-    void set_target(int32_t left_mV, int32_t right_mV, bool active, float)
+    void set_target(int32_t left_mV, int32_t right_mV, bool active, int32_t)
     {
         assert(std::abs(left_mV) <= 3850 && std::abs(right_mV) <= 3850);
         enabled = active;

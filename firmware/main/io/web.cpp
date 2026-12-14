@@ -168,6 +168,8 @@ namespace web
 
             const auto pwm = wheel::get_timing();
             cJSON_AddNumberToObject(json, "wheel_updates", pwm.updates);
+            cJSON_AddNumberToObject(json, "wheel_mean_cycles", pwm.updates ? pwm.total_cycles / pwm.updates : 0);
+            cJSON_AddNumberToObject(json, "wheel_max_cycles", pwm.max_cycles);
             cJSON_AddNumberToObject(json, "wheel_late_updates", pwm.late_updates);
             cJSON_AddNumberToObject(json, "wheel_min_margin_us", pwm.min_margin_us);
             cJSON_AddNumberToObject(json, "wheel_max_interval_us", pwm.max_interval_us);

@@ -82,8 +82,7 @@ namespace battery
                     normal_count = 0;
                 }
 
-                current.q15_per_mV = current.valid && current.voltage_V > 0.0f ?
-                    32.768f / current.voltage_V : 0.0f;
+                current.bus_mV = current.valid ? int32_t(current.voltage_V * 1000.0f + 0.5f) : 0;
                 portENTER_CRITICAL(&lock);
                 latest = current;
                 portEXIT_CRITICAL(&lock);
@@ -117,7 +116,8 @@ namespace battery
         cal.default_vref = 1100;
         if(adc_cali_create_scheme_line_fitting(&cal, &calibration) != ESP_OK){return false;}
 
-        return xTaskCreatePinnedToCore(task, "battery", 3072, nullptr, 1, nullptr, 0) == pdPASS;
+        // ADC 单次转换会进入 RTC 临界区，与 MCPWM 分核。
+        return xTaskCreatePinnedToCore(task, "battery", 3072, nullptr, 1, nullptr, 1) == pdPASS;
     }
 
     /**

@@ -9,8 +9,15 @@ namespace wheel
 
     constexpr float max_bus_fraction = static_cast<float>(OUTPUT_LIMIT) / Q15_ONE;
 
+    // 机械角一圈为 65536。44798 = round(2^32 * 65536 / (2π * 10^9))。
+    // 预测窗口最多 1000 us，两个 32 位操作数相乘后，舍入并取高字。
+    inline int32_t phase_advance(int32_t mrad_s, int32_t age_us)
+    {
+        return static_cast<int32_t>((int64_t(mrad_s) * (age_us * 44798) + (1LL << 31)) >> 32);
+    }
+
     struct pwm_values { uint32_t phase[3]; };
     pwm_values modulate(int32_t uq, uint16_t phase);
 
-    int32_t normalize_mV(int32_t requested_mV, float q15_per_mV);
+    int32_t normalize_mV(int32_t requested_mV, int32_t bus_mV);
 }

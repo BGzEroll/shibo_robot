@@ -258,7 +258,7 @@ namespace control
                 next.can_arm = next.can_arm && next.mode == mode::STOP && !maintenance;
                 if(maintenance){next.enabled = false;}
                 wheel::set_target(static_cast<int32_t>(roundf(voltage.left_V * 1000)),
-                    static_cast<int32_t>(roundf(voltage.right_V * 1000)), next.enabled, battery.q15_per_mV);
+                    static_cast<int32_t>(roundf(voltage.right_V * 1000)), next.enabled, battery.bus_mV);
                 latest = next;
                 portEXIT_CRITICAL(&lock);
 

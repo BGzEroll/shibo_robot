@@ -21,7 +21,7 @@ namespace
         for(unsigned ms = 0; ms < duration_ms; ms += 10)
         {
             const auto bus = battery::get();
-            wheel::set_target(left_mV, right_mV, enable && bus.valid && !bus.low, bus.q15_per_mV);
+            wheel::set_target(left_mV, right_mV, enable && bus.valid && !bus.low, bus.bus_mV);
             const auto enc = sensor::get_encoders();
             const auto p = wheel::forward_pair(enc.left_encoder.full_count, enc.right_encoder.full_count);
             const auto w = wheel::forward_pair(enc.left_encoder.speed_mrad_s, enc.right_encoder.speed_mrad_s);
@@ -72,6 +72,6 @@ extern "C" void app_main()
             }
         }
     }
-    wheel::set_target(0, 0, false, 0.0f);
+    wheel::set_target(0, 0, false, 0);
     puts("BENCH DONE");
 }

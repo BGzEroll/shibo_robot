@@ -1,11 +1,10 @@
 #include "wheel_math.h"
-#include <cmath>
 #include <algorithm>
 #include "esp_attr.h"
 
 namespace wheel
 {
-    static int32_t IRAM_ATTR lookup_sin(uint16_t phase)
+    static inline void IRAM_ATTR sin_cos(uint16_t phase, int32_t &sine, int32_t &cosine)
     {
         static const DRAM_ATTR uint16_t table[65] =
         {
@@ -20,32 +19,19 @@ namespace wheel
             32768
         };
 
-        const uint16_t index = phase >> 8;
-        const int32_t fraction = phase & 0xFF;
-        int32_t a, b;
-
-        if(index < 64)
+        // 第一象限内正弦递增、余弦递减，只需一次象限变换。
+        const unsigned i = (phase >> 8) & 63;
+        const int32_t f = phase & 255;
+        const int32_t a = table[i], b = table[64 - i];
+        const int32_t s = a + (((table[i + 1] - a) * f + 128) >> 8);
+        const int32_t c = b + (((table[63 - i] - b) * f + 128) >> 8);
+        switch(phase >> 14)
         {
-            a = table[index];
-            b = table[index + 1];
+            case 0: sine = s;  cosine = c;  break;
+            case 1: sine = c;  cosine = -s; break;
+            case 2: sine = -s; cosine = -c; break;
+            default: sine = -c; cosine = s; break;
         }
-        else if(index < 128)
-        {
-            a = table[128 - index];
-            b = table[127 - index];
-        }
-        else if(index < 192)
-        {
-            a = -table[index - 128];
-            b = -table[index - 127];
-        }
-        else
-        {
-            a = -table[256 - index];
-            b = -table[255 - index];
-        }
-
-        return a + (((b - a) * fraction) >> 8);
     }
 
     pwm_values IRAM_ATTR modulate(int32_t uq, uint16_t phase)
@@ -53,8 +39,10 @@ namespace wheel
         if(uq > OUTPUT_LIMIT){uq = OUTPUT_LIMIT;}
         else if(uq < -OUTPUT_LIMIT){uq = -OUTPUT_LIMIT;}
 
-        const int32_t alpha = -(lookup_sin(phase) * uq >> 15);
-        const int32_t beta = lookup_sin(static_cast<uint16_t>(phase + 0x4000)) * uq >> 15;
+        int32_t sine, cosine;
+        sin_cos(phase, sine, cosine);
+        const int32_t alpha = (-sine * uq + 16384) >> 15;
+        const int32_t beta = (cosine * uq + 16384) >> 15;
         const int32_t phase_b = -(alpha >> 1) + (28378 * beta >> 15);
         const int32_t phase_c = -(alpha >> 1) - (28378 * beta >> 15);
 
@@ -84,8 +72,10 @@ namespace wheel
         return result;
     }
 
-    int32_t normalize_mV(int32_t requested_mV, float q15_per_mV)
+    int32_t normalize_mV(int32_t requested_mV, int32_t bus_mV)
     {
-        return std::clamp<int32_t>(std::lround(requested_mV * q15_per_mV), -OUTPUT_LIMIT, OUTPUT_LIMIT);
+        if(bus_mV <= 0){return 0;}
+        const int32_t half = requested_mV >= 0 ? bus_mV / 2 : -bus_mV / 2;
+        return std::clamp((requested_mV * Q15_ONE + half) / bus_mV, -OUTPUT_LIMIT, OUTPUT_LIMIT);
     }
 }

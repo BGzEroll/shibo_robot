@@ -68,7 +68,7 @@ namespace i2c
     context right{nullptr, &I2C1, RIGHT_DONE};
     TaskHandle_t task_handle;
 
-    bool done_callback(i2c_master_dev_handle_t, const i2c_master_event_data_t *event, void *arg)
+    bool IRAM_ATTR done_callback(i2c_master_dev_handle_t, const i2c_master_event_data_t *event, void *arg)
     {
         if(event->event != I2C_EVENT_DONE){return false;}
         auto &bus = *static_cast<context *>(arg);
@@ -188,7 +188,25 @@ namespace as5600
          * ≈ 1533980.788
          */
         constexpr int32_t SPEED_SCALE = 1533981;
-        constexpr int32_t SPEED_FILTER_US = 3000;       // 速度低通时间常数：3 ms
+        // 两个 0.9 ms 低通串联。第一节输入为位移，第二节输入为第一节的速度。
+        // 每次除法的余数参与下一拍，低速时不会积累向零截断的偏差。
+        struct low_pass
+        {
+            int32_t value = 0;
+            int32_t remainder = 0;
+
+            int32_t update(int64_t displacement, int32_t dt_us)
+            {
+                constexpr int32_t tau_us = 900;
+                // 12 位码的最大有符号差分乘以 SPEED_SCALE 超出 int32。
+                const int64_t sum = int64_t(value) * tau_us + displacement + remainder;
+                const int32_t numerator = std::clamp<int64_t>(sum, INT32_MIN, INT32_MAX);
+                const int32_t divisor = tau_us + dt_us;
+                value = numerator / divisor;
+                remainder = numerator - value * divisor;
+                return value;
+            }
+        };
 
         struct state
         {
@@ -201,7 +219,7 @@ namespace as5600
             uint64_t last_time_us = 0;
 
             int32_t full_count = 0;
-            int32_t speed_mrad_s = 0;
+            low_pass first, second;
         };
 
         state left;
@@ -215,7 +233,7 @@ namespace as5600
          *
          * @return 编码器数据
          */
-        sensor::encoder_data process(state &encoder, uint64_t now_us)
+        sensor::encoder_data IRAM_ATTR process(state &encoder, uint64_t now_us)
         {
             const uint16_t raw =
                 static_cast<uint16_t>(
@@ -230,7 +248,6 @@ namespace as5600
                 encoder.last_time_us = now_us;
 
                 encoder.full_count = raw;
-                encoder.speed_mrad_s = 0;
             }
             else
             {
@@ -249,22 +266,11 @@ namespace as5600
 
                 encoder.full_count += delta;
 
-                const uint64_t dt_us =
-                    now_us -
-                    encoder.last_time_us;
-
+                const uint32_t dt_us = now_us - encoder.last_time_us;
                 if(dt_us != 0)
                 {
-                    const int64_t numerator =
-                        static_cast<int64_t>(encoder.speed_mrad_s) *
-                        SPEED_FILTER_US +
-                        static_cast<int64_t>(delta) *
-                        SPEED_SCALE;
-
-                    encoder.speed_mrad_s =
-                        static_cast<int32_t>(numerator /
-                            (SPEED_FILTER_US +
-                            static_cast<int64_t>(dt_us)));
+                    const int32_t speed = encoder.first.update(int64_t(delta) * SPEED_SCALE, dt_us);
+                    encoder.second.update(int64_t(speed) * dt_us, dt_us);
                 }
 
                 encoder.last_raw = raw;
@@ -274,7 +280,7 @@ namespace as5600
             sensor::encoder_data data;
             data.timestamp_us = now_us;
             data.full_count = encoder.full_count;
-            data.speed_mrad_s = encoder.speed_mrad_s;
+            data.speed_mrad_s = encoder.second.value;
 
             return data;
         }

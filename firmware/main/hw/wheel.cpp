@@ -1,5 +1,6 @@
 #include "wheel.h"
 #include "esp_log.h"
+#include "esp_cpu.h"
 
 #include "hw/sensor.h"
 #include "hw/battery.h"
@@ -193,7 +194,7 @@ namespace wheel
                 const uint64_t now_us = sys_time::get_us_tick();
                 const auto supply = battery::get();
                 if(!supply.valid || supply.low){return false;}
-                alignment_uq = normalize_mV(3000, supply.q15_per_mV);
+                alignment_uq = normalize_mV(3000, supply.bus_mV);
                 if(next.timestamp_us != 0 &&
                    next.timestamp_us != motor.last_encoder_us &&
                    now_us >= next.timestamp_us &&
@@ -316,11 +317,10 @@ namespace wheel
         pwm_values IRAM_ATTR wheel_pwm(const context &motor, const sensor::encoder_data &encoder,
             int32_t uq, uint64_t now_us)
         {
-            const uint32_t age_us = static_cast<uint32_t>(
+            const int32_t age_us = static_cast<int32_t>(
                 now_us - encoder.timestamp_us > MAX_PREDICT_US ?
                 MAX_PREDICT_US : now_us - encoder.timestamp_us);
-            const int32_t advance = static_cast<int32_t>(
-                (static_cast<int64_t>(encoder.speed_mrad_s) * age_us * 175) >> 24);
+            const int32_t advance = phase_advance(encoder.speed_mrad_s, age_us);
             const uint16_t mechanical = static_cast<uint16_t>(
                 (static_cast<uint32_t>(encoder.full_count) << 4) + advance);
             const uint16_t electrical = static_cast<uint16_t>(
@@ -363,6 +363,7 @@ namespace wheel
             alternate = !alternate;
             if(!alternate || !calibrated){return false;}
 
+            const uint32_t start_cycles = esp_cpu_get_cycle_count();
             const uint64_t entry_us = sys_time::get_us_tick();
             mcpwm_timer_status_reg_t phase;
             phase.val = MCPWM0.timer[0].timer_status.val;
@@ -403,6 +404,7 @@ namespace wheel
                 MCPWM0.operators[i].timestamp[1].val = r.phase[i];
             }
             MCPWM0.update_cfg.global_up_en = 1;
+            const uint32_t cycles = esp_cpu_get_cycle_count() - start_cycles;
             const uint64_t committed = sys_time::get_us_tick();
             const int32_t margin = static_cast<int32_t>(load_us - committed);
             portENTER_CRITICAL_ISR(&timing_lock);
@@ -411,28 +413,21 @@ namespace wheel
             if(last_commit_us && interval > stats.max_interval_us){stats.max_interval_us = interval;}
             last_commit_us = committed;
             ++stats.updates;
+            stats.total_cycles += cycles;
+            if(cycles > stats.max_cycles){stats.max_cycles = cycles;}
             if(margin <= 0){++stats.late_updates;}
             portEXIT_CRITICAL_ISR(&timing_lock);
             if(!left.enabled){enable_after_us = committed + PWM_PERIOD_US + 1;}
             return false;
-        }
-
-        void task(void *caller)
-        {
-            calibrated = prepare();
-            xTaskNotify(static_cast<TaskHandle_t>(caller), calibrated ? 1 : 2, eSetValueWithOverwrite);
-            vTaskDelete(nullptr);
         }
     }
 
     bool init(const config &next_settings)
     {
         settings = next_settings;
-        if(xTaskCreatePinnedToCore(task, "wheel", 4096, xTaskGetCurrentTaskHandle(),
-            6, nullptr, 1) != pdPASS){return false;}
-        uint32_t result;
-        xTaskNotifyWait(0, UINT32_MAX, &result, portMAX_DELAY);
-        return result == 1;
+        // 由 core 0 的 app_main 注册三级 MCPWM 中断，避开 core 1 的两条 I²C 总线。
+        calibrated = prepare();
+        return calibrated;
     }
 
     timing get_timing()
@@ -455,17 +450,18 @@ namespace wheel
      * @param[in] left_mV 左电机目标电压，单位 mV
      * @param[in] right_mV 右电机目标电压，单位 mV
      * @param[in] enabled 是否使能输出
+     * @param[in] bus_mV 与限幅使用同帧的母线电压
      */
-    void set_target(int32_t left_mV, int32_t right_mV, bool enabled, float q15_per_mV)
+    void set_target(int32_t left_mV, int32_t right_mV, bool enabled, int32_t bus_mV)
     {
-        const int32_t left_q15 = normalize_mV(left_mV, q15_per_mV);
-        const int32_t right_q15 = normalize_mV(right_mV, q15_per_mV);
+        const int32_t left_q15 = normalize_mV(left_mV, bus_mV);
+        const int32_t right_q15 = normalize_mV(right_mV, bus_mV);
         const uint64_t now_us = sys_time::get_us_tick();
         portENTER_CRITICAL(&command_lock);
         target.left_q15 = settings.left_wheel_direction * left_q15;
         target.right_q15 = settings.right_wheel_direction * right_q15;
         target.timestamp_us = now_us;
-        target.enabled = enabled && q15_per_mV > 0.0f;
+        target.enabled = enabled && bus_mV > 0;
         portEXIT_CRITICAL(&command_lock);
     }
 }

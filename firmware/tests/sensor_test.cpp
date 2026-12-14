@@ -159,6 +159,8 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
         assert(buses[1].due && buses[1].address == 0x36);
         assert(sample.left_encoder.full_count > sample.right_encoder.full_count);
         assert(sample.right_encoder.speed_mrad_s > 0);
+        // 左总线每 70 us 前进一码，连续跨圈后仍应收敛到物理换算值。
+        assert(std::abs(sample.left_encoder.speed_mrad_s - 1533981.0 / 70) < 2);
         assert(image_bytes == sizeof dmp_image && missed_imu && overflow && fifo_resets == 2);
         assert(count_reads < unsigned(imu_reads)/4);
         assert(std::abs(sample.imu.angle[1] - last_pitch) < 0.00001f);
