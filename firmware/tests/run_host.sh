@@ -3,7 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 shibo_test_dir=$(mktemp -d)
 trap 'rm -rf "$shibo_test_dir"' EXIT
-shibo_sources="main/controller/action.cpp main/controller/balance.cpp"
+shibo_sources="main/controller/action.cpp main/controller/balance.cpp main/controller/wheel_speed.cpp"
 shibo_includes="-Imain -Imanaged_components/espressif__cjson/cJSON -Itests/stubs"
 g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes -DSHIBO_DRIVE_SERVOS=1 tests/control_test.cpp \
     $shibo_sources main/controller/input.cpp main/hw/gamepad_report.cpp -o "$shibo_test_dir/control_test"
@@ -22,6 +22,9 @@ g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes  \
 g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/speed_test.cpp \
     main/controller/wheel_speed.cpp -o "$shibo_test_dir/speed_test"
 "$shibo_test_dir/speed_test"
+g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/speed_balance_test.cpp \
+    main/controller/balance.cpp main/controller/wheel_speed.cpp -o "$shibo_test_dir/speed_balance_test"
+"$shibo_test_dir/speed_balance_test"
 gcc -std=c11 -Imanaged_components/espressif__cjson/cJSON -c \
     managed_components/espressif__cjson/cJSON/cJSON.c -o "$shibo_test_dir/cjson.o"
 g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/config_test.cpp \

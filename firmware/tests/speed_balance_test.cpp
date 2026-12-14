@@ -1,0 +1,85 @@
+// 从首次实车起身中途开始，闭环运行实际控制器。只模拟纵向，不含落地接触和偏航。
+#include "controller/balance.h"
+#include "controller/wheel_speed.h"
+#include <algorithm>
+#include <cassert>
+#include <cmath>
+#include <cstdio>
+
+struct plant
+{
+    float gravity, motor, arm, body_accel, drag, friction;
+    int imu_delay_ms;
+};
+
+static void run(plant m, float sign)
+{
+    // 2026-12-14 实车 24.855680 s，后支撑起身。反号检查另一方向。
+    float pitch = sign * -0.304620f, rate = sign * 2.832f, speed = sign * -0.423f;
+    float position = 0, voltage = 0, first = speed, measured = speed;
+    float angles[16], rates[16];
+    std::fill_n(angles, 16, pitch);
+    std::fill_n(rates, 16, rate);
+    balance::init({});
+    control::balance_command command;
+    command.mode = control::balance_mode::BALANCE;
+    float travel = 0, peak = 0, start = 0;
+    for(int ms = 0; ms <= 7500; ++ms)
+    {
+        command.linear_vel = ms >= 2500 && ms < 3500 ? sign * 0.40f : 0;
+        angles[ms % 16] = pitch;
+        rates[ms % 16] = rate;
+        const int j = (ms / 5 * 5 + 16 - m.imu_delay_ms) % 16;
+        const int count = lroundf(position * 4096 / (0.0263f * 6.2831853f));
+        const int w = lroundf(measured * 1000 / 0.0263f);
+        const auto u = balance::step(0.048f, angles[j] + rates[j] * (ms % 5) * 0.001f,
+            rates[j], measured, 0, 0.001f, command, 3.85f, {count, count, w, w});
+        // 假设标定的周期电压恰好抵消齿槽扰动。仅保留摩擦和反电动势。
+        const auto ripple = [count](wheel::side side) {
+            return wheel::speed_loop(side).step({}, 0, count, 1000, 3850).applied_mV;
+        };
+        const float target = (u.left_V + u.right_V -
+            (ripple(wheel::side::left) + ripple(wheel::side::right)) * 0.001f) * 0.5f;
+        voltage += 0.4f * (target - voltage);
+        const float accel = m.gravity * pitch - m.motor *
+            (voltage - m.drag * speed - m.friction * tanhf(speed / 0.025f));
+        const float dv = m.body_accel * pitch - m.arm * accel;
+        pitch += 0.001f * rate;
+        rate += 0.001f * accel;
+        position += 0.001f * speed;
+        speed += 0.001f * dv;
+        first += 0.5263f * (speed - first);
+        measured += 0.5263f * (first - measured);
+        assert(fabsf(pitch) < 0.35f && fabsf(speed) < 0.80f);
+        if(ms < 2500)
+        {
+            travel = std::max(travel, fabsf(position));
+            peak = std::max(peak, fabsf(speed));
+        }
+        if(ms == 2500)
+        {
+            start = position;
+            assert(travel < 0.13f && fabsf(pitch) < 0.05f && fabsf(speed) < 0.05f);
+        }
+        if(ms == 3400){assert(fabsf(speed - command.linear_vel) < 0.04f);}
+        if(ms >= 5000){assert(fabsf(pitch) < 0.04f && fabsf(speed) < 0.03f);}
+    }
+    assert(fabsf(position - start - sign * 0.4f) < 0.03f);
+    printf("模拟起身制动，最大轮程 %.1f mm，峰值速度 %.3f m/s，行驶净位移 %.3f m\n",
+        travel * 1000, peak, position - start);
+}
+
+int main()
+{
+    const plant models[] = {
+        {186, 44.5f, 0.073f, 5.2f, 2.2f, 0.25f, 9},
+        {186, 44.5f, 0.073f, 5.2f, 2.2f, 0.45f, 11},
+        {248, 68.6f, 0.05455f, 5.43f, 2.41f, 0.20f, 9},
+        {180, 30.0f, 0.075f, 5.1f, 2.4f, 0.22f, 9},
+    };
+    for(auto model : models)
+    {
+        run(model, 1);
+        run(model, -1);
+    }
+}

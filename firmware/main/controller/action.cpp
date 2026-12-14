@@ -101,7 +101,8 @@ namespace control::action
             enum : uint8_t
             {
                 WAIT_LEG,
-                RECOVER
+                RECOVER,
+                BRAKE = 3  // 遥测阶段 2 留给离开支撑
             };
             if(board::drive_servos && value.phase == WAIT_LEG)
             {
@@ -123,14 +124,24 @@ namespace control::action
             command.recover_blend = std::min(value.timer_ms / 220.0f, 1.0f);
             if(board::drive_servos){update_leg(input, measured.roll_angle, false, tick_ms);}
 
-            const bool stable =
-                fabsf(measured.pitch_rad - config::get().balance.pitch_offset_rad) < 0.16f &&
-                fabsf(measured.pitch_rate) < 1.2f;
+            // 固定腿离开支撑时轮子已在滚动。姿态回到可控范围就按零速制动，
+            // 保持 BOOT 的起身保护，等车身稳定后才接受摇杆指令。
+            const float tilt = measured.pitch_rad - config::get().balance.pitch_offset_rad;
+            if(!board::drive_servos && fabsf(tilt) < 0.32f && fabsf(measured.speed_m_s) > 0.15f)
+            {
+                value.phase = BRAKE;
+            }
+            if(value.phase == BRAKE)
+            {
+                command.mode = balance_mode::BALANCE;
+                command.yaw_feedback = true;
+            }
+            const bool stable = fabsf(tilt) < 0.16f && fabsf(measured.pitch_rate) < 1.2f;
             value.stable_ms = stable ? value.stable_ms + tick_ms : 0;
             if(value.stable_ms >= 140 && value.timer_ms >= 220)
             {
+                command.reset_reference = value.phase != BRAKE;
                 enter(mode::BALANCE);
-                command.reset_reference = true;
             }
             else if(value.timer_ms >= 2500){return stop().command;}
 

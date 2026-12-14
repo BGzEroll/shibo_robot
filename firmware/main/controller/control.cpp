@@ -113,7 +113,9 @@ namespace control
                 const uint8_t stale = (!imu_ready || !fresh(snapshot.imu.timestamp_us, sampled_us, 15000)) |
                     (!fresh(snapshot.left_encoder.timestamp_us, sampled_us, 5000) << 1) |
                     (!fresh(snapshot.right_encoder.timestamp_us, sampled_us, 5000) << 2);
-                const bool sensors_ready = stale == 0;
+                // 进入定点速度环前检查 IMU，浮点异常经取整后会丢失。
+                const bool sensors_ready = stale == 0 && std::isfinite(measured.pitch_rad) &&
+                    std::isfinite(measured.pitch_rate) && std::isfinite(measured.yaw_rate);
 
                 const bool leg_ready = !board::drive_servos || (legs.left.valid && legs.right.valid &&
                     fresh(legs.left.timestamp_us, sampled_us, 100000) && fresh(legs.right.timestamp_us, sampled_us, 100000) &&
@@ -219,7 +221,7 @@ namespace control
                         battery.voltage_V * wheel::max_bus_fraction);
                     voltage = balance::step(measured.avg_leg_height, pitch_now, measured.pitch_rate,
                         measured.speed_m_s, measured.yaw_rate, dt, actions.command, limit_V,
-                        {measured.left_count, measured.right_count});
+                        {measured.left_count, measured.right_count, speed.left, speed.right});
                     actions.command.reset_reference = false;
                     if(!std::isfinite(voltage.requested_left_V) || !std::isfinite(voltage.requested_right_V))
                     {

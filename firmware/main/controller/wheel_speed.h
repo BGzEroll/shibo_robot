@@ -25,6 +25,7 @@ namespace wheel
         explicit speed_loop(side motor) : motor(motor) {}
         speed_output step(speed_target target, int32_t measured_mrad_s, int32_t count,
                           uint32_t dt_us, int32_t limit_mV);
+        float integral_V() const {return integral_q17 * (0.001f / 131072.0f);}
         void reset(){integral_q17 = 0;}
     private:
         side motor;

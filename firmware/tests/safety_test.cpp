@@ -1,4 +1,6 @@
 #include "controller/control.h"
+#include "controller/wheel_speed.h"
+#include "controller/action.h"
 #include "config.h"
 #include "board.h"
 #include "hw/sensor.h"
@@ -548,14 +550,20 @@ int32_t main()
         const auto at = [&](int32_t left, int32_t right) {
             return balance::step(0.048f, 0, 0, 0, 0, 0.001f, hold, 3.85f, {left, right});
         };
+        const auto ripple = [](wheel::side side, int32_t count) {
+            return wheel::speed_loop(side).step({0}, 0, count, 1000, 3850).applied_mV;
+        };
         auto output = at(8500, -4200);
-        assert(output.left_V == 0 && output.right_V == 0);
+        assert(lroundf(output.left_V * 1000) == ripple(wheel::side::left, 8500));
+        assert(lroundf(output.right_V * 1000) == ripple(wheel::side::right, -4200));
         output = at(7500, -5200);
-        assert(output.left_V < 0 && output.left_V == output.right_V);
+        assert(lroundf(output.left_V * 1000) < ripple(wheel::side::left, 7500));
+        assert(lroundf(output.right_V * 1000) < ripple(wheel::side::right, -5200));
         balance::reset();
         at(8500, -4200);
         output = at(8200, -3900);
-        assert(output.left_V > 0 && output.right_V < 0);
+        assert(lroundf(output.left_V * 1000) > ripple(wheel::side::left, 8200));
+        assert(lroundf(output.right_V * 1000) < ripple(wheel::side::right, -3900));
 
         // 验证起身交接前后的偏航阻尼方向，以及俯仰饱和时仍有两轮压差。
         for(float yaw : {-1.0f, 1.0f})
@@ -571,7 +579,32 @@ int32_t main()
         }
         balance::reset();
         output = at(12, 34);
-        assert(output.left_V == 0 && output.right_V == 0);
+        assert(lroundf(output.left_V * 1000) == ripple(wheel::side::left, 12));
+        assert(lroundf(output.right_V * 1000) == ripple(wheel::side::right, 34));
+        output = balance::step(0.048f, 0, 0, 0, 0, 0.001f, hold, 3.85f, {12, 34, 3000, -3000});
+        assert(output.left_V < -0.3f && output.right_V > 0.3f);
+
+        // 取实测后支撑离地过程，前支撑镜像。只在首次进入稳态时开放摇杆。
+        for(float sign : {-1.0f, 1.0f})
+        {
+            using namespace control;
+            action::init();
+            control_input input{};
+            input.pressed = buttons::LB;
+            action::step(input, {}, {}, false, 10);
+            feedback sample{};
+            sample.pitch_rad = sign * 0.336f;
+            sample.pitch_rate = -sign * 3.238f;
+            sample.speed_m_s = sign * 0.440f;
+            auto step = action::step({}, sample, {}, false, 10);
+            assert(step.command.mode == balance_mode::RECOVER);
+            sample.pitch_rad = sign * 0.305f;
+            step = action::step({}, sample, {}, false, 10);
+            assert(step.current_mode == mode::BOOT && step.command.mode == balance_mode::BALANCE);
+            for(int i = 0; i < 20; ++i){step = action::step({}, {}, {}, false, 10);}
+            assert(step.current_mode == mode::BALANCE && !step.command.reset_reference);
+            action::stop();
+        }
     }
     assert(!control::begin_configuration()); // 启动校准期间不能重启保存。
     settings.balance.model_height_m = 0.050f;
