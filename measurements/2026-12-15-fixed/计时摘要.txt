@@ -1,0 +1,4 @@
+VIN=8.326 V pwm_updates=6650 late=0 margin=11 us pwm_gap=128 us right_gap=1047 us ctrl_max=1306 us
+PWM cycles late=0 margin=3165 max=4137 stale=0 pi=1330 retries=1889
+VIN=8.322 V pwm_updates=704208 late=32 margin=-7 us pwm_gap=162 us right_gap=1047 us ctrl_max=1306 us
+PWM cycles late=21 margin=-1421 max=6183 stale=0 pi=140132 retries=4488
