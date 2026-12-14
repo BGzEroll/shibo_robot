@@ -151,6 +151,8 @@ namespace balance
                     g.braking = false;
                 }
             }
+            // 起身反向轮程不是要追回的位移。制动时随轮子移动原点，接管后才锁位。
+            if(!command.linear_feedback){g.position_target = distance;}
             const float position_error = std::clamp(g.position_target - distance, -pos_limit, pos_limit);
             // 固定腿姿，含轮速 PI 积分电压的五状态反馈，输出轮缘线速度 (m/s)。
             const float integral = (u.left.integral_mV + u.right.integral_mV) * 0.0005f;

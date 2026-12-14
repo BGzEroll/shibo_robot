@@ -667,11 +667,35 @@ int32_t main()
             sample.pitch_rad = sign * 0.305f;
             step = action::step({}, sample, {}, false, 10);
             assert(step.current_mode == mode::BOOT && step.command.mode == balance_mode::BALANCE);
+            assert(!step.command.linear_feedback);
+            sample = {};
+            sample.speed_m_s = sign * 0.4f;
+            for(int i = 0; i < 22; ++i){step = action::step({}, sample, {}, false, 10);}
+            assert(step.current_mode == mode::BOOT && fixed_lift == 0);
             for(int i = 0; i < 20; ++i){step = action::step({}, {}, {}, false, 10);}
             assert(step.current_mode == mode::BALANCE && !step.command.reset_reference);
+            assert(step.command.linear_feedback);
             assert(fixed_lift == 90);
             action::stop();
             assert(leg_mode == 0);
+
+            action::step(input, {}, {}, false, 10);
+            sample.speed_m_s = sign * 0.68f;
+            for(int i = 0; i < 24; ++i){step = action::step({}, sample, {}, false, 10);}
+            assert(step.current_mode == mode::BOOT);
+            step = action::step({}, sample, {}, false, 10);
+            assert(step.current_mode == mode::STOP && leg_mode == 0);
+
+            // vA 接近直立时的估计车速可接管，vH 即使轮速未超限也要中止。
+            action::step(input, {}, {}, false, 10);
+            sample.pitch_rad = -0.075f;
+            sample.speed_m_s = -0.54f;
+            sample.body_speed_m_s = -0.295f;
+            step = action::step({}, sample, {}, false, 10);
+            assert(step.current_mode == mode::BOOT);
+            sample.body_speed_m_s = -0.373f;
+            step = action::step({}, sample, {}, false, 10);
+            assert(step.current_mode == mode::STOP && step.command.mode == balance_mode::OFF && leg_mode == 0);
         }
     }
     assert(!control::begin_configuration()); // 启动校准期间不能重启保存。

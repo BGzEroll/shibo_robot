@@ -13,7 +13,7 @@ struct plant
     int imu_delay_ms;
 };
 
-static void run(plant m, float sign, float limit, int delay_ms, bool lifting = false)
+static void run(plant m, float sign, float limit, int delay_ms, bool lifting, int takeover_ms)
 {
     // 2026-12-14 实车 24.855680 s，后支撑起身。反号检查另一方向。
     // 另一组是固定腿行驶复测 0.150 s 时的实测状态。
@@ -34,6 +34,7 @@ static void run(plant m, float sign, float limit, int delay_ms, bool lifting = f
     int park_ms = 0;
     for(int ms = 0; ms <= 8150; ++ms)
     {
+        command.linear_feedback = ms >= takeover_ms;
         command.linear_vel = ms >= 2500 && ms < 3500 ? sign * 0.40f : 0;
         angles[ms % 16] = pitch;
         rates[ms % 16] = rate;
@@ -99,8 +100,8 @@ static void run(plant m, float sign, float limit, int delay_ms, bool lifting = f
     }
     assert(park_ms > 0 && park_ms < 650);
     assert(fabsf(end - start - sign * 0.4f) < 0.03f);
-    printf("模拟起身制动，额外保持 %d ms，限幅 %.2f V，最大轮程 %.1f mm，峰值速度 %.3f m/s，行驶净位移 %.3f m，后靠 %d ms\n",
-        delay_ms, limit, travel * 1000, peak, end - start, park_ms);
+    printf("模拟起身制动，%d ms 锁位，额外保持 %d ms，限幅 %.2f V，最大轮程 %.1f mm，峰值速度 %.3f m/s，行驶净位移 %.3f m，后靠 %d ms\n",
+        takeover_ms, delay_ms, limit, travel * 1000, peak, end - start, park_ms);
 }
 
 int main()
@@ -119,10 +120,11 @@ int main()
         for(float limit : {3.85f, 4.80f})
         {
             for(int delay : {0,1})
+            for(int takeover : {0,1000})
             {
-                run(model, 1, limit, delay);
-                run(model, -1, limit, delay);
-                run(model, 1, limit, delay, true);
+                run(model, 1, limit, delay, false, takeover);
+                run(model, -1, limit, delay, false, takeover);
+                run(model, 1, limit, delay, true, takeover);
             }
         }
     }

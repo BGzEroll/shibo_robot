@@ -38,6 +38,7 @@ namespace control
         float pitch_rate = 0.0f;
 
         float speed_m_s = 0.0f;
+        float body_speed_m_s = 0.0f; // 上一控制拍的车身速度估计
         int32_t left_count = 0, right_count = 0;
 
         float yaw_angle = 0.0f;

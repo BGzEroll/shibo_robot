@@ -143,13 +143,21 @@ namespace control::action
             {
                 command.mode = balance_mode::BALANCE;
                 command.yaw_feedback = true;
+                command.linear_feedback = false;
+                // 离开后撑时轮速包含俯仰运动。过直立点前先检查车身后退速度，
+                // 之后再检查轮速是否收住。阈值来自固定腿起身记录。
+                const bool retreat = tilt >= -0.10f && tilt < 0.04f && measured.body_speed_m_s < -0.32f;
+                const bool overspeed = value.timer_ms >= 250 && fabsf(measured.speed_m_s) > 0.60f;
+                if(retreat || overspeed){return stop().command;}
             }
-            const bool stable = fabsf(tilt) < 0.16f && fabsf(measured.pitch_rate) < 1.2f;
+            const bool stable = fabsf(tilt) < 0.16f && fabsf(measured.pitch_rate) < 1.2f &&
+                (board::drive_servos || fabsf(measured.speed_m_s) < 0.16f);
             value.stable_ms = stable ? value.stable_ms + tick_ms : 0;
             if(value.stable_ms >= 140 && value.timer_ms >= 220)
             {
                 // STS3032 开扭矩时会保持当前位置，接管后单独下发抬腿目标。
                 if(!board::drive_servos){leg::nudge_fixed_pose(90);}
+                command.linear_feedback = true;
                 command.reset_reference = value.phase != BRAKE;
                 enter(mode::BALANCE);
             }
