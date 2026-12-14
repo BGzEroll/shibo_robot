@@ -33,5 +33,11 @@ int main()
         for(auto word : f.words){assert(word==f.words[0]);}
     } while(f.words[0]!=100000);
     writer.join();
+    uint32_t seq=0;
+    assert(mailbox.read(f,&seq) && seq==100000);
+    assert(mailbox.read(f,&seq) && f.words[0]==100000);
+    frame next{};
+    mailbox.publish(next);
+    assert(mailbox.read(f,&seq) && seq==100001 && !f.words[0]);
     puts("rotor tests passed: prediction horizon, timestamps, concurrent publication");
 }

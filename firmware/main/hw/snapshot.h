@@ -19,21 +19,23 @@ public:
         uint32_t next = seq.load(std::memory_order_relaxed) + 1;
         auto &dst = slot[next & 1];
         uint32_t words[N];
-        std::memcpy(words, &data, sizeof data);
+        __builtin_memcpy(words, &data, sizeof data);
         std::atomic_thread_fence(std::memory_order_release);
         for(unsigned i=0; i<N; ++i){dst[i].store(words[i], std::memory_order_relaxed);}
         seq.store(next, std::memory_order_release);
     }
 
-    __attribute__((always_inline)) bool read(T &out) const
+    __attribute__((always_inline)) bool read(T &out, uint32_t *version=nullptr) const
     {
         uint32_t temp[N];
         const auto before = seq.load(std::memory_order_acquire);
+        if(version && *version==before){return true;}
         auto &src = slot[before & 1];
         for(unsigned i=0; i<N; ++i){temp[i] = src[i].load(std::memory_order_relaxed);}
         std::atomic_thread_fence(std::memory_order_acquire);
         if(before != seq.load(std::memory_order_relaxed)){return false;}
-        std::memcpy(static_cast<void *>(&out), temp, sizeof(T));
+        __builtin_memcpy(static_cast<void *>(&out), temp, sizeof(T));
+        if(version){*version=before;}
         return true;
     }
 };

@@ -51,8 +51,11 @@ namespace wheel
             a.applied_mV = std::clamp(avg-diff, -limit, limit);
             b.applied_mV = std::clamp(avg+diff, -limit, limit);
         }
-        left.commit(a, dt, limit);
-        right.commit(b, dt, limit);
+        if(dt)
+        {
+            left.commit(a,dt,limit);
+            right.commit(b,dt,limit);
+        }
         return {a,b};
     }
 

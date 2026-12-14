@@ -352,6 +352,7 @@ namespace wheel
             static uint64_t enable_after_us, last_commit_us, last_pi;
             static command current{};
             static sensor::encoders enc;
+            static uint32_t command_seq;
             static unsigned divider;
             static mode previous;
             const uint64_t entry = sys_time::get_us_tick();
@@ -361,14 +362,15 @@ namespace wheel
             const unsigned ticks = phase.timer_direction ? phase.timer_value : 2*PWM_PEAK-phase.timer_value;
             const uint64_t load = entry + ticks/80;
             const auto sync = esp_cpu_get_cycle_count();
-            if(!commands.read(current)){++stats.retries;}
+            if(!commands.read(current,&command_seq)){++stats.retries;}
             if(!sensor::read_encoders(enc)){++stats.retries;}
             const uint32_t cost = esp_cpu_get_cycle_count()-sync;
             const auto lp = sensor::predict(enc.left_encoder, load);
             const auto rp = sensor::predict(enc.right_encoder, load);
-            const auto l = forward(enc.left_encoder, lp, settings.left_wheel_direction*left.direction);
-            const auto r = forward(enc.right_encoder, rp, settings.right_wheel_direction*right.direction);
-            const uint64_t now = sys_time::get_us_tick();
+            const int ls=settings.left_wheel_direction*left.direction;
+            const int rs=settings.right_wheel_direction*right.direction;
+            // 命令写者与 ISR 均在 core 0，进入 ISR 后不会出现更新的任务命令。
+            const uint64_t now = entry;
             uint32_t faults = 0;
             if(current.active!=mode::disabled && now-current.timestamp_us > COMMAND_TIMEOUT_US){faults |= command_expired;}
             if(!lp.valid || !rp.valid){faults |= encoder_expired;}
@@ -385,7 +387,11 @@ namespace wheel
                     previous = mode::disabled;
                     published_stats.publish(stats);
                 }
-                if(publish){outputs.publish({load,l,r,{},{},{},current.bus_mV,mode::disabled,faults});}
+                if(publish)
+                {
+                    outputs.publish({load,forward(enc.left_encoder,lp,ls),forward(enc.right_encoder,rp,rs),
+                        {},{},{},current.bus_mV,mode::disabled,faults});
+                }
                 return false;
             }
             if(enable_after_us && now >= enable_after_us)
@@ -417,8 +423,8 @@ namespace wheel
                     divider = pi_div;
                 }
                 --divider;
-                u = drive.step({current.l,l.speed_mrad_s,l.phase},
-                    {current.r,r.speed_mrad_s,r.phase}, dt, limit);
+                u = drive.step({current.l,lp.speed_mrad_s*ls,uint16_t(lp.phase*ls)},
+                    {current.r,rp.speed_mrad_s*rs,uint16_t(rp.phase*rs)},dt,limit);
             }
             else
             {
@@ -455,7 +461,8 @@ namespace wheel
             if(publish)
             {
                 const bool velocity = current.active == mode::velocity;
-                outputs.publish({load,l,r,velocity ? current.l : speed_target{},
+                outputs.publish({load,forward(enc.left_encoder,lp,ls),forward(enc.right_encoder,rp,rs),
+                    velocity ? current.l : speed_target{},
                     velocity ? current.r : speed_target{},u,current.bus_mV,current.active,0});
                 published_stats.publish(stats);
             }
