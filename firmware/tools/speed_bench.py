@@ -10,6 +10,9 @@ import serial
 
 TESTS = dict(l="slow", s="step", f="fast", d="turn", r="ramp",
              a="sine5", b="sine10", c="sine20", e="sine40", x="mixed", g="sine60", h="sine80", i="sine100", m="multi")
+# 索引的最低位切换周期表，其余位选择台架 PI 参数。
+PROFILES = ["old","fit","old36","fit36","old42","fit42",
+            "oldI","fitI","old36I","fit36I","old42I","fit42I"]
 BLOCK = 480
 SAMPLE = struct.Struct("<Iii8h2H")
 
@@ -37,7 +40,7 @@ def read_block(port, index):
     raise IOError(f"记录块 {index} 校验失败")
 
 
-def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, stats, radio, imu, ab):
+def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, stats, radio, imu, ab, tune):
     port = serial.Serial(None, 115200, timeout=0.5, exclusive=True)
     port.dtr = port.rts = False
     port.port = device
@@ -57,6 +60,11 @@ def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, 
         port.write((b"DUN\n" if idle else b"SUN\n" if shadow else b"RUN\n") + bytes([sf, fth, tau // 10, foc, pi, radio, imu//500, ab]))
         wait_line(port, "SPEED READY2")
         try:
+            if tune is not None:
+                slot=PROFILES.index(tune)
+                port.write(bytes([ord("P"),slot]))
+                if wait_line(port, "TUNE ",2)!=f"TUNE {slot}":
+                    raise ValueError("台架参数未确认")
             time.sleep(warmup)
             for key in tests:
                 print(TESTS.get(key,"dry120s"), flush=True)
@@ -108,7 +116,8 @@ if __name__ == "__main__":
     parser.add_argument("--imu", type=int, default=0, choices=(0,500,1000))
     parser.add_argument("--ab", action="store_true")
     parser.add_argument("--stress",action="store_true",help="强制禁能，连续运行 120 秒")
+    parser.add_argument("--tune",choices=PROFILES)
     args = parser.parse_args()
     if args.stress:
         args.tests, args.shadow, args.stats, args.idle=["z"],True,True,False
-    capture(args.port, args.output, args.tests, args.idle, args.sf, args.fth, args.tau, args.warmup, args.shadow, args.foc, args.pi, args.stats, args.radio, args.imu, args.ab)
+    capture(args.port, args.output, args.tests, args.idle, args.sf, args.fth, args.tau, args.warmup, args.shadow, args.foc, args.pi, args.stats, args.radio, args.imu, args.ab, args.tune)

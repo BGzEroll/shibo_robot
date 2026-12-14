@@ -216,6 +216,7 @@ extern "C" void app_main()
     vTaskPrioritySet(nullptr, 24);
     printf("SPEED READY2 %.3f V\n", battery::get().voltage_V);
     char header[160]{};
+    bool started=false;
     for(;;)
     {
         const auto test = receive();
@@ -228,10 +229,21 @@ extern "C" void app_main()
             uart_write_bytes(UART_NUM_0, &crc, sizeof(crc));
             continue;
         }
+        if(test=='P' && !started)
+        {
+            const unsigned selection=receive();
+            if(selection<12)
+            {
+                wheel::bench_tune(selection);
+                printf("TUNE %u\n",selection);
+            }
+            continue;
+        }
         if(test=='?'){puts(header);continue;}
         if(test == 'q'){break;}
         if(test=='z' && mode!='S'){break;}
         if(!test || !std::strchr("lsfdrabcexghizm",test)){continue;}
+        started=true;
         const auto before=sensor::get_counters();
         const auto adc_start = battery::get();
         uint32_t t = sys_time::get_us_tick(), a = idle_time(0), b = idle_time(1);

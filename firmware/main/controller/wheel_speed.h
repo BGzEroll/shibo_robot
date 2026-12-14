@@ -34,6 +34,10 @@ namespace wheel
         int32_t integral_q17 = 0, base = 0, error = 0;
     };
 
+#ifdef SHIBO_SPEED_BENCH
+    void bench_tune(unsigned selection);
+#endif
+
     struct axis
     {
         speed_target target;

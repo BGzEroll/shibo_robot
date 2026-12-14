@@ -5,12 +5,27 @@
 namespace wheel
 {
     #include "wheel_ripple.inc"
+#ifdef SHIBO_SPEED_BENCH
+    #include "rack_ripple.inc"
+    static const int16_t (*active_table)[128]=ripple_mV;
+    static int32_t proportional=30, integral_scale=2;
+    // 只在台架启动、两轮均禁能时调用。
+    void bench_tune(unsigned selection)
+    {
+        active_table=(selection&1) ? rack_mV : ripple_mV;
+        proportional=30+6*((selection>>1)%3);
+        integral_scale=selection>=6 ? 3 : 2;
+    }
+#else
+    constexpr auto active_table=ripple_mV;
+    constexpr int32_t proportional=30, integral_scale=2;
+#endif
 
     speed_output IRAM_ATTR speed_loop::request(speed_target target, int32_t speed,
                                                uint16_t phase, bool update)
     {
         // 表覆盖半机械圈（全部为偶次谐波），保留 8 位插值小数。
-        const auto &table = ripple_mV[static_cast<unsigned>(motor)];
+        const auto &table = active_table[static_cast<unsigned>(motor)];
         const unsigned i = (phase >> 8) & 127;
         const int32_t f = phase & 255;
         const int32_t ripple = (table[i] * (256-f) + table[(i+1)&127] * f + 128) >> 8;
@@ -19,7 +34,7 @@ namespace wheel
             error = target.mrad_s - speed;
             const int32_t friction = 20 * std::clamp<int32_t>(target.mrad_s, -1000, 1000);
             // Q7 mV。阶跃的加速度为零，轨迹显式给出 rad/s²。
-            base = (30*error + 4*target.mrad_s + 224*target.rad_s2 +
+            base = (proportional*error + 4*target.mrad_s + 224*target.rad_s2 +
                 friction + (integral_q17 >> 10) + 64) >> 7;
         }
         return {base+ripple, base+ripple, integral_q17 >> 17, ripple};
@@ -32,7 +47,7 @@ namespace wheel
         const int32_t residual = out.requested_mV - out.applied_mV;
         const int32_t bound = std::min<int32_t>(limit, 16383) << 17;
         int64_t next = integral_q17;
-        if(!residual || (residual > 0 ? error < 0 : error > 0)){next += int64_t(error)*dt;}
+        if(!residual || (residual > 0 ? error < 0 : error > 0)){next += int64_t(error)*dt*integral_scale/2;}
         integral_q17 = std::clamp<int64_t>(next, -bound, bound);
         out.integral_mV = (integral_q17 + int64_t(65536)) >> 17;
     }
