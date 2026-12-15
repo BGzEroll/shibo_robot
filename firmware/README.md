@@ -2,13 +2,19 @@
 
 固定硬件的 ESP-IDF 6.1.1 实现，轮速开发分支为 `codex/wheel-speed`，基于 `test` 的 `fbdb3c4`。ESP32 负责轮电机 FOC、平衡和腿部动作；保留 Xbox 与上位机输入，网页提供状态和参数配置。
 
-## MCPWM 双轮执行器（2026-12-14）
+## 双轮速度环与整车实测（2026-12-15）
+
+[当前实测与复现](docs/limits.md) · [五次复位起身](../measurements/2026-12-15-limits/重复起身.png) · [整车原始记录](../measurements/2026-12-15-limits/)
+
+固定腿版使用 1 kHz 整车控制、5 kHz 分轮 PI、10 kHz 周期补偿与 FOC、20 kHz MCPWM。左右 Kp 为 46/128 和 49/128，Ki 为 7.629 V/rad。编码器 SF3、两级 0.9 ms 定点滤波，200 Hz DMP，1 kHz 母线反馈。每次启动校中舵机并对齐电角。后撑角度与行驶中倒伏边界分开处理。轮速不参与倒伏判断。五次独立复位后均能从后撑自行起身，实测最大反向轮程 0.381 m，另需留出制动及异常滑行空间。
+
+## MCPWM 双轮执行器第一阶段（2026-12-14）
 
 [架构、实测范围与复现实验](docs/actuator.md) · [台架原始记录](../measurements/2026-12-14-actuator/) · [中文图表](../measurements/2026-12-14-actuator/执行器实测.png)
 
 [悬空实转、参数筛选和复测](docs/rack.md) · [速度频响](../measurements/2026-12-15-wheel-rack/速度频响.png) · [轨迹和时序原始数据](../measurements/2026-12-15-wheel-rack/)
 
-固定腿平衡每毫秒通过 wheel::set_velocity 提交轮速，轮端以 2 kHz 执行 PI，以 10 kHz 插值周期补偿并更新 FOC。普通版采用 SF3 和新双轮表，上电会校准电机。台架复现普通版参数需显式指定 `--sf 3 --pi 2 --tune fit42`。禁能试验构建速度台架，使用 `--idle`、`--shadow` 或 `--stress`。整车落地已验证起身、固定腿保持、换向、转向和后靠，大幅松杆后的前滑、锁位漂移与 PWM 迟交仍需改进。
+第一阶段固定腿平衡每毫秒通过 wheel::set_velocity 提交轮速，轮端以 2 kHz 执行 PI，以 10 kHz 插值周期补偿并更新 FOC。普通版采用 SF3 和新双轮表，上电会校准电机。台架复现该阶段参数需显式指定 `--sf 3 --pi 2 --tune fit42`。禁能试验构建速度台架，使用 `--idle`、`--shadow` 或 `--stress`。整车落地已验证起身、固定腿保持、换向、转向和后靠，大幅松杆后的前滑、锁位漂移与 PWM 迟交仍需改进。
 
 [整车复测和后支撑挪车](docs/fixed.md) · [固定腿实测图](../measurements/2026-12-15-fixed/固定腿实测.png) · [原始遥测](../measurements/2026-12-15-fixed/)
 

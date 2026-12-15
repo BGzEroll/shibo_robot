@@ -11,3 +11,4 @@ entries:
     tasks:pvTaskIncrementMutexHeldCount (noflash_text)
     tasks:vTaskInternalSetTimeOutState (noflash_text)
     tasks:xTaskCheckForTimeOut (noflash_text)
+    tasks:xTaskPriorityDisinherit (noflash_text)

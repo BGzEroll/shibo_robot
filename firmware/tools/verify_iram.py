@@ -25,6 +25,12 @@ driver=['i2c_master_isr_handler_default','s_i2c_send_command_async','s_i2c_start
         's_i2c_read_command','s_i2c_write_command','i2c_hal_master_trans_start',
         'xQueueGenericSendFromISR','xQueueGiveFromISR','xQueueReceiveFromISR']
 symbols=dump('-Ct')
+# 队列任务路径不是 PWM 的调用者，但其中的临界区会推迟三级中断进入。
+for key in re.findall(r'^ +\w+:(\w+) ', (Path(__file__).resolve().parents[1]/'main/timing.lf').read_text(),re.M):
+    functions=[line for line in symbols if ' F ' in line and line.endswith(' '+key)]
+    if not functions or any('.iram' not in line for line in functions):
+        raise SystemExit(f'内核临界区段检查失败 {key} {functions}')
+    print(*functions,sep='\n')
 for key in keys+driver:
     names=[line for line in symbols if key in line and ' F ' in line]
     if not names or any('.iram' not in line for line in names):
