@@ -33,7 +33,7 @@ namespace wheel
     }
 #else
     constexpr auto active_table=rack_mV;
-    constexpr int32_t proportional=42, integral_scale=2;
+    constexpr int32_t integral_scale=2;
 #endif
 
     speed_output IRAM_ATTR speed_loop::request(speed_target target, int32_t speed,
@@ -69,7 +69,7 @@ namespace wheel
             }
         }
 #else
-        constexpr int32_t kp = proportional;
+        const int32_t kp = motor==side::left ? left_kp : right_kp;
 #endif
         if(dt)
         {

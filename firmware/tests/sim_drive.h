@@ -15,7 +15,7 @@ struct sim_drive
         p.voltage=u;
         auto out=balance::step(height,pitch,rate,speed,yaw,dt,cmd,limit,p);
         if(!out.velocity){drive.reset(); u={}; return out;}
-        // 车身 1 ms 内保持测量和目标，以两次分配均值推进机械模型。
+        // 车身 1 ms 内保持测量和目标，以各次分配均值推进机械模型。
         // 下一拍控制器仍读取最后一次积分和分配。
         int left=0, right=0;
         for(unsigned i=0; i<wheel::pi_khz; ++i)

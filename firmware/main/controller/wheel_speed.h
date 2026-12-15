@@ -1,10 +1,9 @@
 #pragma once
 #include <stdint.h>
+#include "wheel_gains.h"
 
 namespace wheel
 {
-    constexpr unsigned pi_khz = 2;
-
     struct speed_target
     {
         int32_t mrad_s;

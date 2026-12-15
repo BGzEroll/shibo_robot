@@ -1,0 +1,31 @@
+SPEED READY
+profile {'out': PosixPath('../measurements/2026-12-15-limits/IMU0'), 'group': '../measurements/2026-12-15-limits/复测.json', 'port': '/dev/ttyUSB0', 'spin': True, 'foc': 10, 'imu': 0, 'radio': True, 'stats': False, 'reverse': False, 'select': ['base', 'p5'], 'tests': ['y']}
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1530
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1248
+STS center: L 2048 -> 2048, R 2048 -> 2048
+I (5807) wheel: GPIO 22 direction 1 zero 44414/65536
+I (8445) wheel: GPIO 12 direction -1 zero 43950/65536
+SPEED READY2 8.301 V
+GROUP base Tune(pi=2, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2183233750
+imu
+ADC frames=1499 overflows=0 age=958
+SENSOR l=9897 r=8325 imu=300 retry=0 leftmax=446 imumax=5353 pub=356
+CPU elapsed=1499341 idle0=1434761 idle1=837116
+LATCH gap=0 early=0 tick=0 near=0 worst_age=96196
+ENTRY min=4740 short=0 worst=4740/1868 compute=2046 sync_total=4396485
+SLACK cycles=2872 late=0
+PROFILE p99=3360 p999=3808 sync=293 sync_max=556 missed=0 stale=0 pi=2998 heap=144148 stack=1600
+DATA 48000 3641005609 14989 0 10 126 2275 5006 936 194 945
+GROUP p5 Tune(pi=5, kl=46, kr=49, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2569953476
+imu
+ADC frames=1499 overflows=0 age=936
+SENSOR l=9892 r=8317 imu=301 retry=0 leftmax=446 imumax=5353 pub=356
+CPU elapsed=1499219 idle0=1434642 idle1=851757
+LATCH gap=0 early=0 tick=0 near=0 worst_age=96196
+ENTRY min=4740 short=0 worst=4740/1868 compute=2213 sync_total=8804236
+SLACK cycles=2872 late=0
+PROFILE p99=3360 p999=3776 sync=293 sync_max=562 missed=0 stale=0 pi=10493 heap=144148 stack=1600
+DATA 48000 4015676747 29979 0 10 127 2323 5006 936 197 895
+SPEED DONE

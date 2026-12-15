@@ -5,6 +5,7 @@
 #ifdef SHIBO_SPEED_BENCH
 #include "freertos/FreeRTOS.h"
 #include "esp_freertos_hooks.h"
+#include "xtensa_context.h"
 #endif
 
 #include "hw/sensor.h"
@@ -491,7 +492,13 @@ namespace wheel
                     uint32_t pc, ps;
                     asm volatile("rsr.epc3 %0" : "=a"(pc));
                     asm volatile("rsr.eps3 %0" : "=a"(ps));
-                    stalls[i]={pc,ps,sampled_cycles-tick_cycle,int32_t(budget),int32_t(elapsed)};
+                    // IDF 6.1.1 _xt_medint3 将异常帧基址保存在 EXCSAVE3。
+                    // 窗口 ABI 的上一层返回地址在被抢占 SP 下方的保存区。
+                    const XtExcFrame *frame;
+                    asm volatile("rsr.excsave3 %0" : "=a"(frame));
+                    const auto sp = reinterpret_cast<const uint32_t *>(frame->a1);
+                    stalls[i]={pc,ps,sampled_cycles-tick_cycle,uint32_t(frame->a0),sp[-4],
+                        int32_t(budget),int32_t(elapsed)};
                 }
             }
             // 相位反推装载点，跨整周期的晚进入不会被下一周期的正余量掩盖。

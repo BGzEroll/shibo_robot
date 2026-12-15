@@ -1,0 +1,42 @@
+SPEED READY
+profile {'out': PosixPath('../measurements/2026-12-15-limits/B10'), 'group': '../measurements/2026-12-15-limits/复测.json', 'port': '/dev/ttyUSB0', 'spin': True, 'foc': 10, 'imu': 0, 'radio': True, 'stats': False, 'reverse': False, 'select': ['base', 'p5', 'combo'], 'tests': ['v']}
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1530
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1251
+STS center: L 2048 -> 2048, R 2046 -> 2048
+I (5812) wheel: GPIO 22 direction 1 zero 44580/65536
+I (8446) wheel: GPIO 12 direction -1 zero 43733/65536
+SPEED READY2 8.308 V
+GROUP base Tune(pi=2, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2183233750
+bus
+ADC frames=1499 overflows=0 age=952
+SENSOR l=9910 r=8344 imu=0 retry=0 leftmax=471 imumax=0 pub=212
+CPU elapsed=1499747 idle0=1439642 idle1=878630
+LATCH gap=0 early=0 tick=0 near=0 worst_age=25058
+ENTRY min=4479 short=0 worst=4479/1513 compute=2060 sync_total=4406853
+SLACK cycles=2966 late=0
+PROFILE p99=3360 p999=3424 sync=294 sync_max=563 missed=0 stale=0 pi=2998 heap=144148 stack=1600
+DATA 48000 2788620786 14989 0 10 125 2274 4013 925 193 889
+GROUP p5 Tune(pi=5, kl=46, kr=49, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2569953476
+bus
+ADC frames=1499 overflows=0 age=937
+SENSOR l=9905 r=8350 imu=0 retry=0 leftmax=471 imumax=0 pub=222
+CPU elapsed=1499376 idle0=1439705 idle1=875937
+LATCH gap=0 early=0 tick=0 near=0 worst_age=25058
+ENTRY min=4479 short=0 worst=4479/1513 compute=2266 sync_total=8793146
+SLACK cycles=2966 late=0
+PROFILE p99=3360 p999=3424 sync=293 sync_max=563 missed=0 stale=0 pi=10493 heap=144148 stack=1600
+DATA 48000 1405198012 29979 0 10 126 2320 4063 970 192 916
+GROUP combo Tune(pi=5, kl=46, kr=49, il=2, ir=2, feed=0, aw=0, ripple=1, observer=5, tau10=75, predict=1, dob=0)
+CONFIG 3004455345
+bus
+ADC frames=1499 overflows=0 age=947
+SENSOR l=9843 r=8279 imu=300 retry=0 leftmax=471 imumax=5319 pub=380
+CPU elapsed=1499358 idle0=1440991 idle1=805774
+LATCH gap=0 early=0 tick=0 near=0 worst_age=25058
+ENTRY min=4479 short=0 worst=4479/1513 compute=2266 sync_total=13127550
+SLACK cycles=2966 late=0
+PROFILE p99=3360 p999=3424 sync=291 sync_max=563 missed=0 stale=0 pi=17988 heap=144148 stack=1600
+DATA 48000 3641777503 44969 0 10 126 2333 4912 970 197 904
+SPEED DONE

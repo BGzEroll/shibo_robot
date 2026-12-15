@@ -1,0 +1,149 @@
+SPEED READY
+profile {'out': PosixPath('../measurements/2026-12-15-limits/T10'), 'group': '../measurements/2026-12-15-limits/复测.json', 'port': '/dev/ttyUSB0', 'spin': True, 'foc': 10, 'imu': 0, 'radio': False, 'stats': False, 'reverse': False, 'select': ['base', 'feed', 'both', 'static', 'dynamic', 'p5', 'combo'], 'tests': ['l', 'r', 'f']}
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1527
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1253
+STS center: L 2049 -> 2048, R 2048 -> 2048
+I (5471) wheel: GPIO 22 direction 1 zero 44060/65536
+I (8107) wheel: GPIO 12 direction -1 zero 43880/65536
+SPEED READY2 8.343 V
+GROUP base Tune(pi=2, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2183233750
+slow
+ADC frames=1499 overflows=0 age=999
+SENSOR l=9915 r=8338 imu=0 retry=0 leftmax=444 imumax=0 pub=217
+CPU elapsed=1499781 idle0=1441052 idle1=853358
+LATCH gap=0 early=0 tick=1219 near=0 worst_age=154357
+ENTRY min=5424 short=0 worst=5424/1535 compute=2060 sync_total=4389982
+SLACK cycles=3889 late=0
+PROFILE p99=3360 p999=3872 sync=292 sync_max=538 missed=0 stale=0 pi=2998 heap=190612 stack=1664
+DATA 48000 2652848320 14989 0 14 124 2266 4610 915 193 855
+ramp
+ADC frames=1499 overflows=0 age=988
+SENSOR l=9903 r=8335 imu=0 retry=0 leftmax=444 imumax=0 pub=217
+CPU elapsed=1499336 idle0=1439532 idle1=853213
+LATCH gap=0 early=0 tick=2177 near=0 worst_age=154357
+ENTRY min=5424 short=0 worst=5424/1535 compute=2224 sync_total=8778864
+SLACK cycles=3889 late=0
+PROFILE p99=3392 p999=3936 sync=292 sync_max=554 missed=0 stale=0 pi=5996 heap=190612 stack=1664
+DATA 48000 2846409921 29979 0 14 124 2268 4610 915 193 895
+fast
+ADC frames=1499 overflows=0 age=985
+SENSOR l=9870 r=8297 imu=300 retry=0 leftmax=444 imumax=5323 pub=340
+CPU elapsed=1499813 idle0=1441389 idle1=855901
+LATCH gap=0 early=0 tick=3285 near=0 worst_age=202967
+ENTRY min=4824 short=0 worst=4824/1835 compute=2234 sync_total=13173205
+SLACK cycles=2989 late=0
+PROFILE p99=3392 p999=4320 sync=292 sync_max=554 missed=0 stale=0 pi=8994 heap=190612 stack=1664
+DATA 48000 2555927337 44969 0 11 124 2269 4705 915 191 852
+GROUP p5 Tune(pi=5, kl=46, kr=49, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2569953476
+slow
+ADC frames=1499 overflows=0 age=997
+SENSOR l=9878 r=8301 imu=301 retry=0 leftmax=444 imumax=5325 pub=340
+CPU elapsed=1499644 idle0=1439384 idle1=826722
+LATCH gap=0 early=0 tick=4585 near=0 worst_age=178981
+ENTRY min=4776 short=0 worst=4776/1832 compute=2234 sync_total=17589451
+SLACK cycles=2944 late=0
+PROFILE p99=3424 p999=4128 sync=293 sync_max=554 missed=0 stale=0 pi=16489 heap=190612 stack=1664
+DATA 48000 3561308214 59959 0 10 126 2294 4705 915 194 834
+ramp
+ADC frames=1499 overflows=0 age=990
+SENSOR l=9872 r=8300 imu=300 retry=0 leftmax=444 imumax=5342 pub=340
+CPU elapsed=1499217 idle0=1438172 idle1=823546
+LATCH gap=0 early=0 tick=5878 near=0 worst_age=131076
+ENTRY min=4743 short=0 worst=4743/1844 compute=2252 sync_total=22007775
+SLACK cycles=2899 late=0
+PROFILE p99=3456 p999=4160 sync=293 sync_max=554 missed=0 stale=0 pi=23984 heap=190612 stack=1664
+DATA 48000 2054507531 74949 0 10 129 2310 4705 922 191 833
+fast
+ADC frames=1499 overflows=0 age=996
+SENSOR l=9867 r=8297 imu=300 retry=0 leftmax=444 imumax=5342 pub=340
+CPU elapsed=1499171 idle0=1438957 idle1=824610
+LATCH gap=0 early=0 tick=7135 near=0 worst_age=131076
+ENTRY min=4743 short=0 worst=4743/1844 compute=2252 sync_total=26416188
+SLACK cycles=2899 late=0
+PROFILE p99=3488 p999=4032 sync=293 sync_max=554 missed=0 stale=0 pi=31479 heap=190612 stack=1664
+DATA 48000 3236717883 89939 0 10 129 2320 4705 922 189 901
+GROUP combo Tune(pi=5, kl=46, kr=49, il=2, ir=2, feed=0, aw=0, ripple=1, observer=5, tau10=75, predict=1, dob=0)
+CONFIG 3004455345
+slow
+ADC frames=1499 overflows=0 age=982
+SENSOR l=9808 r=8243 imu=300 retry=0 leftmax=444 imumax=5342 pub=340
+CPU elapsed=1499478 idle0=1440349 idle1=786801
+LATCH gap=0 early=0 tick=8468 near=0 worst_age=131076
+ENTRY min=4743 short=0 worst=4743/1844 compute=2252 sync_total=30780122
+SLACK cycles=2899 late=0
+PROFILE p99=3424 p999=4000 sync=293 sync_max=554 missed=0 stale=0 pi=38974 heap=190612 stack=1664
+DATA 48000 1239049613 104929 0 10 129 2327 4705 922 194 902
+ramp
+ADC frames=1500 overflows=0 age=987
+SENSOR l=9801 r=8238 imu=301 retry=0 leftmax=444 imumax=5342 pub=340
+CPU elapsed=1500056 idle0=1439669 idle1=787856
+LATCH gap=0 early=0 tick=9849 near=0 worst_age=131076
+ENTRY min=4743 short=0 worst=4743/1844 compute=2261 sync_total=35143088
+SLACK cycles=2899 late=0
+PROFILE p99=3424 p999=3968 sync=293 sync_max=554 missed=0 stale=0 pi=46469 heap=190612 stack=1664
+DATA 48000 3999116154 119919 0 10 129 2332 4705 922 194 910
+fast
+ADC frames=1499 overflows=0 age=991
+SENSOR l=9825 r=8254 imu=300 retry=0 leftmax=444 imumax=5342 pub=340
+CPU elapsed=1499411 idle0=1439507 idle1=785238
+LATCH gap=0 early=0 tick=11205 near=0 worst_age=131076
+ENTRY min=4743 short=0 worst=4743/1844 compute=2261 sync_total=39506049
+SLACK cycles=2899 late=0
+PROFILE p99=3424 p999=3968 sync=292 sync_max=554 missed=0 stale=0 pi=53964 heap=190612 stack=1664
+DATA 48000 1732662741 134909 0 10 129 2336 4705 922 191 895
+GROUP feed Tune(pi=2, kl=42, kr=42, il=2, ir=2, feed=2, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 364810751
+slow
+ADC frames=1499 overflows=0 age=994
+SENSOR l=9893 r=8318 imu=300 retry=0 leftmax=444 imumax=5342 pub=340
+CPU elapsed=1499353 idle0=1440832 idle1=850717
+LATCH gap=0 early=0 tick=12354 near=0 worst_age=131076
+ENTRY min=4686 short=0 worst=4743/1844 compute=2271 sync_total=43897874
+SLACK cycles=2899 late=0
+PROFILE p99=3424 p999=3968 sync=292 sync_max=554 missed=0 stale=0 pi=56962 heap=190612 stack=1664
+DATA 48000 941704204 149899 0 10 129 2331 4992 922 192 853
+ramp
+ADC frames=1499 overflows=0 age=989
+SENSOR l=9885 r=8315 imu=300 retry=0 leftmax=444 imumax=5342 pub=340
+CPU elapsed=1499820 idle0=1440350 idle1=851455
+LATCH gap=0 early=0 tick=13479 near=0 worst_age=131076
+ENTRY min=4686 short=0 worst=4743/1844 compute=2277 sync_total=48292299
+SLACK cycles=2899 late=0
+PROFILE p99=3424 p999=4000 sync=292 sync_max=554 missed=0 stale=0 pi=59960 heap=190612 stack=1664
+DATA 48000 3337408697 164889 0 10 129 2326 4992 928 191 894
+fast
+ADC frames=1499 overflows=0 age=1000
+SENSOR l=9882 r=8306 imu=300 retry=0 leftmax=444 imumax=5342 pub=340
+CPU elapsed=1499349 idle0=1441534 idle1=850045
+LATCH gap=0 early=0 tick=14633 near=0 worst_age=131076
+ENTRY min=4686 short=0 worst=4743/1844 compute=2315 sync_total=52688164
+SLACK cycles=2899 late=0
+PROFILE p99=3424 p999=4000 sync=292 sync_max=554 missed=0 stale=0 pi=62958 heap=190612 stack=1664
+DATA 48000 1932869279 179879 0 10 129 2322 4992 928 191 853
+GROUP both Tune(pi=2, kl=42, kr=42, il=2, ir=2, feed=2, aw=0, ripple=3, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 1870578335
+slow
+ADC frames=1499 overflows=0 age=988
+SENSOR l=9891 r=8321 imu=299 retry=0 leftmax=444 imumax=5342 pub=340
+CPU elapsed=1499168 idle0=1440885 idle1=850609
+LATCH gap=0 early=0 tick=15924 near=0 worst_age=203093
+ENTRY min=4659 short=0 worst=4659/1946 compute=2349 sync_total=57093126
+SLACK cycles=2713 late=0
+PROFILE p99=3424 p999=4000 sync=292 sync_max=554 missed=0 stale=0 pi=65956 heap=190612 stack=1664
+DATA 48000 1850766387 194869 0 10 129 2323 4992 928 194 843
+Traceback (most recent call last):
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/limit_bench.py", line 171, in <module>
+    run(args)
+    ~~~^^^^^^
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/limit_bench.py", line 147, in run
+    data = segment(port, k, False)
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/limit_bench.py", line 95, in segment
+    data = b"".join(read_block(port, i) for i in range(int(size) // BLOCK))
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/limit_bench.py", line 95, in <genexpr>
+    data = b"".join(read_block(port, i) for i in range(int(size) // BLOCK))
+                    ~~~~~~~~~~^^^^^^^^^
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/speed_bench.py", line 40, in read_block
+    raise IOError(f"记录块 {index} 校验失败")
+OSError: 记录块 42 校验失败

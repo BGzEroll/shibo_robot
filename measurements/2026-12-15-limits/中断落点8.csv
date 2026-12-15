@@ -1,0 +1,5 @@
+记录,配置,段,PC,PS,距tick微秒,剩余周期,计算周期,余量周期,调用点,上层地址,函数,位置,调用者,行,上层候选,位置候选
+traffic8,,,4008b6b2,00060620,38.775,3453,1703,1750,4014e972,40150508,esp_cpu_wait_for_intr,cpu.c:64,esp_vApplicationIdleHook,freertos_hooks.c:58,prvIdleTask,tasks.c:4350 (discriminator 2)
+traffic8,,,4008b6b2,00060620,39.5875,3258,1715,1543,4014e972,40150508,esp_cpu_wait_for_intr,cpu.c:64,esp_vApplicationIdleHook,freertos_hooks.c:58,prvIdleTask,tasks.c:4350 (discriminator 2)
+traffic8,,,4008b6b2,00060620,39.0125,3396,1706,1690,4014e972,40150508,esp_cpu_wait_for_intr,cpu.c:64,esp_vApplicationIdleHook,freertos_hooks.c:58,prvIdleTask,tasks.c:4350 (discriminator 2)
+traffic8,,,4008b6b2,00060620,38.40417,3543,1645,1898,4014e972,40150508,esp_cpu_wait_for_intr,cpu.c:64,esp_vApplicationIdleHook,freertos_hooks.c:58,prvIdleTask,tasks.c:4350 (discriminator 2)

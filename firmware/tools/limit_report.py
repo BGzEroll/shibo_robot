@@ -72,12 +72,14 @@ def process():
     for log in sorted(ROOT.glob("*/run.log")):
         t = log.read_text()
         timings.extend(timing(log))
-        if "'spin': True" not in t or "SPEED DONE" not in t:
+        if "'spin': True" not in t:
             continue
         for path in sorted(log.parent.glob("*.csv.gz")):
             if "'tests': ['y']" in t:
                 continue
             d = runs(path)
+            if not d:
+                continue
             key = path.name.split(".")[0]
             case = path.parent.name
             if "bus" in d:

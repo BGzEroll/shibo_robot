@@ -64,7 +64,7 @@ namespace wheel
 #ifdef SHIBO_SPEED_BENCH
     struct interrupt_sample
     {
-        uint32_t pc, ps, tick_age;
+        uint32_t pc, ps, tick_age, caller, parent;
         int32_t budget, compute;
     };
     unsigned bench_interrupts(interrupt_sample *out);

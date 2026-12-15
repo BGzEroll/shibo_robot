@@ -333,7 +333,8 @@ extern "C" void app_main()
             for(unsigned i=0;i<count;++i)
             {
                 const auto &s=samples[i];
-                printf("EPC %08lx %08lx %lu %ld %ld\n",s.pc,s.ps,s.tick_age,s.budget,s.compute);
+                printf("EPC %08lx %08lx %lu %ld %ld %08lx %08lx\n",s.pc,s.ps,s.tick_age,
+                    s.budget,s.compute,s.caller,s.parent);
                 vTaskDelay(pdMS_TO_TICKS(8));
             }
             printf("LATCH gap=%lu early=%lu tick=%lu near=%lu worst_age=%lu\n",

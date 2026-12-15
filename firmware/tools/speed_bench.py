@@ -31,7 +31,9 @@ def wait_line(port, prefix, timeout=12):
 
 
 def read_block(port, index):
-    for _ in range(15):
+    for attempt in range(24):
+        if attempt in (8,16):
+            time.sleep(.25)
         port.reset_input_buffer()
         port.write(bytes([128 + index]))
         packet = port.read(BLOCK + 4)
