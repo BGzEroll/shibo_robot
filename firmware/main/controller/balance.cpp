@@ -18,7 +18,7 @@ namespace balance
         float yaw_reference = 0.0f;
 
         // 用最近 12 个 1 kHz 轮速样本补偿实车 DMP 与编码器的相位差。
-        constexpr unsigned rate_ticks = 12;
+        constexpr unsigned rate_ticks = 4;
         constexpr float rate_delay = rate_ticks * 0.001f;
 
         struct ground_state
@@ -118,7 +118,7 @@ namespace balance
             const auto &u = counts.voltage;
             const float pitch_rate = estimate_pitch_rate(tilt, rate, speed, dt, counts);
             // 保留 10% 静态角反馈，避免完全跟随地面阻力变化。
-            const float angle = tilt - 0.90f * g.equilibrium + 0.0075f * pitch_rate;
+            const float angle = tilt - 0.90f * g.equilibrium + 0.003f * pitch_rate;
             const float target = command.linear_vel;
             const auto ref = reference_for(target, dt);
             const float metres_per_count = settings.wheel_radius_m * (6.28318530718f / 4096.0f);
@@ -160,7 +160,7 @@ namespace balance
             const float damping = 1.20f * std::clamp(g.body_speed - linear_reference, -0.05f, 0.05f);
             const float common = ref.wheel_speed + damping + wheel::pitch_gain * (angle - ref.pitch) +
                 wheel::rate_gain * (pitch_rate - ref.rate) + wheel::speed_gain * (speed - ref.wheel_speed) -
-                wheel::position_gain * position_error + wheel::integral_gain * (integral - 1.01f * ref.wheel_speed);
+                wheel::position_gain * position_error + wheel::integral_gain * integral;
 
             yaw_reference += std::clamp(command.yaw_rate - yaw_reference, -10.0f * dt, 10.0f * dt);
             const float wheel_yaw = (right - left) / 0.1142f;

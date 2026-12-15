@@ -8,7 +8,7 @@ from limit_report import ROOT, table
 
 
 def feedback(k):
-    kp, kv, ki = k/128/.0263, (k+4)/128/.0263, (2e6/262144)/.0263
+    kp, kv, ki = k/128/.0263, (k+489/64)/128/.0263, (2e6/262144)/.0263
     p, b, h, g, drag = 186, 44.5, .073, 5.2, 2.2
     a = np.array([[0,1,0,0,0],[p,0,b*(drag+kp),0,-b],[g-h*p,0,-h*b*(drag+kp),0,h*b],
                   [0,0,1,0,0],[0,0,-ki,0,0]])

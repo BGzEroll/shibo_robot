@@ -479,25 +479,34 @@ namespace mpu6050
             out.rate[i]=word(9+2*i)*(0.01745329252f/16.4f);
         }
 #endif
-        const float gravity=atan2f(-x,sqrtf(y*y+z*z));
-        static float offset, pitch;
         static unsigned n;
         static uint64_t last;
-        const float gyro=word(11)*(0.01745329252f/16.4f);
-        if(n<tuning.raw_hz)
+        static float bias[3], gx, gy, gz;
+        for(int i=0;i<3;++i)
         {
-            offset+=(gyro-offset)/float(++n);
-            pitch=gravity;
-            last=now;
-            return false;
+            const float w=word(9+2*i)*(0.01745329252f/16.4f);
+            if(n<tuning.raw_hz){bias[i]+=(w-bias[i])/(n+1);}
+            out.rate[i]=w-bias[i];
         }
         const float dt=(now-last)*1e-6f;
         last=now;
-        out.rate[1]=gyro-offset;
-        pitch+=dt*out.rate[1];
-        const float g2=x*x+y*y+z*z;
-        if(fabsf(g2-1)<0.1f){pitch+=dt/(0.35f+dt)*(gravity-pitch);}
-        out.angle[1]=pitch;
+        if(n<tuning.raw_hz)
+        {
+            ++n;
+            gx+=(x-gx)/n; gy+=(y-gy)/n; gz+=(z-gz)/n;
+            return false;
+        }
+        // 将重力向量按三轴角速率旋转，抑制加减速冲击对重力校正的污染。
+        const float wx=out.rate[0], wy=out.rate[1], wz=out.rate[2];
+        const float error=(x-gx)*(x-gx)+(y-gy)*(y-gy)+(z-gz)*(z-gz);
+        const float k=1.6f/(1.f+60.f*error);
+        const float a=gx+dt*(gy*wz-gz*wy+k*(x-gx));
+        const float b=gy+dt*(gz*wx-gx*wz+k*(y-gy));
+        const float c=gz+dt*(gx*wy-gy*wx+k*(z-gz));
+        const float norm=1.f/sqrtf(a*a+b*b+c*c);
+        gx=a*norm; gy=b*norm; gz=c*norm;
+        out.angle[0]=atan2f(gy,gz);
+        out.angle[1]=asinf(std::clamp(-gx,-1.f,1.f));
         out.timestamp_us=now;
         return true;
     }

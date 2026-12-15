@@ -31,7 +31,7 @@ extern "C" void app_main(void)
     const bool battery_ready = battery::init();
     const bool legs_ready = leg::init();
     const bool aux_ready = aux_servo::init();
-    bool sensors_ready = sensor::init();
+    bool sensors_ready = sensor::init({3,0,900,500});
     sensor::package sample{};
     if(sensors_ready)
     {

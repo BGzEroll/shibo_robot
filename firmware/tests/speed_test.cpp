@@ -37,7 +37,12 @@ int main()
     left.reset();
     assert(left.step({}, 0, 0, 1000, 3850).applied_mV == idle);
     const auto accel = left.step({0, 60}, 0, 0, 1000, 3850);
-    assert(accel.applied_mV == idle + 105);
+    assert(accel.applied_mV == idle + 102);
+    // 同速无跟踪误差时，检查分轮速度前馈、摩擦和反向对称性。
+    const auto r0 = right.step({},0,0,1000,3850).applied_mV;
+    assert(left.step({8192},8192,0,200,3850).applied_mV == idle+659);
+    assert(right.step({8192},8192,0,200,3850).applied_mV == r0+655);
+    assert(right.step({-8192},-8192,0,200,3850).applied_mV == r0-655);
     dual_drive both;
     // 单侧大幅饱和，另一侧被共模分配拉到负电压。分配应反馈到两侧积分器。
     auto clipped = both.step({{30000},-12000,0},{{1000},0,0},1000,3850);

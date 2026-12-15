@@ -74,9 +74,14 @@ namespace wheel
         if(dt)
         {
             error = target.mrad_s - speed;
+#ifndef SHIBO_SPEED_BENCH
+            const int32_t kv = motor==side::left ? 471 : 507;
+            const int32_t friction = motor==side::left ? 24 : 19;
+            const int32_t feed = ((kv * target.mrad_s) >> 6) + 217 * target.rad_s2 +
+                friction * std::clamp<int32_t>(target.mrad_s, -1000, 1000);
+#else
             int32_t feed = 4*target.mrad_s + 224*target.rad_s2 +
                 20*std::clamp<int32_t>(target.mrad_s, -1000, 1000);
-#ifdef SHIBO_SPEED_BENCH
             // 辨识值和半量速度前馈，低速用线性过渡，避免零点阶跃。
             if(setup.feed)
             {
