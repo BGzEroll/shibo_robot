@@ -1,0 +1,46 @@
+SPEED READY
+profile {'out': PosixPath('../measurements/2026-12-15-limits/quiet20'), 'group': 'rates', 'port': '/dev/ttyUSB0', 'spin': False, 'foc': 20, 'imu': 0, 'radio': True, 'stats': False, 'fast': False, 'reverse': True, 'select': None, 'tests': ['m']}
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1537
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1265
+SPEED READY2 8.333 V
+GROUP p10k42i2 Tune(pi=10, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2217604648
+multi
+ADC frames=1500 overflows=0 age=662
+SENSOR l=10056 r=8485 imu=0 retry=0 leftmax=439 imumax=0 pub=184
+CPU elapsed=1499719 idle0=1463490 idle1=883877
+ENTRY min=3813 short=0 worst=3813/1742 compute=2245 sync_total=8366071
+SLACK cycles=2071 late=0
+PROFILE p99=3200 p999=3264 sync=279 sync_max=546 missed=51 stale=0 pi=14989 heap=151504 stack=1864
+DATA 48000 2574141600 29978 0 7 82 2192 4192 900 198 889
+GROUP p5k42i2 Tune(pi=5, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 4139346265
+multi
+ADC frames=1500 overflows=0 age=666
+SENSOR l=10054 r=8484 imu=0 retry=0 leftmax=439 imumax=0 pub=186
+CPU elapsed=1499765 idle0=1463476 idle1=885579
+ENTRY min=3813 short=0 worst=3813/1742 compute=2245 sync_total=16714176
+SLACK cycles=2071 late=0
+PROFILE p99=3200 p999=3264 sync=278 sync_max=549 missed=291 stale=0 pi=22484 heap=151504 stack=1864
+DATA 48000 194341173 59958 0 7 82 2157 4541 911 192 897
+GROUP p2k42i2 Tune(pi=2, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2183233750
+multi
+ADC frames=1500 overflows=0 age=664
+SENSOR l=10052 r=8481 imu=0 retry=0 leftmax=439 imumax=0 pub=214
+CPU elapsed=1499769 idle0=1463778 idle1=887363
+ENTRY min=3813 short=0 worst=3813/1742 compute=2348 sync_total=25053787
+SLACK cycles=2071 late=0
+PROFILE p99=3200 p999=3264 sync=278 sync_max=549 missed=536 stale=0 pi=25482 heap=151504 stack=1864
+DATA 48000 2536992661 89938 0 7 82 2132 4553 911 196 891
+GROUP p1k42i2 Tune(pi=1, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 4122956326
+multi
+ADC frames=1500 overflows=0 age=662
+SENSOR l=10023 r=8455 imu=300 retry=0 leftmax=439 imumax=5270 pub=364
+CPU elapsed=1499724 idle0=1464063 idle1=870384
+ENTRY min=3813 short=0 worst=3813/1742 compute=2348 sync_total=33382229
+SLACK cycles=2071 late=0
+PROFILE p99=3200 p999=3264 sync=278 sync_max=549 missed=782 stale=0 pi=26981 heap=151504 stack=1864
+DATA 48000 3593491011 119918 0 7 82 2115 4668 911 230 903
+SPEED DONE

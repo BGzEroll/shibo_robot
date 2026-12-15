@@ -23,7 +23,7 @@ def wait_line(port, prefix, timeout=12):
         line = port.readline().decode(errors="replace").strip()
         if line.endswith("FAILED"):
             raise RuntimeError(line)
-        if line.startswith(("CPU ","PROFILE","ADC ","SENSOR ","SLACK ")) or "STS center" in line or "AS5600 " in line or " direction " in line or line.startswith(prefix):
+        if line.startswith(("CPU ","PROFILE","ADC ","SENSOR ","SLACK ","ENTRY ","LATCH ","STOP ","BUS ")) or "STS center" in line or "AS5600 " in line or " direction " in line or line.startswith(prefix):
             print(line, flush=True)
         if line.startswith(prefix):
             return line
@@ -40,7 +40,7 @@ def read_block(port, index):
     raise IOError(f"记录块 {index} 校验失败")
 
 
-def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, stats, radio, imu, ab, tune):
+def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, stats, radio, imu, ab, tune, traffic=False):
     port = serial.Serial(None, 115200, timeout=0.5, exclusive=True)
     port.dtr = port.rts = False
     port.port = device
@@ -60,6 +60,9 @@ def capture(device, output, tests, idle, sf, fth, tau, warmup, shadow, foc, pi, 
         port.write((b"DUN\n" if idle else b"SUN\n" if shadow else b"RUN\n") + bytes([sf, fth, tau // 10, foc, pi, radio, imu//500, ab]))
         wait_line(port, "SPEED READY2")
         try:
+            if traffic:
+                port.write(b"U")
+                wait_line(port, "UART ON")
             if tune is not None:
                 slot=PROFILES.index(tune)
                 port.write(bytes([ord("P"),slot]))
@@ -115,9 +118,12 @@ if __name__ == "__main__":
     parser.add_argument("--radio", action="store_true", help="开启 Wi-Fi AP 信标")
     parser.add_argument("--imu", type=int, default=0, choices=(0,500,1000))
     parser.add_argument("--ab", action="store_true")
+    parser.add_argument("--traffic", action="store_true", help="禁能 120 秒并发出 9600 字节/秒")
     parser.add_argument("--stress",action="store_true",help="强制禁能，连续运行 120 秒")
     parser.add_argument("--tune",choices=PROFILES)
     args = parser.parse_args()
+    if args.traffic:
+        args.stress = True
     if args.stress:
         args.tests, args.shadow, args.stats, args.idle=["z"],True,True,False
-    capture(args.port, args.output, args.tests, args.idle, args.sf, args.fth, args.tau, args.warmup, args.shadow, args.foc, args.pi, args.stats, args.radio, args.imu, args.ab, args.tune)
+    capture(args.port, args.output, args.tests, args.idle, args.sf, args.fth, args.tau, args.warmup, args.shadow, args.foc, args.pi, args.stats, args.radio, args.imu, args.ab, args.tune, args.traffic)

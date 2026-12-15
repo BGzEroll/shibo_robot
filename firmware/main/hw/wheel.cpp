@@ -2,6 +2,10 @@
 #include "snapshot.h"
 #include "esp_log.h"
 #include "esp_cpu.h"
+#ifdef SHIBO_SPEED_BENCH
+#include "freertos/FreeRTOS.h"
+#include "esp_freertos_hooks.h"
+#endif
 
 #include "hw/sensor.h"
 #include "hw/battery.h"
@@ -39,6 +43,10 @@ namespace wheel
 #ifdef SHIBO_SPEED_BENCH
         bool shadow = false;
         uint32_t histogram[401];
+        unsigned predict_speed = 1;
+        volatile uint32_t tick_cycle;
+        uint32_t last_latch;
+        void IRAM_ATTR record_tick(){tick_cycle = esp_cpu_get_cycle_count();}
 #endif
 
         struct context
@@ -365,8 +373,15 @@ namespace wheel
             if(!commands.read(current,&command_seq)){++stats.retries;}
             if(!sensor::read_encoders(enc)){++stats.retries;}
             const uint32_t cost = esp_cpu_get_cycle_count()-sync;
-            const auto lp = sensor::predict(enc.left_encoder, load);
-            const auto rp = sensor::predict(enc.right_encoder, load);
+            auto lp = sensor::predict(enc.left_encoder, load);
+            auto rp = sensor::predict(enc.right_encoder, load);
+#ifdef SHIBO_SPEED_BENCH
+            if(current.active == mode::velocity && !predict_speed)
+            {
+                lp.speed_mrad_s = enc.left_encoder.speed_mrad_s;
+                rp.speed_mrad_s = enc.right_encoder.speed_mrad_s;
+            }
+#endif
             const int ls=settings.left_wheel_direction*left.direction;
             const int rs=settings.right_wheel_direction*right.direction;
             // 命令写者与 ISR 均在 core 0，进入 ISR 后不会出现更新的任务命令。
@@ -451,8 +466,28 @@ namespace wheel
                 stats.min_cycles=slack;
                 stats.worst_budget=budget;
                 stats.worst_compute=elapsed;
+#ifdef SHIBO_SPEED_BENCH
+                stats.worst_tick_age=sampled_cycles-tick_cycle;
+#endif
             }
             if(slack<=0){++stats.cycle_late;}
+#ifdef SHIBO_SPEED_BENCH
+            // 相位反推装载点，跨整周期的晚进入不会被下一周期的正余量掩盖。
+            const uint32_t latch = sampled_cycles + budget;
+            const uint32_t interval_cycles = latch-last_latch;
+            const uint32_t expected = 12000*foc_div;
+            if(last_commit_us)
+            {
+                if(interval_cycles > expected+6000){++stats.gaps;}
+                if(interval_cycles < expected-6000){++stats.early;}
+            }
+            last_latch = latch;
+            if(sampled_cycles-tick_cycle < 6000)
+            {
+                ++stats.near_tick;
+                if(budget<3600){++stats.short_near_tick;}
+            }
+#endif
             const uint64_t committed = sys_time::get_us_tick();
             const int32_t margin = int32_t(load-committed);
             if(!left.enabled && !enable_after_us){enable_after_us = committed+PWM_PERIOD_US+1;}
@@ -513,8 +548,15 @@ namespace wheel
     }
 
 #ifdef SHIBO_SPEED_BENCH
+    void bench_rate(unsigned pi, unsigned prediction)
+    {
+        pi_div = 20 / foc_div / pi;
+        predict_speed = prediction;
+    }
+
     bool bench_init(const config &cfg, rates clock, bool dry)
     {
+        ESP_ERROR_CHECK(esp_register_freertos_tick_hook_for_cpu(record_tick,0));
         foc_div = 20/clock.foc_khz;
         pi_div = clock.foc_khz/clock.pi_khz;
         if(!dry){return init(cfg);}

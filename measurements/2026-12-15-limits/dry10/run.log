@@ -1,0 +1,28 @@
+SPEED READY
+profile {'out': PosixPath('../measurements/2026-12-15-limits/dry10'), 'group': 'rates', 'port': '/dev/ttyUSB0', 'spin': False, 'foc': 10, 'imu': 0, 'radio': True, 'fast': True, 'reverse': False, 'select': None, 'tests': ['m']}
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1536
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1266
+SPEED READY2 8.333 V
+GROUP p1k42i2 Tune(pi=1, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 4122956326
+multi
+ADC frames=1500 overflows=0 age=579
+SENSOR l=10104 r=8530 imu=0 retry=0 leftmax=464 imumax=0 pub=180
+CPU elapsed=1499544 idle0=1463767 idle1=856620
+SLACK cycles=3262 late=0
+PROFILE p99=3296 p999=4544 sync=290 sync_max=551 missed=14 stale=0 pi=1499 heap=151504 stack=1864
+DATA 48000 3682716511 14989 0 12 126 2162 4729 910 194 847
+Traceback (most recent call last):
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/limit_bench.py", line 157, in <module>
+    run(p.parse_args())
+    ~~~^^^^^^^^^^^^^^^^
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/limit_bench.py", line 136, in run
+    data = segment(port, k)
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/limit_bench.py", line 91, in segment
+    data = b"".join(read_block(port, i) for i in range(int(size) // BLOCK))
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/limit_bench.py", line 91, in <genexpr>
+    data = b"".join(read_block(port, i) for i in range(int(size) // BLOCK))
+                    ~~~~~~~~~~^^^^^^^^^
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/speed_bench.py", line 40, in read_block
+    raise IOError(f"记录块 {index} 校验失败")
+OSError: 记录块 0 校验失败

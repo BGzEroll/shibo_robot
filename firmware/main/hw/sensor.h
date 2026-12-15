@@ -40,6 +40,9 @@ namespace sensor
         uint32_t left, right, imu, retries, left_max_us, imu_max_us, publish_max_us;
     };
     counters get_counters();
+#ifdef SHIBO_SPEED_BENCH
+    void bench_observer(unsigned mode, unsigned tau_us);
+#endif
     bool init(options settings = {});
     bool read_encoders(encoders &out);
     encoders get_encoders();

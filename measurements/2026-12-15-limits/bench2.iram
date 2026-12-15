@@ -1,0 +1,45 @@
+4008426c l     F .iram0.text	000000d2 wheel::(anonymous namespace)::on_pwm_empty(mcpwm_timer_t*, mcpwm_timer_event_data_t const*, void*)
+40083830 l     F .iram0.text	00000a39 wheel::(anonymous namespace)::update(bool)
+400837ec g     F .iram0.text	00000044 sensor::read_encoders(sensor::encoders&)
+40084580 g     F .iram0.text	00000032 wheel::normalize_mV(long, long)
+40084474 g     F .iram0.text	0000010c wheel::modulate(long, unsigned short)
+4008490c g     F .iram0.text	000000fb wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long)
+40084600 g     F .iram0.text	000001d3 wheel::speed_loop::request(wheel::speed_target, long, unsigned short, bool)
+400847d4 g     F .iram0.text	00000136 wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long)
+4008348c g     F .iram0.text	00000046 i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*)
+400845d4 l     F .iram0.text	0000002a battery::(anonymous namespace)::done(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*)
+400845b4 l     F .iram0.text	00000020 battery::(anonymous namespace)::lost(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*)
+4008e20c g     F .iram0.text	000001a8 vTaskGenericNotifyGiveFromISR
+4008347c g     F .iram0.text	0000000f sys_time::get_us_tick()
+40089b08 l     F .iram0.text	000002d2 i2c_master_isr_handler_default
+40089eec l     F .iram0.text	00000107 s_i2c_send_command_async
+40089ff4 l     F .iram0.text	00000373 s_i2c_start_end_command
+40089ddc l     F .iram0.text	0000010d s_i2c_read_command
+4008a368 l     F .iram0.text	00000162 s_i2c_write_command
+4008a638 g     F .iram0.text	00000016 i2c_hal_master_trans_start
+4008df10 g     F .iram0.text	000000e6 xQueueGenericSendFromISR
+4008dff8 g     F .iram0.text	000000ac xQueueGiveFromISR
+4008e0a4 g     F .iram0.text	00000090 xQueueReceiveFromISR
+3ffc0b60 l     O .dram0.data	00000200 wheel::rack_mV
+3ffc0960 l     O .dram0.data	00000200 wheel::ripple_mV
+battery::(anonymous namespace)::done(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*) 调用 4008347c <sys_time::get_us_tick()>
+i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*) 调用 4008347c <sys_time::get_us_tick()>
+i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*) 调用 4008dba4 <_frxt_setup_switch>
+i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*) 调用 4008e65c <xTaskGenericNotifyFromISR>
+sensor::read_encoders(sensor::encoders&) 调用 4000c2c8 <memcpy>
+sys_time::get_us_tick() 调用 400831a8 <esp_timer_get_time>
+vTaskGenericNotifyGiveFromISR 调用 4008c92c <__assert_func>
+vTaskGenericNotifyGiveFromISR 调用 4008d8f8 <vPortExitCritical>
+vTaskGenericNotifyGiveFromISR 调用 4008d9a0 <xPortEnterCriticalTimeout>
+vTaskGenericNotifyGiveFromISR 调用 4008e134 <prvIsYieldRequiredSMP>
+wheel::(anonymous namespace)::on_pwm_empty(mcpwm_timer_t*, mcpwm_timer_event_data_t const*, void*) 调用 40083830 <wheel::(anonymous namespace)::update(bool)>
+wheel::(anonymous namespace)::on_pwm_empty(mcpwm_timer_t*, mcpwm_timer_event_data_t const*, void*) 调用 4008e20c <vTaskGenericNotifyGiveFromISR>
+wheel::(anonymous namespace)::update(bool) 调用 4000c2c8 <memcpy>
+wheel::(anonymous namespace)::update(bool) 调用 4008347c <sys_time::get_us_tick()>
+wheel::(anonymous namespace)::update(bool) 调用 400837ec <sensor::read_encoders(sensor::encoders&)>
+wheel::(anonymous namespace)::update(bool) 调用 40084474 <wheel::modulate(long, unsigned short)>
+wheel::(anonymous namespace)::update(bool) 调用 40084580 <wheel::normalize_mV(long, long)>
+wheel::(anonymous namespace)::update(bool) 调用 4008490c <wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long)>
+wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long) 调用 40084600 <wheel::speed_loop::request(wheel::speed_target, long, unsigned short, bool)>
+wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long) 调用 400847d4 <wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long)>
+wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long) 调用 4000ca84 <__divdi3>

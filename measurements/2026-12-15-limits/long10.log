@@ -1,0 +1,20 @@
+SPEED READY
+profile False 3 0 900 0 True 10 2 True 0 False
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1536
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1265
+SPEED READY2 8.333 V
+TUNE 5
+dry120s
+ADC frames=57068 overflows=0 age=641
+SENSOR l=382359 r=322587 imu=8063 retry=0 leftmax=388 imumax=5344 pub=381
+CPU elapsed=57067625 idle0=55404962 idle1=32610647
+Traceback (most recent call last):
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/speed_bench.py", line 123, in <module>
+    parser.add_argument("--tune",choices=PROFILES)
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/speed_bench.py", line 73, in capture
+    print(TESTS.get(key,"dry120s"), flush=True)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/bgzerol/.codex/worktrees/shibo-speed/shibo_robot/firmware/tools/speed_bench.py", line 25, in wait_line
+    raise RuntimeError(line)
+RuntimeError: SAMPLE FAILED

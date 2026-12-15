@@ -11,6 +11,7 @@
 #include "esp_system.h"
 #include "esp_wifi.h"
 #include "esp_random.h"
+#include "soc/i2c_struct.h"
 #include "esp_event.h"
 #include "freertos/idf_additions.h"
 #include "freertos/FreeRTOS.h"
@@ -81,6 +82,7 @@ namespace
 
     int16_t milli(float value){return static_cast<int16_t>(lroundf(1000.0f * value));}
 
+    bool traffic = false;
     bool run(char test)
     {
         wheel::feedback feedback{};
@@ -91,7 +93,7 @@ namespace
         for(int k=0; k<periods*samples; ++k)
         {
             const int i=k%samples;
-            const char trajectory=test=='z' ? "lsfre"[k/samples%5] : test;
+            const char trajectory=test=='v' ? 'f' : test=='z' ? "lsfre"[k/samples%5] : test;
             wheel::wait_tick();
             const auto enc = sensor::get_encoders();
             const auto bus = battery::get();
@@ -99,6 +101,17 @@ namespace
             if(!bus.valid || bus.low || now - last > 5000 ||
                now - enc.left_encoder.timestamp_us > 5000 || now - enc.right_encoder.timestamp_us > 5000)
             {
+                wheel::set_target(0,0,false,0);
+                const uint32_t right_status = I2C1.status_reg.val;
+                const uint32_t right_irq = I2C1.int_status.val;
+                printf("STOP dt=%lu left=%lu right=%lu adc=%lu valid=%d low=%d mv=%ld\n",
+                    uint32_t(now-last),uint32_t(now-enc.left_encoder.timestamp_us),
+                    uint32_t(now-enc.right_encoder.timestamp_us),uint32_t(now)-bus.timestamp_us,
+                    int(bus.valid),int(bus.low),bus.bus_mV);
+                vTaskDelay(pdMS_TO_TICKS(20));
+                const auto recovered = sensor::get_encoders();
+                printf("BUS status=%lx irq=%lx right_progress=%lu\n",right_status,right_irq,
+                    uint32_t(recovered.right_encoder.timestamp_us-enc.right_encoder.timestamp_us));
                 return false;
             }
             left_age_us = std::max<uint32_t>(left_age_us, now - enc.left_encoder.timestamp_us);
@@ -111,11 +124,26 @@ namespace
             const auto r = reference(trajectory, i, true);
             const auto &u = feedback.voltage.left, &v = feedback.voltage.right;
             wheel::set_velocity(l, r, bus.bus_mV);
+            if(traffic && k%10==0)
+            {
+                // 禁能测算模式，100 Hz、每帧 96 字节，UART 线路占用约 83%。
+                static constexpr char payload[] =
+                    "012345678901234567890123456789012345678901234567"
+                    "01234567890123456789012345678901234567890123456\n";
+                uart_write_bytes(UART_NUM_0,payload,sizeof(payload)-1);
+            }
             const auto supply=feedback.bus_mV>0 ? feedback.bus_mV : bus.bus_mV;
             trace[i] = {static_cast<uint32_t>(now), count.left, count.right,
                 static_cast<int16_t>(speed.left), static_cast<int16_t>(speed.right), int16_t(feedback.left_ref.mrad_s), int16_t(feedback.right_ref.mrad_s),
                 int16_t(u.applied_mV), int16_t(v.applied_mV), int16_t(u.requested_mV), int16_t(v.requested_mV),
                 uint16_t(supply), uint16_t(std::min(ceiling,wheel::linear_limit_mV(supply)))};
+            if(test=='v')
+            {
+                trace[i].left_request = bus.frame_mV;
+                trace[i].right_request = uint32_t(now)-bus.timestamp_us;
+                trace[i].bus_mV = bus.bus_mV;
+                trace[i].limit_mV = uint16_t(bus.frames);
+            }
         }
         return true;
     }
@@ -229,6 +257,26 @@ extern "C" void app_main()
             uart_write_bytes(UART_NUM_0, &crc, sizeof(crc));
             continue;
         }
+        if(test=='U' && mode=='S'){traffic=true;puts("UART ON");continue;}
+        if(test=='K' && !idle)
+        {
+            // 每次只在上一段已撤使能后改参数。分频器和积分在下一次进入速度模式时复位。
+            wheel::experiment cfg;
+            auto raw = reinterpret_cast<uint8_t *>(&cfg);
+            for(size_t i=0; i<sizeof(cfg); ++i){raw[i]=receive();}
+            uint32_t crc=0;
+            for(unsigned i=0; i<4; ++i){crc |= uint32_t(receive())<<(8*i);}
+            if(crc!=esp_rom_crc32_le(0,raw,sizeof(cfg)) ||
+                (cfg.pi!=1 && cfg.pi!=2 && cfg.pi!=5 && cfg.pi!=10) ||
+                cfg.kp[0]>60 || cfg.kp[1]>60 || cfg.ki[0]>6 || cfg.ki[1]>6 ||
+                cfg.tau10<30 || cfg.observer>5){puts("CONFIG FAILED");break;}
+            wheel::bench_rate(cfg.pi,cfg.prediction);
+            wheel::bench_tune(cfg);
+            sensor::bench_observer(cfg.observer,10*cfg.tau10);
+            vTaskDelay(pdMS_TO_TICKS(80));
+            printf("CONFIG %lu\n",static_cast<unsigned long>(crc));
+            continue;
+        }
         if(test=='P' && !started)
         {
             const unsigned selection=receive();
@@ -242,7 +290,7 @@ extern "C" void app_main()
         if(test=='?'){puts(header);continue;}
         if(test == 'q'){break;}
         if(test=='z' && mode!='S'){break;}
-        if(!test || !std::strchr("lsfdrabcexghijzm",test)){continue;}
+        if(!test || !std::strchr("lsfdrabcexghijzmv",test)){continue;}
         started=true;
         const auto before=sensor::get_counters();
         const auto adc_start = battery::get();
@@ -267,6 +315,13 @@ extern "C" void app_main()
         if(stats.updates)
         {
             vTaskDelay(pdMS_TO_TICKS(8));
+            printf("LATCH gap=%lu early=%lu tick=%lu near=%lu worst_age=%lu\n",
+                stats.gaps,stats.early,stats.near_tick,stats.short_near_tick,stats.worst_tick_age);
+            vTaskDelay(pdMS_TO_TICKS(12));
+            printf("ENTRY min=%lu short=%lu worst=%lu/%lu compute=%lu sync_total=%llu\n",
+                stats.min_budget,stats.entry_under_15us,stats.worst_budget,stats.worst_compute,
+                stats.max_compute,stats.sync_cycles);
+            vTaskDelay(pdMS_TO_TICKS(12));
             printf("SLACK cycles=%ld late=%lu\n",stats.min_cycles,stats.cycle_late);
             vTaskDelay(pdMS_TO_TICKS(16));
             printf("PROFILE p99=%lu p999=%lu sync=%lu sync_max=%lu missed=%lu stale=%lu pi=%lu heap=%lu stack=%u\n",

@@ -1,0 +1,42 @@
+SPEED READY
+profile {'out': PosixPath('../measurements/2026-12-15-limits/quiet10'), 'group': 'rates', 'port': '/dev/ttyUSB0', 'spin': False, 'foc': 10, 'imu': 0, 'radio': True, 'fast': False, 'reverse': False, 'select': None, 'tests': ['m']}
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1538
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1265
+SPEED READY2 8.330 V
+GROUP p1k42i2 Tune(pi=1, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 4122956326
+multi
+ADC frames=1500 overflows=0 age=649
+SENSOR l=10094 r=8512 imu=0 retry=0 leftmax=464 imumax=0 pub=184
+CPU elapsed=1499667 idle0=1464873 idle1=847396
+SLACK cycles=2875 late=0
+PROFILE p99=3808 p999=4800 sync=293 sync_max=551 missed=29 stale=0 pi=1499 heap=151504 stack=1960
+DATA 48000 342757438 14990 0 11 125 2183 4837 891 191 836
+GROUP p2k42i2 Tune(pi=2, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2183233750
+multi
+ADC frames=1499 overflows=0 age=638
+SENSOR l=10092 r=8515 imu=0 retry=0 leftmax=464 imumax=0 pub=184
+CPU elapsed=1499350 idle0=1464888 idle1=849901
+SLACK cycles=2875 late=0
+PROFILE p99=3808 p999=4736 sync=294 sync_max=551 missed=206 stale=0 pi=4497 heap=151504 stack=1960
+DATA 48000 3812823229 29980 0 11 126 2195 5390 901 190 832
+GROUP p5k42i2 Tune(pi=5, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 4139346265
+multi
+ADC frames=1500 overflows=0 age=639
+SENSOR l=9991 r=8415 imu=0 retry=0 leftmax=464 imumax=0 pub=184
+CPU elapsed=1499736 idle0=1464244 idle1=849374
+SLACK cycles=2764 late=0
+PROFILE p99=3328 p999=4672 sync=294 sync_max=551 missed=393 stale=0 pi=11992 heap=151504 stack=1960
+DATA 48000 2443236948 44970 0 10 126 2223 5390 901 177 834
+GROUP p10k42i2 Tune(pi=10, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2217604648
+multi
+ADC frames=1499 overflows=0 age=638
+SENSOR l=10005 r=8428 imu=300 retry=0 leftmax=464 imumax=5312 pub=373
+CPU elapsed=1499302 idle0=1464411 idle1=823975
+SLACK cycles=2764 late=0
+PROFILE p99=3584 p999=4896 sync=293 sync_max=551 missed=603 stale=0 pi=26982 heap=151504 stack=1960
+DATA 48000 2656589189 59960 0 10 126 2275 5718 905 253 885
+SPEED DONE

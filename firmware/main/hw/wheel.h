@@ -29,6 +29,10 @@ namespace wheel
         uint32_t min_budget = 0, max_compute = 0, entry_under_15us = 0;
         uint32_t worst_budget = 0, worst_compute = 0;
         uint64_t sync_cycles = 0;
+#ifdef SHIBO_SPEED_BENCH
+        uint32_t gaps = 0, early = 0, near_tick = 0, short_near_tick = 0;
+        uint32_t worst_tick_age = 0;
+#endif
     };
 
     enum class mode : uint32_t { disabled, voltage, velocity };
@@ -58,6 +62,7 @@ namespace wheel
     void set_velocity(speed_target l, speed_target r, int32_t bus_mV, int32_t limit_mV = INT32_MAX);
     void wait_tick();
 #ifdef SHIBO_SPEED_BENCH
+    void bench_rate(unsigned pi, unsigned prediction);
     bool bench_init(const config &settings, rates clock, bool shadow);
 #endif
     bool init(const config &settings = {});

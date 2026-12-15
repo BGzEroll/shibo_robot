@@ -17,6 +17,15 @@
 #include "freertos/task.h"
 
 static sensor::options tuning;
+#ifdef SHIBO_SPEED_BENCH
+#include <atomic>
+#include "bench_observer.h"
+static std::atomic<uint32_t> observer;
+void sensor::bench_observer(unsigned mode, unsigned tau_us)
+{
+    observer.store((mode << 16) | tau_us, std::memory_order_relaxed);
+}
+#endif
 
 namespace mpu6050
 {
@@ -258,6 +267,9 @@ namespace as5600
             int32_t acceleration = 0;
             // 只保存相对于最新计数的残差，避免多圈单精度位置丢位。
             float residual = 0, velocity = 0;
+#ifdef SHIBO_SPEED_BENCH
+            sensor::bench_estimator estimator;
+#endif
         };
 
         state left;
@@ -311,10 +323,22 @@ namespace as5600
                     encoder.first = encoder.second = {};
                     encoder.acceleration = 0;
                     encoder.residual = encoder.velocity = 0;
+#ifdef SHIBO_SPEED_BENCH
+                    encoder.estimator = {};
+#endif
                 }
                 else if(dt_us != 0)
                 {
                     const int32_t old = encoder.second.value;
+#ifdef SHIBO_SPEED_BENCH
+                    const auto cfg = observer.load(std::memory_order_relaxed);
+                    if(cfg >> 16)
+                    {
+                        const float speed = encoder.estimator.step(cfg, delta, dt_us);
+                        encoder.second.value = lroundf(speed * 1000);
+                    }
+                    else
+#endif
                     if(tuning.alpha_beta)
                     {
                         // 残差单位 nrad，速度 mrad/s。两个离散极点均为 1-h。
@@ -346,6 +370,12 @@ namespace as5600
 
             data.accel_rad_s2 = encoder.acceleration;
             data.interval_us = interval;
+#ifdef SHIBO_SPEED_BENCH
+            if(observer.load(std::memory_order_relaxed) >> 16)
+            {
+                data.phase_correction = lroundf(encoder.estimator.offset * (16000000.f/SPEED_SCALE));
+            }
+#endif
             if(tuning.alpha_beta){data.phase_correction=lroundf(encoder.residual*(16.f/SPEED_SCALE));}
             return data;
         }

@@ -1,0 +1,113 @@
+SPEED READY
+profile {'out': PosixPath('../measurements/2026-12-15-limits/A10'), 'group': 'rates', 'port': '/dev/ttyUSB0', 'spin': True, 'foc': 10, 'imu': 0, 'radio': False, 'stats': False, 'reverse': False, 'select': None, 'tests': ['m', 'l', 'f']}
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1539
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1267
+STS center: L 2493 -> 2048, R 1593 -> 2048
+I (5469) wheel: GPIO 22 direction 1 zero 45188/65536
+I (8105) wheel: GPIO 12 direction -1 zero 44715/65536
+SPEED READY2 8.336 V
+GROUP p1k42i2 Tune(pi=1, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 4122956326
+multi
+ADC frames=1500 overflows=0 age=81
+SENSOR l=10037 r=8459 imu=0 retry=0 leftmax=407 imumax=0 pub=189
+CPU elapsed=1499635 idle0=1430386 idle1=851329
+ENTRY min=5016 short=0 worst=5016/1508 compute=2013 sync_total=4376679
+SLACK cycles=3508 late=0
+PROFILE p99=3328 p999=3616 sync=291 sync_max=556 missed=30 stale=0 pi=1499 heap=192076 stack=1880
+DATA 48000 2945598313 14989 0 13 124 2160 5001 898 205 895
+slow
+ADC frames=1500 overflows=0 age=130
+SENSOR l=10035 r=8461 imu=0 retry=0 leftmax=407 imumax=0 pub=189
+CPU elapsed=1499860 idle0=1431781 idle1=865381
+ENTRY min=4218 short=0 worst=4218/1451 compute=2271 sync_total=8759364
+SLACK cycles=2767 late=0
+PROFILE p99=3328 p999=3616 sync=292 sync_max=598 missed=233 stale=0 pi=2998 heap=192076 stack=1880
+DATA 48000 3316755738 29979 0 11 150 2158 5001 909 216 921
+fast
+ADC frames=1500 overflows=0 age=227
+SENSOR l=10013 r=8436 imu=300 retry=0 leftmax=407 imumax=5323 pub=324
+CPU elapsed=1499714 idle0=1432004 idle1=866877
+ENTRY min=3549 short=1 worst=3549/1595 compute=2271 sync_total=13132540
+SLACK cycles=1954 late=0
+PROFILE p99=3328 p999=3584 sync=292 sync_max=598 missed=392 stale=0 pi=4497 heap=192076 stack=1880
+DATA 48000 120665558 44969 0 7 150 2158 5001 909 254 908
+GROUP p2k42i2 Tune(pi=2, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2183233750
+multi
+ADC frames=1500 overflows=0 age=252
+SENSOR l=10051 r=8477 imu=300 retry=0 leftmax=407 imumax=5323 pub=324
+CPU elapsed=1499664 idle0=1433187 idle1=874507
+ENTRY min=3249 short=4 worst=3249/1646 compute=2271 sync_total=17473361
+SLACK cycles=1603 late=0
+PROFILE p99=3296 p999=3552 sync=291 sync_max=598 missed=615 stale=0 pi=7495 heap=192076 stack=1880
+DATA 48000 3901488444 59959 0 6 150 2163 5001 909 209 893
+slow
+ADC frames=1500 overflows=0 age=228
+SENSOR l=10059 r=8487 imu=300 retry=0 leftmax=407 imumax=5323 pub=324
+CPU elapsed=1499153 idle0=1432455 idle1=873960
+ENTRY min=3168 short=11 worst=3177/1662 compute=2271 sync_total=21822705
+SLACK cycles=1515 late=0
+PROFILE p99=3296 p999=3776 sync=291 sync_max=598 missed=832 stale=0 pi=10493 heap=192076 stack=1880
+DATA 48000 713563001 74949 0 5 150 2166 5001 909 254 899
+fast
+ADC frames=1499 overflows=0 age=228
+SENSOR l=10045 r=8472 imu=300 retry=0 leftmax=407 imumax=5323 pub=324
+CPU elapsed=1499115 idle0=1432913 idle1=866209
+ENTRY min=3168 short=11 worst=3177/1662 compute=2271 sync_total=26146073
+SLACK cycles=1515 late=0
+PROFILE p99=3264 p999=3776 sync=290 sync_max=598 missed=1141 stale=0 pi=13491 heap=192076 stack=1880
+DATA 48000 1064127978 89939 0 5 150 2168 5001 909 207 893
+GROUP p5k42i2 Tune(pi=5, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 4139346265
+multi
+ADC frames=1500 overflows=0 age=229
+SENSOR l=10050 r=8483 imu=300 retry=0 leftmax=407 imumax=5323 pub=324
+CPU elapsed=1500094 idle0=1433984 idle1=866415
+ENTRY min=3168 short=12 worst=3207/1826 compute=2271 sync_total=30493057
+SLACK cycles=1381 late=0
+PROFILE p99=3264 p999=4000 sync=290 sync_max=598 missed=1323 stale=0 pi=20986 heap=192076 stack=1880
+DATA 48000 1710855229 104929 0 5 150 2184 5001 909 215 894
+slow
+ADC frames=1500 overflows=0 age=210
+SENSOR l=10047 r=8477 imu=300 retry=0 leftmax=407 imumax=5323 pub=324
+CPU elapsed=1499406 idle0=1434114 idle1=864471
+ENTRY min=3165 short=14 worst=3171/1844 compute=2271 sync_total=34843449
+SLACK cycles=1327 late=0
+PROFILE p99=3264 p999=4000 sync=290 sync_max=598 missed=1541 stale=0 pi=28481 heap=192076 stack=1880
+DATA 48000 463456323 119919 0 5 150 2195 5001 909 239 894
+fast
+ADC frames=1500 overflows=0 age=235
+SENSOR l=10048 r=8472 imu=300 retry=0 leftmax=407 imumax=5323 pub=324
+CPU elapsed=1499570 idle0=1434556 idle1=873986
+ENTRY min=3165 short=14 worst=3171/1844 compute=2271 sync_total=39184217
+SLACK cycles=1327 late=0
+PROFILE p99=3264 p999=3904 sync=290 sync_max=598 missed=1734 stale=0 pi=35976 heap=192076 stack=1880
+DATA 48000 956110178 134909 0 5 150 2204 5001 909 207 751
+GROUP p10k42i2 Tune(pi=10, kl=42, kr=42, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2217604648
+multi
+ADC frames=1500 overflows=0 age=228
+SENSOR l=10034 r=8465 imu=300 retry=0 leftmax=407 imumax=5323 pub=324
+CPU elapsed=1499352 idle0=1434633 idle1=872683
+ENTRY min=3165 short=18 worst=3171/1844 compute=2271 sync_total=43531710
+SLACK cycles=1327 late=0
+PROFILE p99=3392 p999=4064 sync=290 sync_max=598 missed=1907 stale=0 pi=50966 heap=192076 stack=1880
+DATA 48000 325576570 149899 0 5 150 2227 5048 909 241 913
+slow
+ADC frames=1500 overflows=0 age=230
+SENSOR l=10049 r=8476 imu=300 retry=0 leftmax=407 imumax=5323 pub=324
+CPU elapsed=1499925 idle0=1433511 idle1=871076
+ENTRY min=3165 short=18 worst=3171/1844 compute=2271 sync_total=47873682
+SLACK cycles=1327 late=0
+PROFILE p99=3456 p999=4096 sync=290 sync_max=598 missed=2048 stale=0 pi=65956 heap=192076 stack=1880
+DATA 48000 1480990697 164889 0 3 150 2244 5134 909 220 891
+fast
+ADC frames=1500 overflows=0 age=218
+SENSOR l=10044 r=8475 imu=300 retry=0 leftmax=407 imumax=5323 pub=324
+CPU elapsed=1499418 idle0=1432892 idle1=873608
+ENTRY min=3165 short=20 worst=3171/1844 compute=2271 sync_total=52217905
+SLACK cycles=1327 late=0
+PROFILE p99=3456 p999=4096 sync=290 sync_max=598 missed=2220 stale=0 pi=80946 heap=192076 stack=1880
+DATA 48000 3953809314 179879 0 3 150 2260 5940 909 219 893
+SPEED DONE

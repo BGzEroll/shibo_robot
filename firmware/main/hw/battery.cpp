@@ -90,6 +90,9 @@ namespace battery
                     int mv=0;
                     ESP_ERROR_CHECK(adc_cali_raw_to_voltage(calibration,(sum+10)/20,&mv));
                     const int32_t bus=int32_t(mv*board::bus_voltage_ratio+0.5f);
+#ifdef SHIBO_SPEED_BENCH
+                    s.frame_mV=bus;
+#endif
                     // Q8，调制用两帧平滑，低压判定单独约 32 ms。
                     if(!fast){fast=slow=bus<<8;}
                     fast+=((bus<<8)-fast)/2;
