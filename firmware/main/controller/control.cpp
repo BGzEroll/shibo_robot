@@ -95,10 +95,10 @@ namespace control
                 next.source = input.fresh ? input.source : input_source::NONE;
                 next.max_period_us = max_period_us;
                 feedback &measured = next.measured;
-                measured.pitch_rad = snapshot.imu.angle[1];
-                measured.pitch_rate = snapshot.imu.rate[1];
-                measured.yaw_rate = snapshot.imu.rate[2];
-                measured.roll_angle = snapshot.imu.angle[0];
+                measured.pitch_rad = snapshot.imu.pitch;
+                measured.pitch_rate = snapshot.imu.pitch_rate;
+                measured.yaw_rate = snapshot.imu.yaw_rate;
+                measured.roll_angle = snapshot.imu.roll;
                 // 与平均积分取同一装载帧。独立的 IMU/编码器看门狗仍检查原始完成时间。
                 const bool coherent = actuator.load_us && actuator.load_us <= sampled_us+50 &&
                     sampled_us <= actuator.load_us+1500 && !actuator.faults;

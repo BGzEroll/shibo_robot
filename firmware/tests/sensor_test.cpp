@@ -170,7 +170,7 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
         assert(sensor::right_max_interval_us()>=5000 && sensor::right_max_interval_us()<6000);
         assert(std::abs(sample.imu.rate[1]-16*0.0174533f/16.4f)<.0001f);
         assert(std::abs(sample.imu.rate[0])<.0001f);
-        assert(sample.imu.angle[1]>.005f && sample.imu.angle[1]<.02f);
+        assert(sample.imu.pitch>.005f && sample.imu.pitch<.02f);
         throw finished{};
     }
     uint64_t next = clock_us + timeout * 1000;

@@ -109,9 +109,9 @@ namespace monitor
                 // 未执行上电对齐时没有控制快照，仍报告真实姿态供移车判断。
                 if(control_status.state == control::arm_state::init_failed && sensor::get_package(snapshot))
                 {
-                    control_status.measured.pitch_rad = snapshot.imu.angle[1];
-                    control_status.measured.pitch_rate = snapshot.imu.rate[1];
-                    control_status.measured.yaw_rate = snapshot.imu.rate[2];
+                    control_status.measured.pitch_rad = snapshot.imu.pitch;
+                    control_status.measured.pitch_rate = snapshot.imu.pitch_rate;
+                    control_status.measured.yaw_rate = snapshot.imu.yaw_rate;
                     control_status.timestamp_us = snapshot.imu.timestamp_us;
                     control_status.bus_V = battery::get().voltage_V;
                 }

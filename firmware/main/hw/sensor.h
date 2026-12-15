@@ -3,17 +3,10 @@
 
 #include <stdint.h>
 #include "rotor.h"
+#include "attitude.h"
 
 namespace sensor
 {
-    struct imu_data
-    {
-        uint64_t timestamp_us = 0;
-
-        float rate[3] = {}; // rad/s
-        float angle[3] = {};
-    };
-
     struct encoders
     {
         encoder_data left_encoder, right_encoder;

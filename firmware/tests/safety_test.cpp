@@ -76,31 +76,31 @@ namespace sensor
     {
         out = {};
         out.imu.timestamp_us = clock_us;
-        if((tick_ms >= 3500 && tick_ms < 3510) || tick_ms == 5050){out.imu.angle[1] = settings.trip_pitch_rad + 0.01f;}
-        if(tick_ms >= 6650){out.imu.angle[1] = -0.51f;}
+        if((tick_ms >= 3500 && tick_ms < 3510) || tick_ms == 5050){out.imu.pitch = settings.trip_pitch_rad + 0.01f;}
+        if(tick_ms >= 6650){out.imu.pitch = -0.51f;}
         if(settings.motor.left_wheel_direction == 1 && tick_ms >= 6830)
         {
             const uint32_t elapsed = std::min(128U, tick_ms - 6830);
-            out.imu.angle[1] = -0.51f + elapsed * 0.004f;
-            if(elapsed < 128){out.imu.rate[1] = 4.0f;}
+            out.imu.pitch = -0.51f + elapsed * 0.004f;
+            if(elapsed < 128){out.imu.pitch_rate = 4.0f;}
             if(elapsed >= 40 && elapsed <= 50){out.left_encoder.speed_mrad_s = -53000;}
         }
         // 两侧越过实际倒伏角；在边界以内的快速摆动与轮速峰值不能判倒。
         if(settings.motor.left_wheel_direction == -1 && tick_ms >= 6960)
         {
-            out.imu.angle[1] = -0.70f;
+            out.imu.pitch = -0.70f;
         }
         if(tick_ms >= 3850 && tick_ms < 3980)
         {
-            out.imu.angle[1] = 0.51f;
-            out.imu.rate[1] = tick_ms < 3910 ? 5.f : -5.f;
+            out.imu.pitch = 0.51f;
+            out.imu.pitch_rate = tick_ms < 3910 ? 5.f : -5.f;
             out.left_encoder.speed_mrad_s = settings.motor.left_wheel_direction * 40000;
             out.right_encoder.speed_mrad_s = -settings.motor.right_wheel_direction * 40000;
         }
         if(tick_ms >= 6650 && settings.motor.right_wheel_direction == 1)
         {
-            out.imu.angle[1] = -out.imu.angle[1];
-            out.imu.rate[1] = -out.imu.rate[1];
+            out.imu.pitch = -out.imu.pitch;
+            out.imu.pitch_rate = -out.imu.pitch_rate;
             out.left_encoder.speed_mrad_s = -out.left_encoder.speed_mrad_s;
         }
         if(tick_ms >= 7230 && tick_ms < 7260)
@@ -110,18 +110,18 @@ namespace sensor
         }
         if(tick_ms >= 7280 && settings.motor.right_wheel_direction == -1)
         {
-            out.imu.angle[1] = tick_ms < 7300 ? -0.23f : -0.45f;
-            out.imu.rate[1] = -2.0f;
+            out.imu.pitch = tick_ms < 7300 ? -0.23f : -0.45f;
+            out.imu.pitch_rate = -2.0f;
         }
         if(tick_ms >= 740 && tick_ms < 760){out.imu.timestamp_us -= 15001;}
-        if(tick_ms == 4690){out.imu.rate[1] = NAN;}
+        if(tick_ms == 4690){out.imu.pitch_rate = NAN;}
         // Core 1 completes an encoder read after the cycle starts on core 0.
         if(tick_ms == 710){++clock_us;}
         out.left_encoder.timestamp_us = clock_us;
         out.right_encoder.timestamp_us = clock_us;
         if(tick_ms == 4000)
         {
-            out.imu.rate[1] = 0.1f;
+            out.imu.pitch_rate = 0.1f;
             out.left_encoder.speed_mrad_s = settings.motor.left_wheel_direction * 1000;
             out.right_encoder.speed_mrad_s = -settings.motor.right_wheel_direction * 2000;
         }

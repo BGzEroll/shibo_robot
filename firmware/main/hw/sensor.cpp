@@ -357,6 +357,7 @@ namespace mpu6050
         static unsigned n;
         static uint64_t last;
         static float bias[3], gx, gy, gz;
+        static sensor::quaternion q;
         for(int i=0;i<3;++i)
         {
             const float w=word(9+2*i)*(0.01745329252f/16.4f);
@@ -369,19 +370,22 @@ namespace mpu6050
         {
             ++n;
             gx+=(x-gx)/n; gy+=(y-gy)/n; gz+=(z-gz)/n;
+            if(n==HZ)
+            {
+                if(gx*gx+gy*gy+gz*gz<.25f){n=0; return false;}
+                q.align(gx,gy,gz);
+            }
             return false;
         }
-        // 将重力向量按三轴角速率旋转，抑制加减速冲击对重力校正的污染。
-        const float wx=out.rate[0], wy=out.rate[1], wz=out.rate[2];
-        const float error=(x-gx)*(x-gx)+(y-gy)*(y-gy)+(z-gz)*(z-gz);
-        const float k=1.6f/(1.f+60.f*error);
-        const float a=gx+dt*(gy*wz-gz*wy+k*(x-gx));
-        const float b=gy+dt*(gz*wx-gx*wz+k*(y-gy));
-        const float c=gz+dt*(gx*wy-gy*wx+k*(z-gz));
-        const float norm=1.f/sqrtf(a*a+b*b+c*c);
-        gx=a*norm; gy=b*norm; gz=c*norm;
-        out.angle[0]=atan2f(gy,gz);
-        out.angle[1]=asinf(std::clamp(-gx,-1.f,1.f));
+        // 丢失一段测量后不跨过空窗积分。重新以重力初始化，旧时间戳交给看门狗。
+        if(dt>.015f)
+        {
+            n=0;
+            return false;
+        }
+        q.update(out.rate,x,y,z,dt);
+        out.q=q;
+        out.project();
         out.timestamp_us=now;
         return true;
     }
@@ -614,7 +618,7 @@ namespace sensor
         const auto wheels = get_encoders();
         snapshot.left_encoder = wheels.left_encoder;
         snapshot.right_encoder = wheels.right_encoder;
-        attitude.read(snapshot.imu);
+        if(!attitude.read(snapshot.imu)){return false;}
         return snapshot.imu.timestamp_us != 0;
     }
     bool IRAM_ATTR read_encoders(encoders &out)

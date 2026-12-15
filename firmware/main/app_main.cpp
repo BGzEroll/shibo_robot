@@ -57,8 +57,8 @@ extern "C" void app_main(void)
             vTaskDelay(pdMS_TO_TICKS(10));
         }
     }
-    const float pitch = sample.imu.angle[1] - config::get().balance.pitch_offset_rad;
-    const float roll = sample.imu.angle[0];
+    const float pitch = sample.imu.pitch - config::get().balance.pitch_offset_rad;
+    const float roll = sample.imu.roll;
     const bool alignment_allowed = control::alignment_pose(pitch, roll);
     const bool motors_ready = battery_ready && sensors_ready && legs_ready && alignment_allowed &&
         wheel::init(config::get().motor);
