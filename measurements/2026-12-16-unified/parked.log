@@ -1,0 +1,7 @@
+CTRL WAIT_INPUT  pitch=-0.501 rad v=-0.004 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.335 V pwm_updates=528688 late=0 margin=16 us pwm_gap=123 us right_gap=1301 us ctrl_max=1475 us
+PWM cycles late=0 margin=4096 max=5579 stale=0 pi=264345 retries=0
+TEZ budget=5457 compute=2459 short=0 worst=5457/1361 sum=1136136350 sync=131082096
+I2C l=781409 r=571612 imu=53776 retry=0 lmax=770 imax=4180 pub=716
+  L  1  3.14  +0.00 +0.00  8.50  55  0  00
+  R  1  3.14  +0.00 +0.00  8.60  49  0  00

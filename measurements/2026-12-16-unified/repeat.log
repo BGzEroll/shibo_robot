@@ -1,0 +1,9 @@
+CTRL WAIT_INPUT  pitch=-0.502 rad v=+0.004 m/s cmd_v=+0.000 m/s cmd_yaw=+0.000 rad/s hold=  0 ms
+VIN=8.337 V pwm_updates=507118 late=0 margin=16 us pwm_gap=123 us right_gap=1249 us ctrl_max=1475 us
+PWM cycles late=0 margin=4096 max=5579 stale=0 pi=253560 retries=0
+TEZ budget=5457 compute=2459 short=0 worst=5457/1361 sum=1089762062 sync=125741605
+I2C l=662693 r=484941 imu=45536 retry=0 lmax=749 imax=4175 pub=716
+I (566) app_init: ELF file SHA256:  20afa5af7...
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1530
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1244
+I (7959) app: web=1 battery=1 leg=1 sensor=1 motor=1 host=1 gamepad=1 control=1
