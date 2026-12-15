@@ -106,7 +106,7 @@ namespace leg
     bool init()
     {
         return leg_servo::init() && center_on_boot() && xTaskCreatePinnedToCore(
-            task, "leg", 4096, nullptr, 2, nullptr, 0) == pdPASS;
+            task, "leg", 4096, nullptr, 2, nullptr, 1) == pdPASS;
     }
 
     /**

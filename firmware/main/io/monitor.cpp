@@ -7,7 +7,7 @@
 #include "hw/wheel.h"
 #include "hw/leg_servo.h"
 #include "controller/leg.h"
-#include "esp_log.h"
+#include <cstdio>
 #include "driver/uart.h"
 #include "esp_rom_crc.h"
 #include "sys_time.h"
@@ -21,7 +21,6 @@ namespace monitor
 {
     namespace
     {
-        constexpr const char *TAG = "monitor";
         constexpr uint32_t PRINT_PERIOD_MS = 100;
         constexpr const char *ARM_STATES[] =
         {
@@ -91,13 +90,7 @@ namespace monitor
             s.integral_mV = lroundf(ctrl.motion.integral_V * 1000);
             s.braking = ctrl.motion.braking;
             s.crc = esp_rom_crc32_le(0, reinterpret_cast<const uint8_t *>(&s), offsetof(sample, crc));
-            // IDF 在临界区内逐字节填 FIFO，限制单次屏蔽 PWM 中断的长度。
-            constexpr size_t chunk = 16;
-            static_assert(sizeof(s) % chunk == 0);
-            for(size_t offset = 0; offset < sizeof(s); offset += chunk)
-            {
-                uart_write_bytes(UART_NUM_0, reinterpret_cast<const uint8_t *>(&s) + offset, chunk);
-            }
+            uart_write_bytes(UART_NUM_0, &s, sizeof(s));
         }
 
         void task(void *)
@@ -133,8 +126,9 @@ namespace monitor
 
                 sensor::get_package(snapshot);
                 const auto events = sensor::get_counters();
-                ESP_LOGI(
-                        TAG,
+                // 默认控制台逐字符轮询 FIFO。整帧格式化后交给 UART 驱动等待发送。
+                static char frame[1280];
+                const int length = std::snprintf(frame, sizeof(frame),
                         "\033[2J\033[H"
                         "BALANCE MONITOR\n"
                         "CTRL %-11s pitch=%+6.3f rad v=%+6.3f m/s cmd_v=%+6.3f m/s cmd_yaw=%+6.3f rad/s hold=%3" PRIu32 " ms\n"
@@ -154,7 +148,7 @@ namespace monitor
                         "  %" PRIu32 "  %02" PRIX32 "\n"
                         "  R %2" PRIu32 " %5.2f %+6.2f %+5.2f %5.2f %3" PRIu32
                         "  %" PRIu32 "  %02" PRIX32 "\n"
-                        "last_us L=%12" PRIu64 " R=%12" PRIu64 "\033[J",
+                        "last_us L=%12" PRIu64 " R=%12" PRIu64 "\033[J\n",
                         ARM_STATES[static_cast<uint8_t>(control_status.state)],
                         control_status.measured.pitch_rad,
                         control_status.measured.speed_m_s,
@@ -194,6 +188,7 @@ namespace monitor
                         static_cast<uint32_t>(right_servo.status_bits),
                         left_servo.timestamp_us,
                         right_servo.timestamp_us);
+                if(length > 0 && size_t(length) < sizeof(frame)){uart_write_bytes(UART_NUM_0, frame, length);}
 
                 vTaskDelayUntil(&last_wake, pdMS_TO_TICKS(PRINT_PERIOD_MS));
             }
@@ -213,7 +208,7 @@ namespace monitor
             nullptr,
             3,
             nullptr,
-            0) != pdPASS)
+            1) != pdPASS)
         {
             return false;
         }

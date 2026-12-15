@@ -29,7 +29,17 @@ extern "C" void app_main(void)
     ESP_LOGI("app", "双轮速度 PI %u kHz", wheel::pi_khz);
     const bool web_ready = web::init();
     const bool battery_ready = battery::init();
-    const bool legs_ready = leg::init();
+    // UART 驱动在安装所在核分配中断。舵机和上位机都由 core 1 安装。
+    struct uart_setup { TaskHandle_t caller; bool legs, host; } io{xTaskGetCurrentTaskHandle(), false, false};
+    if(xTaskCreatePinnedToCore([](void *arg){
+        auto &ports = *static_cast<uart_setup *>(arg);
+        ports.legs = leg::init();
+        ports.host = host::init();
+        xTaskNotifyGive(ports.caller);
+        vTaskDelete(nullptr);
+    }, "ports", 4096, &io, 2, nullptr, 1) != pdPASS){return;}
+    ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+    const bool legs_ready = io.legs, host_ready = io.host;
     // 不驱动前挡板，信号脚保持低电平。
     gpio_config_t front{};
     front.pin_bit_mask = 1ULL << GPIO_NUM_15;
@@ -52,7 +62,6 @@ extern "C" void app_main(void)
     const bool alignment_allowed = control::alignment_pose(pitch, roll);
     const bool motors_ready = battery_ready && sensors_ready && legs_ready && alignment_allowed &&
         wheel::init(config::get().motor);
-    const bool host_ready = host::init();
     if(sensors_ready && !alignment_allowed)
     {
         ESP_LOGW("app", "Alignment blocked: pitch %.3f roll %.3f. Reposition and restart.", pitch, roll);

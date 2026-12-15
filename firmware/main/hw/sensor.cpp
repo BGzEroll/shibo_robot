@@ -394,13 +394,12 @@ namespace sensor
     {
 
 
-        portMUX_TYPE package_lock = portMUX_INITIALIZER_UNLOCKED;
-
-        package latest_package;
+        encoders latest;
         snapshot<encoders,4> rotors;
+        snapshot<imu_data,4> attitude;
         counters events{};
-        uint32_t max_right_gap_us = 0;
-        uint32_t retries = 0, max_publish = 0;
+        snapshot<counters> diagnostics;
+        uint64_t last_imu;
         bool right_reading_imu = false;
         bool select_right_register = true;
 
@@ -413,13 +412,9 @@ namespace sensor
          */
         void publish_left(const encoder_data &data)
         {
-            portENTER_CRITICAL(&package_lock);
-            events.retries=retries;
-            events.publish_max_us=max_publish;
             ++events.left;
             events.left_max_us=std::max(events.left_max_us,data.interval_us);
-            latest_package.left_encoder = data;
-            portEXIT_CRITICAL(&package_lock);
+            latest.left_encoder = data;
         }
 
         /**
@@ -429,15 +424,13 @@ namespace sensor
          */
         void publish_right(const encoder_data &data)
         {
-            portENTER_CRITICAL(&package_lock);
-            if(latest_package.right_encoder.timestamp_us)
+            if(latest.right_encoder.timestamp_us)
             {
-                const uint32_t gap = data.timestamp_us - latest_package.right_encoder.timestamp_us;
-                if(gap > max_right_gap_us){max_right_gap_us = gap;}
+                const uint32_t gap = data.timestamp_us - latest.right_encoder.timestamp_us;
+                if(gap > events.right_max_us){events.right_max_us = gap;}
             }
             ++events.right;
-            latest_package.right_encoder = data;
-            portEXIT_CRITICAL(&package_lock);
+            latest.right_encoder = data;
         }
 
         /**
@@ -447,15 +440,15 @@ namespace sensor
          */
         void publish_imu(const imu_data &data)
         {
-            portENTER_CRITICAL(&package_lock);
             ++events.imu;
-            if(latest_package.imu.timestamp_us)
+            if(last_imu)
             {
-                const uint32_t gap=data.timestamp_us-latest_package.imu.timestamp_us;
+                const uint32_t gap=data.timestamp_us-last_imu;
                 events.imu_max_us=std::max(events.imu_max_us,gap);
             }
-            latest_package.imu = data;
-            portEXIT_CRITICAL(&package_lock);
+            last_imu = data.timestamp_us;
+            attitude.publish(data);
+            diagnostics.publish(events);
         }
 
         /**
@@ -551,22 +544,22 @@ namespace sensor
 
                 if(notification)
                 {
-                    const auto &p=latest_package;
-                    rotors.publish({p.left_encoder, p.right_encoder});
+                    const auto &p=latest;
+                    rotors.publish(p);
                     const auto last=std::max(p.left_encoder.timestamp_us,p.right_encoder.timestamp_us);
-                    if(last){max_publish=std::max(max_publish,uint32_t(sys_time::get_us_tick()-last));}
+                    if(last){events.publish_max_us=std::max(events.publish_max_us,uint32_t(sys_time::get_us_tick()-last));}
                 }
                 const uint64_t now_us = sys_time::get_us_tick();
 
                 if(i2c::stalled(i2c::left, now_us))
                 {
-                    ++retries;
+                    ++events.retries;
                     as5600::start_read(i2c::left, as5600::left, true);
                 }
 
                 if(i2c::stalled(i2c::right, now_us))
                 {
-                    ++retries;
+                    ++events.retries;
                     if(right_reading_imu)
                     {
                         mpu6050::deadline = now_us + mpu6050::PERIOD_US;
@@ -618,9 +611,10 @@ namespace sensor
      */
     bool get_package(package &snapshot)
     {
-        portENTER_CRITICAL(&package_lock);
-        snapshot = latest_package;
-        portEXIT_CRITICAL(&package_lock);
+        const auto wheels = get_encoders();
+        snapshot.left_encoder = wheels.left_encoder;
+        snapshot.right_encoder = wheels.right_encoder;
+        attitude.read(snapshot.imu);
         return snapshot.imu.timestamp_us != 0;
     }
     bool IRAM_ATTR read_encoders(encoders &out)
@@ -630,26 +624,21 @@ namespace sensor
 
     encoders get_encoders()
     {
-        portENTER_CRITICAL_SAFE(&package_lock);
-        encoders result{latest_package.left_encoder, latest_package.right_encoder};
-        portEXIT_CRITICAL_SAFE(&package_lock);
+        encoders result{};
+        while(!rotors.read(result)){}
         return result;
     }
 
     counters get_counters()
     {
-        portENTER_CRITICAL(&package_lock);
-        const auto result=events;
-        portEXIT_CRITICAL(&package_lock);
+        counters result{};
+        diagnostics.read(result);
         return result;
     }
 
     uint32_t right_max_interval_us()
     {
-        portENTER_CRITICAL(&package_lock);
-        const uint32_t result = max_right_gap_us;
-        portEXIT_CRITICAL(&package_lock);
-        return result;
+        return get_counters().right_max_us;
     }
 
 }

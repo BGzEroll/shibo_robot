@@ -28,7 +28,7 @@ namespace sensor
 
     struct counters
     {
-        uint32_t left, right, imu, retries, left_max_us, imu_max_us, publish_max_us;
+        uint32_t left, right, imu, retries, left_max_us, right_max_us, imu_max_us, publish_max_us;
     };
     counters get_counters();
     bool init();

@@ -139,7 +139,7 @@ TickType_t xTaskGetTickCount()
 BaseType_t xTaskCreatePinnedToCore(void (*task)(void *), const char *, uint32_t,
     void *, int32_t priority, TaskHandle_t *, int32_t core)
 {
-    assert(priority == 2 && core == 0);
+    assert(priority == 2 && core == 1);
     leg_task = task;
     return pdPASS;
 }

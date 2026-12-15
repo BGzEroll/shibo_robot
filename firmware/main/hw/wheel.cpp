@@ -8,6 +8,9 @@
 #include "board.h"
 #include "wheel_math.h"
 #include "soc/mcpwm_struct.h"
+#include "soc/interrupts.h"
+#include "hal/mcpwm_ll.h"
+#include "esp_intr_alloc.h"
 #include "soc/gpio_struct.h"
 #include "esp_attr.h"
 #include "sys_time.h"
@@ -68,7 +71,7 @@ namespace wheel
         constexpr unsigned ENABLE_MASK = (1U << board::left_enable) | (1U << board::right_enable);
         constexpr unsigned PWM_PERIOD_US = 50;
 
-        bool on_pwm_empty(mcpwm_timer_handle_t, const mcpwm_timer_event_data_t *, void *);
+        void on_pwm_empty(void *);
 
         void write_pwm(const context &motor, const pwm_values &values)
         {
@@ -115,7 +118,6 @@ namespace wheel
 
             mcpwm_timer_config_t timer_config{};
             timer_config.group_id = 0;
-            timer_config.intr_priority = 3;
             timer_config.clk_src = MCPWM_TIMER_CLK_SRC_DEFAULT;
             timer_config.resolution_hz = 80000000;
             timer_config.count_mode = MCPWM_TIMER_COUNT_MODE_UP_DOWN;
@@ -166,12 +168,13 @@ namespace wheel
                 }
             }
 
-            mcpwm_timer_event_callbacks_t callbacks{};
-            callbacks.on_empty = on_pwm_empty;
-            if(mcpwm_timer_register_event_callbacks(timer, &callbacks, nullptr) != ESP_OK)
-            {
-                return false;
-            }
+            // 独占 PWM0 的 TIMER0 零点事件。IDF 的共享分发器在整个回调期间
+            // 持有跨核锁，另一核的 I²C / ADC 共享中断也会争用它。
+            constexpr auto empty = MCPWM_LL_EVENT_TIMER_EMPTY(0);
+            mcpwm_ll_intr_clear_status(&MCPWM0, empty);
+            if(esp_intr_alloc(ETS_PWM0_INTR_SOURCE, ESP_INTR_FLAG_LEVEL3 | ESP_INTR_FLAG_IRAM,
+                              on_pwm_empty, nullptr, nullptr) != ESP_OK){return false;}
+            mcpwm_ll_intr_enable(&MCPWM0, empty, true);
 
             return mcpwm_timer_enable(timer) == ESP_OK &&
                 mcpwm_timer_start_stop(timer, MCPWM_TIMER_START_NO_STOP) == ESP_OK;
@@ -456,13 +459,17 @@ namespace wheel
             return true;
         }
 
-        bool IRAM_ATTR on_pwm_empty(mcpwm_timer_handle_t, const mcpwm_timer_event_data_t *, void *)
+        void IRAM_ATTR on_pwm_empty(void *)
         {
             const uint32_t start=esp_cpu_get_cycle_count();
+            // 只消费真正置位的 TEZ，空入口不能推进分频或重复积分。
+            constexpr auto empty = MCPWM_LL_EVENT_TIMER_EMPTY(0);
+            if(!(mcpwm_ll_intr_get_status(&MCPWM0) & empty)){return;}
+            mcpwm_ll_intr_clear_status(&MCPWM0, empty);
             static unsigned tick;
-            if(!calibrated.load(std::memory_order_acquire)){return false;}
+            if(!calibrated.load(std::memory_order_acquire)){return;}
             if(++tick==20){tick=0;}
-            if(tick&1){return false;}
+            if(tick&1){return;}
             const bool active=update(!tick);
             BaseType_t woken = pdFALSE;
             if(!tick)
@@ -475,7 +482,7 @@ namespace wheel
                 stats.total_cycles+=cycles;
                 if(cycles>stats.max_cycles){stats.max_cycles=cycles;}
             }
-            return woken==pdTRUE;
+            if(woken==pdTRUE){portYIELD_FROM_ISR();}
         }
     }
 

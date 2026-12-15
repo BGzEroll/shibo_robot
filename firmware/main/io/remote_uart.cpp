@@ -1,3 +1,4 @@
+#include "hw/snapshot.h"
 #include "controller/input.h"
 
 #include "sys_time.h"
@@ -12,8 +13,7 @@ namespace host
 {
     namespace
     {
-        portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
-        control::remote_input latest_input;
+        snapshot<control::remote_input,4> latest_input;
 
         /**
          * @brief 读取上位机帧中的小端有符号 16 位值
@@ -74,9 +74,7 @@ namespace host
                     input.buttons = buttons;
                     input.timestamp_us = sys_time::get_us_tick();
                     input.valid = true;
-                    portENTER_CRITICAL(&lock);
-                    latest_input = input;
-                    portEXIT_CRITICAL(&lock);
+                    latest_input.publish(input);
                     offset += size;
                 }
 
@@ -103,8 +101,8 @@ namespace host
         uart.source_clk = UART_SCLK_DEFAULT;
         return uart_param_config(UART_NUM_0, &uart) == ESP_OK &&
             uart_set_pin(UART_NUM_0, 1, 3, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE) == ESP_OK &&
-            uart_driver_install(UART_NUM_0, 512, 0, 0, nullptr, 0) == ESP_OK &&
-            xTaskCreatePinnedToCore(task, "host", 3072, nullptr, 2, nullptr, 0) == pdPASS;
+            uart_driver_install(UART_NUM_0, 512, 2048, 0, nullptr, 0) == ESP_OK &&
+            xTaskCreatePinnedToCore(task, "host", 3072, nullptr, 2, nullptr, 1) == pdPASS;
     }
 
     /**
@@ -117,10 +115,7 @@ namespace host
      */
     bool get_input(control::remote_input &out)
     {
-        portENTER_CRITICAL(&lock);
-        out = latest_input;
-        portEXIT_CRITICAL(&lock);
-        return out.valid;
+        return latest_input.read(out) && out.valid;
     }
 
 }

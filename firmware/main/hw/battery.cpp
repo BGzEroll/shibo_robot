@@ -1,3 +1,4 @@
+#include "snapshot.h"
 #include "battery.h"
 #include "board.h"
 #include "config.h"
@@ -16,8 +17,7 @@ namespace battery
         constexpr unsigned bytes = samples*sizeof(adc_digi_output_data_t);
         static_assert(bytes == 40);
         adc_cali_handle_t calibration;
-        portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
-        state latest;
+        snapshot<state,4> latest;
         std::atomic<uint32_t> frames{}, completed{}, overflow{};
 
         bool IRAM_ATTR done(adc_continuous_handle_t, const adc_continuous_evt_data_t *, void *)
@@ -113,9 +113,7 @@ namespace battery
                         else{normal=low=0;}
                     }
                 }
-                portENTER_CRITICAL(&lock);
-                latest=s;
-                portEXIT_CRITICAL(&lock);
+                latest.publish(s);
             }
         }
     }
@@ -133,9 +131,8 @@ namespace battery
 
     state get()
     {
-        portENTER_CRITICAL(&lock);
-        state s=latest;
-        portEXIT_CRITICAL(&lock);
+        state s{};
+        latest.read(s);
         if(uint32_t(sys_time::get_us_tick())-s.timestamp_us>5000){s.valid=false; s.low=true;}
         if(!s.valid){s.bus_mV=0;}
         return s;
