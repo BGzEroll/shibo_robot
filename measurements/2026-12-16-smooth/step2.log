@@ -1,0 +1,8 @@
+VIN=8.329 V pwm_updates=922967 late=0 margin=8 us pwm_gap=131 us right_gap=1251 us ctrl_max=1248 us
+PWM cycles late=0 margin=2164 max=4559 stale=0 pi=461484 retries=0
+TEZ budget=3915 compute=2727 short=0 worst=3915/1751 sum=1956105178 sync=227621301
+I2C l=991655 r=703083 imu=70799 retry=0 lmax=750 imax=4077 pub=466
+I (564) app_init: ELF file SHA256:  02875cf1f...
+STS center: L 2047 -> 2048, R 2053 -> 2048
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1527
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1255

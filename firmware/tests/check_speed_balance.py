@@ -10,6 +10,6 @@ from ground_candidate import feedback, header
 
 k, poles = feedback(47.5)
 assert max(poles.real) < 0
-np.testing.assert_allclose(k, [2.677052, 0.329192, 3.587513, 2.065217, -0.050472], atol=6e-7)
+np.testing.assert_allclose(k, [1.711781, 0.200794, 2.453257, 0.843121, -0.044273], atol=6e-7)
 assert (root / "main/controller/wheel_gains.h").read_text() == header(5, 46, 49)
 print("五状态 LQI 增益、闭环极点和固件参数一致", np.round(poles, 4))

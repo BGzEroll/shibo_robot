@@ -26,6 +26,7 @@ namespace balance
             unsigned history_index = 0;
             float body_speed = 0.0f;
             float equilibrium = 0.0f;
+            float linear_cmd = 0.0f;
             float first_speed = 0.0f, second_speed = 0.0f;
             float last_wheel_yaw = 0.0f;
         };
@@ -85,7 +86,10 @@ namespace balance
             const float pitch_rate = estimate_pitch_rate(tilt, rate, speed, dt, counts);
             const float angle = tilt - (command.linear_feedback ? 1.f : .90f)*g.equilibrium + 0.003f*pitch_rate;
             const float target = command.linear_vel;
-            const auto ref = reference_for(target, dt);
+            // 只平滑映射后的纵向指令，松杆判定仍用原始目标。
+            constexpr float tau = 0.030f;
+            g.linear_cmd += dt / (tau + dt) * (target - g.linear_cmd);
+            const auto ref = reference_for(g.linear_cmd, dt);
             const float metres_per_count = settings.wheel_radius_m * (6.28318530718f / 4096.0f);
             const float left = (counts.left - g.origin.left) * metres_per_count;
             const float right = (counts.right - g.origin.right) * metres_per_count;

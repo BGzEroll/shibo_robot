@@ -81,8 +81,38 @@ static void run(int id, int mode, float sign, float mag, int release_ms = 2800)
            peak * 1000, retreat * 1000, position * sign * 1000, drift * 1000, sway * 1000,
            maxangle * 57.29578f, release_ms - 800, final_error * 1000);
 }
+static void check_linear_command()
+{
+    balance::init({});
+    control::balance_command cmd;
+    cmd.mode = control::balance_mode::BALANCE;
+    auto step = [&]() { return balance::step(0, 0, 0, 0, .001f, cmd, {}); };
+    cmd.linear_vel = .1f;
+    step();
+    step();
+    // 头三拍只有第一个滤波样本传到参考末级，未触及加速度上限。
+    const float first = .1f / 31.f;
+    assert(fabsf(step().motion.reference - first * .026f * .026f * .026f) < 1e-11f);
+    for(int i = 0; i < 400; ++i) step();
+    assert(step().motion.reference > .095f);
+    cmd.linear_vel = 0;
+    assert(step().motion.braking);
+    cmd.mode = control::balance_mode::OFF;
+    const auto stopped = step();
+    assert(stopped.left_ref == 0 && stopped.right_ref == 0);
+    cmd.mode = control::balance_mode::BALANCE;
+    cmd.yaw_rate = .5f;
+    for(int i = 0; i < 100; ++i)
+    {
+        const auto turn = step();
+        assert(turn.motion.reference == 0);
+        assert(turn.left_ref == -turn.right_ref && turn.left_ref != 0);
+    }
+}
+
 int main(int argc, char **)
 {
+    check_linear_command();
     puts("模型 载荷 方向 平衡角rad 松杆轮程mm 峰值mm 最大回退mm 净轮程mm 末三秒峰速mm每秒 末段峰速mm每秒 "
          "最大俯仰度 给杆ms 末段位置误差mm");
     // 无参数保留旧版对照的 72 行，主机回归另覆盖持续负载及短脉冲。

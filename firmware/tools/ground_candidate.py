@@ -8,7 +8,10 @@ from scipy.linalg import solve_continuous_are
 from lqi_report import ROOT, table
 
 
-def feedback(k, position=0.046, body=20.0):
+R_SCALE = 6.0
+
+
+def feedback(k, position=0.046, body=20.0, r_scale=R_SCALE):
     kp, kv, ki = k / 128 / 0.0263, (k + 489 / 64) / 128 / 0.0263, (2e6 / 262144) / 0.0263
     p, b, h, g, drag = 186, 44.5, 0.073, 5.2, 2.2
     a = np.array(
@@ -25,7 +28,7 @@ def feedback(k, position=0.046, body=20.0):
     # 在原坐标中惩罚车身速度 v+hω，避免叠加第二个独立的速度补偿。
     body_axis = np.array([0, h, 1, 0, 0])
     q = np.diag(np.array([0.1, 1, 0.25, position, 2.0]) ** -2) + body**2 * np.outer(body_axis, body_axis)
-    r = np.array([[1 / 0.095**2]])
+    r = np.array([[r_scale / 0.095**2]])
     k = -u.T @ solve_continuous_are(a, u, q, r) / r
     return k[0], np.linalg.eigvals(a + u @ k)
 
@@ -116,6 +119,7 @@ if __name__ == "__main__":
     args = parser.parse_args()
     if args.select:
         Path("main/controller/wheel_gains.h").write_text(header(5, 46, 49, *cases[args.select]))
+        raise SystemExit
     table(
         "权重对照.csv",
         "方案 位置尺度 车速权重平方根 倾角 角速度 轮速 位置 积分 最慢极点 结果 工况数 中位前滑mm 最大回退mm 最大倾角度 持续负载末端最大误差mm",
