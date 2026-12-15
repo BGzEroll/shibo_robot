@@ -35,7 +35,7 @@ namespace battery
 
         void task(void *)
         {
-            // 由 core 1 注册 I2S0 DMA 中断，避免和 MCPWM 争用同一个核。
+            // I2S0 DMA 用低优先级中断，独占三级 PWM 可抢占它。
             adc_continuous_handle_cfg_t cfg{};
             cfg.max_store_buf_size = 8*bytes;
             cfg.conv_frame_size = bytes;
@@ -126,7 +126,7 @@ namespace battery
         cal.bitwidth=ADC_BITWIDTH_12;
         cal.default_vref=1100;
         if(adc_cali_create_scheme_line_fitting(&cal,&calibration)!=ESP_OK){return false;}
-        return xTaskCreatePinnedToCore(task,"battery",3584,nullptr,24,nullptr,1)==pdPASS;
+        return xTaskCreatePinnedToCore(task,"battery",3584,nullptr,22,nullptr,0)==pdPASS;
     }
 
     state get()
