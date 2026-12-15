@@ -1,0 +1,52 @@
+40094370 g     F .iram0.text	0000010c xQueueSemaphoreTake
+40093f04 g     F .iram0.text	00000129 xQueueGenericSend
+400941e8 g     F .iram0.text	000000f5 xQueueReceive
+40094890 g     F .iram0.text	0000004b vTaskPlaceOnEventList
+4009447c l     F .iram0.text	000000ff prvAddCurrentTaskToDelayedList
+40094654 g     F .iram0.text	00000042 pvTaskIncrementMutexHeldCount
+40094874 g     F .iram0.text	00000019 vTaskInternalSetTimeOutState
+40094b14 g     F .iram0.text	000000ab xTaskCheckForTimeOut
+4009518c g     F .iram0.text	000000d1 xTaskPriorityDisinherit
+40084424 l     F .iram0.text	000000ab wheel::(anonymous namespace)::on_pwm_empty(mcpwm_timer_t*, mcpwm_timer_event_data_t const*, void*)
+40083a1c l     F .iram0.text	00000a05 wheel::(anonymous namespace)::update(bool)
+400839d4 g     F .iram0.text	00000048 sensor::read_encoders(sensor::encoders&)
+400846f4 g     F .iram0.text	00000032 wheel::normalize_mV(long, long)
+400845e8 g     F .iram0.text	0000010c wheel::modulate(long, unsigned short)
+400848a8 g     F .iram0.text	000000f3 wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long)
+40084774 g     F .iram0.text	000000aa wheel::speed_loop::request(wheel::speed_target, long, unsigned short, unsigned long)
+40084820 g     F .iram0.text	00000086 wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long)
+4008372c g     F .iram0.text	00000046 i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*)
+40084748 l     F .iram0.text	0000002a battery::(anonymous namespace)::done(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*)
+40084728 l     F .iram0.text	00000020 battery::(anonymous namespace)::lost(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*)
+40094698 g     F .iram0.text	000001a8 vTaskGenericNotifyGiveFromISR
+4008371c g     F .iram0.text	0000000f sys_time::get_us_tick()
+4008fa88 l     F .iram0.text	000002d2 i2c_master_isr_handler_default
+4008fe6c l     F .iram0.text	00000107 s_i2c_send_command_async
+4008ff74 l     F .iram0.text	0000036f s_i2c_start_end_command
+4008fd5c l     F .iram0.text	0000010d s_i2c_read_command
+400902e4 l     F .iram0.text	00000162 s_i2c_write_command
+400905b4 g     F .iram0.text	00000016 i2c_hal_master_trans_start
+40094030 g     F .iram0.text	000000e6 xQueueGenericSendFromISR
+40094118 g     F .iram0.text	000000ac xQueueGiveFromISR
+400942e0 g     F .iram0.text	00000090 xQueueReceiveFromISR
+3ffc0ad4 l     O .dram0.data	00000200 wheel::rack_mV
+battery::(anonymous namespace)::done(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*) 调用 4008371c <sys_time::get_us_tick()>
+i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*) 调用 4008371c <sys_time::get_us_tick()>
+i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*) 调用 40093b80 <_frxt_setup_switch>
+i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*) 调用 40094bc0 <xTaskGenericNotifyFromISR>
+sensor::read_encoders(sensor::encoders&) 调用 4000c2c8 <memcpy>
+sys_time::get_us_tick() 调用 40083278 <esp_timer_get_time>
+vTaskGenericNotifyGiveFromISR 调用 400928a8 <__assert_func>
+vTaskGenericNotifyGiveFromISR 调用 400938d4 <vPortExitCritical>
+vTaskGenericNotifyGiveFromISR 调用 4009397c <xPortEnterCriticalTimeout>
+vTaskGenericNotifyGiveFromISR 调用 4009457c <prvIsYieldRequiredSMP>
+wheel::(anonymous namespace)::on_pwm_empty(mcpwm_timer_t*, mcpwm_timer_event_data_t const*, void*) 调用 40083a1c <wheel::(anonymous namespace)::update(bool)>
+wheel::(anonymous namespace)::on_pwm_empty(mcpwm_timer_t*, mcpwm_timer_event_data_t const*, void*) 调用 40094698 <vTaskGenericNotifyGiveFromISR>
+wheel::(anonymous namespace)::update(bool) 调用 4000c2c8 <memcpy>
+wheel::(anonymous namespace)::update(bool) 调用 4008371c <sys_time::get_us_tick()>
+wheel::(anonymous namespace)::update(bool) 调用 400839d4 <sensor::read_encoders(sensor::encoders&)>
+wheel::(anonymous namespace)::update(bool) 调用 400845e8 <wheel::modulate(long, unsigned short)>
+wheel::(anonymous namespace)::update(bool) 调用 400846f4 <wheel::normalize_mV(long, long)>
+wheel::(anonymous namespace)::update(bool) 调用 400848a8 <wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long)>
+wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long) 调用 40084774 <wheel::speed_loop::request(wheel::speed_target, long, unsigned short, unsigned long)>
+wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long) 调用 40084820 <wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long)>

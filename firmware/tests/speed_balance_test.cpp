@@ -38,7 +38,7 @@ static void run(plant m, float sign, float limit, int delay_ms, bool lifting, in
         command.linear_vel = ms >= 2500 && ms < 3500 ? sign * 0.40f : 0;
         angles[ms % 16] = pitch;
         rates[ms % 16] = rate;
-        const int j = (ms / 5 * 5 + 16 - m.imu_delay_ms) % 16;
+        const int j = (ms / 2 * 2 + 16 - m.imu_delay_ms) % 16;
         if(ms == 7500)
         {
             end = position;
@@ -57,7 +57,7 @@ static void run(plant m, float sign, float limit, int delay_ms, bool lifting, in
         }
         const int count = lroundf(position * 4096 / (0.0263f * 6.2831853f));
         const int w = lroundf(measured * 1000 / 0.0263f);
-        const auto u = sim.step(0.048f, angles[j] + rates[j] * (ms % 5) * 0.001f,
+        const auto u = sim.step(0.048f, angles[j] + rates[j] * (ms % 2) * 0.001f,
             rates[j], measured, 0, 0.001f, command, limit, {count, count, w, w});
         // 假设标定的周期电压恰好抵消齿槽扰动。仅保留摩擦和反电动势。
         const auto ripple = [count](wheel::side side) {
@@ -107,13 +107,13 @@ static void run(plant m, float sign, float limit, int delay_ms, bool lifting, in
 int main()
 {
     const plant models[] = {
-        {186, 44.5f, 0.073f, 5.2f, 2.2f, 0.25f, 9},
-        {186, 44.5f, 0.073f, 5.2f, 2.2f, 0.45f, 11},
-        {248, 68.6f, 0.05455f, 5.43f, 2.41f, 0.20f, 9},
-        {180, 30.0f, 0.075f, 5.1f, 2.4f, 0.22f, 9},
+        {186, 44.5f, 0.073f, 5.2f, 2.2f, 0.25f, 3},
+        {186, 44.5f, 0.073f, 5.2f, 2.2f, 0.45f, 5},
+        {248, 68.6f, 0.05455f, 5.43f, 2.41f, 0.20f, 3},
+        {180, 30.0f, 0.075f, 5.1f, 2.4f, 0.22f, 3},
         // 悬空辨识的反电动势系数除以轮半径。车体惯量仍按原带载模型。
-        {186, 44.5f, 0.073f, 5.2f, 0.057443f/0.0263f, 0.1901f, 9},
-        {186, 44.5f, 0.073f, 5.2f, 0.061973f/0.0263f, 0.1458f, 11},
+        {186, 44.5f, 0.073f, 5.2f, 0.057443f/0.0263f, 0.1901f, 3},
+        {186, 44.5f, 0.073f, 5.2f, 0.061973f/0.0263f, 0.1458f, 5},
     };
     for(auto model : models)
     {

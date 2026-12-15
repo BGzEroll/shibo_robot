@@ -3,17 +3,17 @@
 #include <cmath>
 #include <cstdio>
 #include <cassert>
-// 固定腿纵向扰动试验。与起身仿真使用相同的轮端 PI、编码器滤波和 DMP 延迟。
+// 固定腿纵向扰动试验。与起身仿真使用相同的轮端 PI、编码器滤波和 500 Hz IMU 延迟。
 // 输出按指令方向统一符号。扰动是合成平衡角偏移，不作为线缆拉力实测值。
 struct plant
 {
     float gravity, motor, arm, body_accel, drag, friction;
     int delay;
 };
-const plant models[] = {{186, 44.5f, .073f, 5.2f, 2.2f, .25f, 9},
-                        {186, 44.5f, .073f, 5.2f, 2.2f, .45f, 11},
-                        {248, 68.6f, .05455f, 5.43f, 2.41f, .20f, 9},
-                        {180, 30.f, .075f, 5.1f, 2.4f, .22f, 9}};
+const plant models[] = {{186, 44.5f, .073f, 5.2f, 2.2f, .25f, 3},
+                        {186, 44.5f, .073f, 5.2f, 2.2f, .45f, 5},
+                        {248, 68.6f, .05455f, 5.43f, 2.41f, .20f, 3},
+                        {180, 30.f, .075f, 5.1f, 2.4f, .22f, 3}};
 static void run(int id, int mode, float sign, float mag, int release_ms = 2800)
 {
     const plant m = models[id];
@@ -36,10 +36,10 @@ static void run(int id, int mode, float sign, float mag, int release_ms = 2800)
         load += .001f * (set - load) / (moving ? .22f : .32f);
         angles[ms % 16] = pitch;
         rates[ms % 16] = rate;
-        const int j = (ms / 5 * 5 + 16 - m.delay) % 16;
+        const int j = (ms / 2 * 2 + 16 - m.delay) % 16;
         const int count = lroundf(position * 4096 / (.0263f * 6.2831853f)),
                   w = lroundf(measured * 1000 / .0263f);
-        const auto u = sim.step(.048f, angles[j] + rates[j] * (ms % 5) * .001f, rates[j], measured, 0, .001f,
+        const auto u = sim.step(.048f, angles[j] + rates[j] * (ms % 2) * .001f, rates[j], measured, 0, .001f,
                                 command, 4.7f, {count, count, w, w});
         const auto ripple = [count](wheel::side s) {
             return wheel::speed_loop(s).step({}, 0, count, 1000, 4700).applied_mV;

@@ -17,7 +17,7 @@ namespace balance
         float linear_reference = 0.0f;
         float yaw_reference = 0.0f;
 
-        // 用最近 12 个 1 kHz 轮速样本补偿实车 DMP 与编码器的相位差。
+        // 500 Hz 采样及片内低通相对轮速的对齐时间。
         constexpr unsigned rate_ticks = 4;
         constexpr float rate_delay = rate_ticks * 0.001f;
 
@@ -26,16 +26,14 @@ namespace balance
             wheel_feedback origin{};
             bool initialized = false;
             float position_target = 0.0f;
-            float heading_target = 0.0f;
-            float previous_command = 0.0f;
+            float heading_error = 0.0f;
             bool braking = false;
             float speed_history[rate_ticks]{};
             unsigned history_index = 0;
             float body_speed = 0.0f;
             float equilibrium = 0.0f;
-            float first_speed = 0.0f, second_speed = 0.0f, filtered_stick = 0.0f;
-            float quiet_time = 0.0f;
-            float heading = 0.0f, last_wheel_yaw = 0.0f;
+            float first_speed = 0.0f, second_speed = 0.0f;
+            float last_wheel_yaw = 0.0f;
         };
         ground_state ground;
 
@@ -92,22 +90,17 @@ namespace balance
         motion_reference reference_for(float target, float dt)
         {
             auto &g = ground;
-            const float stick_rate = (target - g.filtered_stick) / 0.042f;
-            g.filtered_stick += dt * stick_rate;
-            const float preview = target == 0.0f ? 0.0f : std::clamp(0.060f * stick_rate, -0.08f, 0.08f);
-            const float slew = std::min(1.20f, 0.80f + 1.6f * std::max(fabsf(target), fabsf(linear_reference)));
-            constexpr float bandwidth = 19.0f;
-            const float first = std::clamp(bandwidth * (target + preview - g.first_speed), -slew, slew);
-            const float second = bandwidth * (g.first_speed - g.second_speed);
-            const float acceleration = bandwidth * (g.second_speed - linear_reference);
-            const float jerk = bandwidth * (second - acceleration);
-            g.first_speed += dt * first;
-            g.second_speed += dt * second;
-            const float target_pitch = acceleration / 5.2f;
-            const float target_rate = jerk / 5.2f;
-            const float wheel_speed = linear_reference - 0.066f * target_rate;
-            linear_reference += dt * acceleration;
-            return {target_pitch, target_rate, wheel_speed};
+            // 同一参考曲线给出车身速度、角度与角速度，避免摇杆阶跃直接产生轮速尖峰。
+            constexpr float w=26.f;
+            const float first=std::clamp(w*(target-g.first_speed),-1.40f,1.40f);
+            const float second=w*(g.first_speed-g.second_speed);
+            const float acceleration=w*(g.second_speed-linear_reference);
+            const float rate=w*(second-acceleration)/5.2f;
+            const float wheel=linear_reference-.073f*rate;
+            g.first_speed+=first*dt;
+            g.second_speed+=second*dt;
+            linear_reference+=acceleration*dt;
+            return {acceleration/5.2f,rate,wheel};
         }
 
         output ground_step(float pitch, float rate, float speed, float yaw_rate, float dt,
@@ -117,43 +110,25 @@ namespace balance
             const float tilt = pitch - settings.pitch_offset_rad;
             const auto &u = counts.voltage;
             const float pitch_rate = estimate_pitch_rate(tilt, rate, speed, dt, counts);
-            // 保留 10% 静态角反馈，避免完全跟随地面阻力变化。
-            const float angle = tilt - 0.90f * g.equilibrium + 0.003f * pitch_rate;
+            const float angle = tilt - (command.linear_feedback ? 1.f : .90f)*g.equilibrium + 0.003f*pitch_rate;
             const float target = command.linear_vel;
             const auto ref = reference_for(target, dt);
             const float metres_per_count = settings.wheel_radius_m * (6.28318530718f / 4096.0f);
             const float left = (counts.left - g.origin.left) * metres_per_count;
             const float right = (counts.right - g.origin.right) * metres_per_count;
             const float distance = (left + right) * 0.5f;
-            const float old_target = g.position_target;
+            // 位置误差就是 LQI 的速度误差积分。停车后参考速度自然归零，
+            // 不再按多组阈值重复重设位置原点。
             const float pos_limit = settings.linear_integral_limit_m;
-            g.position_target = std::clamp(g.position_target, distance - pos_limit, distance + pos_limit);
-            g.position_target += ref.wheel_speed * dt;
-            if(target != 0.0f)
-            {
-                g.braking = false;
-                g.position_target += 2.0f * dt * (distance - g.position_target);
-            }
-            else if(g.previous_command != 0.0f)
-            {
-                g.braking = true;
-                g.quiet_time = 0.0f;
-            }
-            g.previous_command = target;
-            if(g.braking)
-            {
-                const bool settled = fabsf(linear_reference) < 0.015f && fabsf(g.body_speed) < 0.045f &&
-                    fabsf(pitch_rate) < 0.60f && fabsf(angle) < 0.10f;
-                g.quiet_time = settled ? g.quiet_time + dt : 0.0f;
-                if(g.quiet_time >= 0.040f)
-                {
-                    g.position_target = distance;
-                    g.braking = false;
-                }
-            }
-            // 起身反向轮程不是要追回的位移。制动时随轮子移动原点，接管后才锁位。
+            const bool saturated = u.left.saturated() || u.right.saturated();
             if(!command.linear_feedback){g.position_target = distance;}
-            const float position_error = std::clamp(g.position_target - distance, -pos_limit, pos_limit);
+            else if(!saturated || (g.position_target-distance)*ref.wheel_speed < 0)
+            {
+                g.position_target += dt*ref.wheel_speed;
+            }
+            const float position_error = std::clamp(g.position_target-distance,-pos_limit,pos_limit);
+            g.position_target = distance+position_error;
+            g.braking = target == 0.f && fabsf(linear_reference) > .01f;
             // 固定腿姿，含轮速 PI 积分电压的五状态反馈，输出轮缘线速度 (m/s)。
             const float integral = (u.left.integral_mV + u.right.integral_mV) * 0.0005f;
             // 车身低频速度补偿摩擦引起的往复运动，起身时额外轮速限制在 ±0.06 m/s。
@@ -162,18 +137,20 @@ namespace balance
                 wheel::rate_gain * (pitch_rate - ref.rate) + wheel::speed_gain * (speed - ref.wheel_speed) -
                 wheel::position_gain * position_error + wheel::integral_gain * integral;
 
-            yaw_reference += std::clamp(command.yaw_rate - yaw_reference, -10.0f * dt, 10.0f * dt);
-            const float wheel_yaw = (right - left) / 0.1142f;
-            const bool moving = fabsf(yaw_reference) > 0.025f || fabsf(yaw_rate) > 0.055f || fabsf(g.body_speed) > 0.030f;
-            const float gyro_weight = moving ? 0.75f : 0.0f;
-            g.heading += gyro_weight * yaw_rate * dt + (1.0f - gyro_weight) * (wheel_yaw - g.last_wheel_yaw);
+            // 以航向误差积分消除两轮差动偏置，静止时不积分陀螺零偏。
+            const float wheel_yaw = (right-left)/0.1142f;
+            const float dyaw = wheel_yaw-g.last_wheel_yaw;
             g.last_wheel_yaw = wheel_yaw;
-            const float old_heading = g.heading_target;
-            g.heading_target += yaw_reference * dt;
-            const float yaw_limit = settings.yaw_integral_limit_rad;
-            const float heading_error = std::clamp(g.heading_target - g.heading, -yaw_limit, yaw_limit);
-            const float turn = command.yaw_feedback ? 0.0571f * yaw_reference +
-                0.04f * (yaw_reference - yaw_rate) + 0.20f * heading_error : 0.0f;
+            const float yaw = command.yaw_feedback ? command.yaw_rate : 0.f;
+            const float blend = .75f*std::min(1.f, 12.f*(fabsf(yaw)+fabsf(yaw_rate)));
+            const float delta = yaw*dt - dyaw - blend*(yaw_rate*dt-dyaw);
+            if(!saturated || g.heading_error*delta<0)
+            {
+                const float limit = settings.yaw_integral_limit_rad;
+                g.heading_error = std::clamp(g.heading_error+delta,-limit,limit);
+            }
+            const float turn = command.yaw_feedback ?
+                .0571f*yaw + .035f*(yaw-yaw_rate) + .16f*g.heading_error : 0.f;
             const float to_mrad_s = 1000.0f / settings.wheel_radius_m;
             const float forward = std::clamp(common, -0.85f, 0.85f);
             output result{u.left.applied_mV * 0.001f, u.right.applied_mV * 0.001f,
@@ -181,11 +158,6 @@ namespace balance
                 int32_t(lroundf(std::clamp(forward-turn,-0.95f,0.95f)*to_mrad_s)),
                 int32_t(lroundf(std::clamp(forward+turn,-0.95f,0.95f)*to_mrad_s))};
             result.motion = {g.body_speed, g.equilibrium, position_error, linear_reference, integral, g.braking};
-            if(u.left.saturated() || u.right.saturated())
-            {
-                if((g.position_target - old_target) * position_error > 0.0f){g.position_target = old_target;}
-                if((g.heading_target - old_heading) * heading_error > 0.0f){g.heading_target = old_heading;}
-            }
             return result;
         }
 
@@ -240,6 +212,31 @@ namespace balance
 
         if(command.reset_reference){reset();}
 
+        if(!board::drive_servos && (command.mode == control::balance_mode::RECOVER || command.mode == control::balance_mode::PARK))
+        {
+            // 轮速反馈克服电机拖曳，积分状态用于避免离地预加载。共模与差动均为 m/s。
+            const auto &u=counts.voltage;
+            const float integral=(u.left.integral_mV+u.right.integral_mV)*.0005f;
+            float common, turn;
+            if(command.mode==control::balance_mode::RECOVER)
+            {
+                const float pitch=pitch_rad-settings.pitch_offset_rad;
+                common=.862f*linear_speed_m_s-.061f*integral+
+                    command.recover_blend*command.feedback_scale*(2.124f*pitch+.144f*pitch_rate_rad_s);
+                turn=.046f*command.recover_blend*yaw_rate_rad_s;
+            }
+            else
+            {
+                const float rear_rate=std::clamp(6.f*(pitch_rad+.46f),.7f,2.1f);
+                common=.788f*linear_speed_m_s-.061f*integral+
+                    .282f*(pitch_rad-command.park_start_pitch)+.055f*(pitch_rate_rad_s+rear_rate);
+                turn=.047f*yaw_rate_rad_s;
+            }
+            const float scale=1000.f/settings.wheel_radius_m;
+            return {u.left.applied_mV*.001f,u.right.applied_mV*.001f,
+                u.left.requested_mV*.001f,u.right.requested_mV*.001f,true,
+                int32_t(lroundf(scale*(common+turn))),int32_t(lroundf(scale*(common-turn)))};
+        }
         if(command.mode == control::balance_mode::PARK)
         {
             // 1 kHz 跟踪后靠角速度，接近支撑时减速。动作层负责接触判定和撤使能。
