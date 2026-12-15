@@ -2,7 +2,7 @@
 #include "controller/balance.h"
 #include <cmath>
 
-// 主机用真实的双轮执行器推进一拍，上一拍分配和积分送回五状态控制器。
+// 主机用真实的双轮执行器推进一拍，上一拍分配和积分送回共模和差模控制器。
 struct sim_drive
 {
     wheel::dual_drive drive;
@@ -14,9 +14,11 @@ struct sim_drive
     volts step(float pitch,float rate,float speed,float yaw,float dt,const control::balance_command &cmd,
                float limit,axes p)
     {
+        const auto l=u.left.requested_mV-u.left.applied_mV, r=u.right.requested_mV-u.right.applied_mV;
+        if(cmd.mode==control::balance_mode::BALANCE){pitch+=.003f*rate;}
         const auto out=balance::step(pitch,rate,speed,yaw,dt,cmd,
-            {p.left,p.right,(u.left.integral_mV+u.right.integral_mV)*.0005f,
-             u.left.saturated() || u.right.saturated()});
+            {p.left,p.right,(u.left.integral_mV+u.right.integral_mV)*.0005f, std::abs(l+r)>1,
+             (u.right.integral_mV-u.left.integral_mV)*.0005f, std::abs(r-l)>1});
         if(cmd.mode==control::balance_mode::OFF){drive.reset(); u={}; return {};}
         // 车身 1 ms 内保持测量和目标，以各次分配均值推进机械模型。
         // 下一拍控制器仍读取最后一次积分和分配。

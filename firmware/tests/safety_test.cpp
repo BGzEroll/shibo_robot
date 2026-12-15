@@ -114,6 +114,7 @@ namespace sensor
             out.imu.pitch_rate = -2.0f;
         }
         if(tick_ms >= 740 && tick_ms < 760){out.imu.timestamp_us -= 15001;}
+        if(tick_ms >= 8520){out.imu.pitch=-.46f; out.imu.pitch_rate=-1.f;}
         if(tick_ms == 4690){out.imu.pitch_rate = NAN;}
         // Core 1 completes an encoder read after the cycle starts on core 0.
         if(tick_ms == 710){++clock_us;}
@@ -249,7 +250,7 @@ namespace host
     bool get_input(control::remote_input &out)
     {
         out = {};
-        out.valid = true;
+        out.valid = tick_ms < 7940;
         out.timestamp_us = clock_us;
         out.stream_id = 1;
         out.buttons = control::buttons::LB;
@@ -375,7 +376,13 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 2500){assert(enabled);}
     // 只更新控制任务的时钟，模拟手柄长时间无新报告。
     if(tick_ms >= 2600){input.valid = false;}
-    if(tick_ms == 2900){assert(!enabled);}
+    if(tick_ms == 2900){assert(enabled && current.mode==control::mode::BALANCE);}
+    if(tick_ms == 2920){input.axes[1]=.7f;}
+    if(tick_ms == 2980)
+    {
+        assert(enabled && current.command_linear_m_s==0);
+        input.axes[1]=0;
+    }
     if(tick_ms == 2930)
     {
         input.press_count[8]++;
@@ -463,10 +470,10 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
     if(tick_ms == 6490){assert(enabled && !current.can_arm);}
     if(tick_ms == 6530)
     {
-        assert(!enabled && current.mode == control::mode::STOP && current.can_arm);
+        assert(enabled && current.mode == control::mode::BALANCE && !current.can_arm);
         assert(current.source == control::input_source::HOST);
     }
-    if(tick_ms == 6599){assert(enabled && current.mode == control::mode::BOOT);}
+    if(tick_ms == 6599){assert(enabled && current.mode == control::mode::BALANCE);}
     if(tick_ms == 6620)
     {
         assert(!enabled && current.mode == control::mode::STOP && !current.can_arm);
@@ -519,9 +526,14 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
         assert(!enabled && current.mode == control::mode::STOP);
         throw finished{};
     }
-    if(tick_ms == 7920)
+    if(tick_ms == 7920 || tick_ms == 8250)
     {
         assert(enabled && current.mode == control::mode::BALANCE);
+    }
+    if(tick_ms == 8490){assert(enabled && current.mode == control::mode::SIT);}
+    if(tick_ms == 8550)
+    {
+        assert(!enabled && current.mode == control::mode::STOP);
         throw finished{};
     }
 }
@@ -650,7 +662,7 @@ int32_t main()
             catch(const finished &)
             {
             }
-            assert(!enabled || (left == 1 && tick_ms == 7920));
+            assert(!enabled);
         }
     }
     puts("safety tests passed: wheel directions, elapsed time, stale IMU, rearm, config lock, input loss, pitch, deadline, voltage limit");

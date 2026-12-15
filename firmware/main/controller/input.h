@@ -62,6 +62,7 @@ namespace control
         uint16_t pressed = 0;
 
         bool fresh = false;
+        bool continuous = false;
     };
 
     namespace input_router

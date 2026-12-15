@@ -29,11 +29,12 @@ namespace balance
             float linear_cmd = 0.0f;
             float first_speed = 0.0f, second_speed = 0.0f;
             float last_wheel_yaw = 0.0f;
+            float yaw_residual = 0.0f;
         };
         ground_state ground;
 
         // 固定腿姿的地面模型中，轴速加上 0.073 m × 俯仰角速度近似为车身速度。
-        float estimate_pitch_rate(float tilt, float rate, float speed, float dt, wheel_feedback counts)
+        void observe_body(float tilt, float rate, float speed, float dt, wheel_feedback counts)
         {
             auto &g = ground;
             if(!g.initialized)
@@ -55,8 +56,6 @@ namespace balance
             constexpr float pole = 9.0f;
             g.body_speed += dt * (body_accel + 2.0f * pole * innovation);
             g.equilibrium = std::clamp(g.equilibrium - dt * (pole*pole/5.2f) * innovation, -0.21f, 0.21f);
-            // 延迟轮速只参与低带宽状态校正。由当前轮速重建角速度，去掉快环里的 12 ms 回授。
-            return (g.body_speed - speed) / 0.073f;
         }
 
         struct motion_reference { float pitch, rate, wheel_speed; };
@@ -83,8 +82,8 @@ namespace balance
         {
             auto &g = ground;
             const float tilt = pitch - settings.pitch_offset_rad;
-            const float pitch_rate = estimate_pitch_rate(tilt, rate, speed, dt, counts);
-            const float angle = tilt - (command.linear_feedback ? 1.f : .90f)*g.equilibrium + 0.003f*pitch_rate;
+            observe_body(tilt, rate, speed, dt, counts);
+            const float angle = tilt - (command.linear_feedback ? 1.f : .90f)*g.equilibrium;
             const float target = command.linear_vel;
             // 只平滑映射后的纵向指令，松杆判定仍用原始目标。
             constexpr float tau = 0.030f;
@@ -105,25 +104,33 @@ namespace balance
             }
             const float position_error = std::clamp(g.position_target-distance,-pos_limit,pos_limit);
             g.position_target = distance+position_error;
-            // 固定腿姿，含轮速 PI 积分电压的五状态反馈，输出轮缘线速度 (m/s)。
+            // 双输入 LQI 的共模行，位置误差的存储方向与生成脚本相反。
             const float integral = counts.integral_V;
+            // 用同一时刻的车身速度估计和实测角速率表达轮缘速度，
+            // 避免将约 4 ms 错位的两个高增益状态直接相加。
+            const float aligned_speed = g.body_speed - .073f*rate;
             const float common = ref.wheel_speed + wheel::pitch_gain * (angle - ref.pitch) +
-                wheel::rate_gain * (pitch_rate - ref.rate) + wheel::speed_gain * (speed - ref.wheel_speed) -
+                wheel::rate_gain * (rate - ref.rate) + wheel::speed_gain * (aligned_speed - ref.wheel_speed) -
                 wheel::position_gain * position_error + wheel::integral_gain * integral;
 
-            // 以航向误差积分消除两轮差动偏置，静止时不积分陀螺零偏。
+            // 相对航向由陀螺积分，轮差仅缓慢纠漂。限制两者积累的偏差，
+            // 避免单次打滑在恢复接地后继续拉动航向。
             const float wheel_yaw = (right-left)/0.1142f;
             const float dyaw = wheel_yaw-g.last_wheel_yaw;
             g.last_wheel_yaw = wheel_yaw;
+            const float gyro = yaw_rate*dt;
+            g.yaw_residual = std::clamp(g.yaw_residual + dyaw - gyro, -.08f, .08f);
+            const float correction = 2.f*dt*g.yaw_residual;
+            g.yaw_residual -= correction;
             const float yaw = command.yaw_rate;
-            const float blend = .75f*std::min(1.f, 12.f*(fabsf(yaw)+fabsf(yaw_rate)));
-            const float delta = yaw*dt - dyaw - blend*(yaw_rate*dt-dyaw);
-            if(!saturated || g.heading_error*delta<0)
+            const float delta = yaw*dt - gyro - correction;
+            if(!counts.diff_saturated || g.heading_error*delta<0)
             {
                 const float limit = settings.yaw_integral_limit_rad;
                 g.heading_error = std::clamp(g.heading_error+delta,-limit,limit);
             }
-            const float turn = .0571f*yaw + .035f*(yaw-yaw_rate) + .16f*g.heading_error;
+            const float turn = .0571f*yaw + wheel::yaw_gain*(yaw_rate-yaw)
+                - wheel::heading_gain*g.heading_error + wheel::diff_gain*(counts.diff_integral_V-wheel::yaw_integral_ref*yaw);
             const float to_mrad_s = 1000.0f / settings.wheel_radius_m;
             const float forward = std::clamp(common, -0.85f, 0.85f);
             output result{

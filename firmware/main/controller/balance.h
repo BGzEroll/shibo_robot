@@ -38,6 +38,8 @@ namespace balance
         int32_t left, right;
         float integral_V = 0;
         bool saturated = false;
+        float diff_integral_V = 0;
+        bool diff_saturated = false;
     };
 
     struct motion_state

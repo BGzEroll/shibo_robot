@@ -63,11 +63,11 @@ namespace control::input_router
         out.timestamp_us = snapshot.timestamp_us;
         out.fresh = snapshot.valid && (now - snapshot.timestamp_us) <= 250000;
 
-        const bool continuous = was_fresh && out.fresh && previous_source == out.source &&
+        out.continuous = was_fresh && out.fresh && previous_source == out.source &&
             previous_stream == snapshot.stream_id;
         for(uint32_t i = 0; i < 16; i++)
         {
-            if(continuous && press_count[i] != snapshot.press_count[i]){out.pressed |= 1 << i;}
+            if(out.continuous && press_count[i] != snapshot.press_count[i]){out.pressed |= 1 << i;}
             press_count[i] = snapshot.press_count[i];
         }
         previous_source = out.source;

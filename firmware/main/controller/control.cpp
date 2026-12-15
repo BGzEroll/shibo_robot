@@ -56,6 +56,8 @@ namespace control
             uint64_t upright_since_us = 0;
             uint64_t supported_since_us = 0;
             uint64_t roll_start = 0;
+            uint64_t link_lost = 0;
+            input_source owner = input_source::NONE;
             bool departing = false;
 
             bool faulted = false;
@@ -75,13 +77,21 @@ namespace control
                 const bool action_due = now - action_time_us >= 10000;
                 if(action_due)
                 {
-                    const auto previous_source = input.source;
                     input_router::update(input);
-                    if(previous_source != input.source && actions.current_mode != mode::STOP)
+                    if(actions.current_mode==mode::BALANCE || actions.current_mode==mode::SIT)
                     {
-                        actions = action::stop();
-                        was_enabled = false;
+                        // 失联后先零杆制动。只有原来源重新回中才能恢复操控，
+                        // 旁路串口的零帧不能冒充仍在线的手柄。
+                        if(!link_lost && (!input.continuous || input.source!=owner)){link_lost=now;}
+                        if(link_lost)
+                        {
+                            if(input.fresh && input.source==owner && !input.linear && !input.yaw){link_lost=0;}
+                            input.linear=input.yaw=0;
+                            input.pressed &= buttons::START | buttons::RB;
+                            if(link_lost && now-link_lost>=500000){input.pressed|=buttons::RB;}
+                        }
                     }
+                    else if(actions.current_mode==mode::BOOT && input.source!=owner){input.fresh=false;}
                 }
 
                 sensor::package snapshot;
@@ -146,7 +156,8 @@ namespace control
                 const bool configuring = maintenance;
                 portEXIT_CRITICAL(&lock);
                 const bool monitoring_pitch = was_enabled || actions.current_mode == mode::BOOT;
-                const bool ready = !configuring && input_ready && sensors_ready &&
+                const bool can_balance = actions.current_mode==mode::BALANCE || actions.current_mode==mode::SIT;
+                const bool ready = !configuring && (input_ready || can_balance) && sensors_ready &&
                     battery.valid && !timed_out && !(monitoring_pitch && pitch_trip);
                 next.can_arm = actions.current_mode == mode::STOP && ready && !battery.low && (next.upright_ms == 100 || support_ready);
                 if(!ready && monitoring_pitch)
@@ -180,6 +191,8 @@ namespace control
                         const bool can_start = next.can_arm && !maintenance && !(input.pressed & (buttons::START | buttons::RB));
                         if(can_start)
                         {
+                            owner = input.source;
+                            link_lost = 0;
                             departing = support_ready;
                             faulted = false;
                             latest.mode = mode::BOOT;
@@ -207,11 +220,21 @@ namespace control
                 {
                     actions.command.feedback_scale = departing ? 1.0f : 0.40f;
                     const float age_s = std::min<uint64_t>(sampled_us - snapshot.imu.timestamp_us, 5000) * 1e-6f;
-                    const float pitch_now = measured.pitch_rad + measured.pitch_rate * age_s;
-                    const float integral = coherent ? (u.left.integral_mV+u.right.integral_mV)*.0005f : 0.f;
+                    // 地面 LQI 一次补齐读出后的年龄及约 3 ms 片内滤波和轮询滞后。
+                    const float lag = actions.command.mode == balance_mode::BALANCE ? .003f : 0.f;
+                    const float pitch_now = measured.pitch_rad + measured.pitch_rate * (age_s + lag);
+                    balance::wheel_feedback wheels{counts.left, counts.right};
+                    if(coherent)
+                    {
+                        wheels.integral_V = (u.left.integral_mV+u.right.integral_mV)*.0005f;
+                        wheels.diff_integral_V = (u.right.integral_mV-u.left.integral_mV)*.0005f;
+                        const auto l = u.left.requested_mV-u.left.applied_mV;
+                        const auto r = u.right.requested_mV-u.right.applied_mV;
+                        wheels.saturated = std::abs(l+r)>1;
+                        wheels.diff_saturated = std::abs(r-l)>1;
+                    }
                     target = balance::step(pitch_now, measured.pitch_rate, measured.speed_m_s, measured.yaw_rate,
-                        dt, actions.command, {counts.left, counts.right, integral,
-                            coherent && (u.left.saturated() || u.right.saturated())});
+                                           dt, actions.command, wheels);
                 }
                 else{balance::reset();}
 
@@ -244,7 +267,7 @@ namespace control
                 next.phase = departing && next.mode == mode::BOOT ? 2 : actions.phase;
 
                 if(faulted){next.state = fault_reason;}
-                else if(!input_ready){next.state = arm_state::wait_input;}
+                else if(!input_ready && !next.enabled){next.state = arm_state::wait_input;}
                 else if(!sensors_ready){next.state = arm_state::wait_sensor;}
                 else if(!battery.valid || battery.low){next.state = arm_state::low_battery;}
                 else if(next.enabled){next.state = arm_state::active;}

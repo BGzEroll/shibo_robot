@@ -4,6 +4,7 @@
 #include "hw/sensor.h"
 #include "controller/leg.h"
 #include "driver/gpio.h"
+#include "driver/uart_vfs.h"
 #include "hw/battery.h"
 #include "hw/gamepad.h"
 #include "controller/control.h"
@@ -73,5 +74,7 @@ extern "C" void app_main(void)
         web_ready, battery_ready, legs_ready, sensors_ready, motors_ready,
         host_ready, gamepad_ready, control_ready);
 
+    // 让蓝牙日志和监视帧共用 UART 发送队列，避免轮询写入打断遥测帧。
+    if(host_ready){uart_vfs_dev_use_driver(0);}
     monitor::init();
 }
