@@ -13,7 +13,7 @@ from pathlib import Path
 import serial
 from speed_bench import BLOCK, SAMPLE, TESTS, read_block, wait_line
 
-TESTS = dict(TESTS, v="bus")
+TESTS = dict(TESTS, v="bus", y="imu")
 
 
 @dataclass(frozen=True)
@@ -101,6 +101,11 @@ def segment(port, key, stats):
 
 def run(args):
     choices = list(plans(args.group))
+    header = HEADER
+    if args.tests == ["v"]:
+        header = HEADER[:10]+["frame_mV", "age_us", "bus_mV", "frames16"]
+    elif args.tests == ["y"]:
+        header = HEADER[:4]+"ax ay az gx_mrad gy_mrad gz_mrad pitch_1e4 age_us bus_mV right_dt".split()
     if args.reverse:
         choices.reverse()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -118,6 +123,8 @@ def run(args):
             + bytes([3, 0, 90, args.foc, 2, args.radio, args.imu // 500, 0])
         )
         wait_line(port, "SPEED READY2", 15)
+        if args.tests == ["y"]:
+            time.sleep(2 if args.imu else 19)
         try:
             for name, cfg in choices:
                 if args.select and name not in args.select:
@@ -135,7 +142,7 @@ def run(args):
                     continue
                 with gzip.open(dest, "xt", newline="") as f:
                     writer = csv.writer(f)
-                    writer.writerow(HEADER[:10] + ["frame_mV", "age_us", "bus_mV", "frames16"] if args.tests == ["v"] else HEADER)
+                    writer.writerow(header)
                     for k in args.tests:
                         data = segment(port, k, False)
                         writer.writerows((TESTS[k], *r) for r in SAMPLE.iter_unpack(data))
@@ -159,6 +166,6 @@ if __name__ == "__main__":
     p.add_argument("--select", nargs="+")
     p.add_argument("--tests", nargs="+", choices=TESTS, default=["m", "l", "f"])
     args = p.parse_args()
-    if "v" in args.tests and args.tests != ["v"]:
-        p.error("母线跟踪 v 使用独立的记录格式，需单独执行")
+    if set("vy").intersection(args.tests) and len(args.tests)>1:
+        p.error("母线和姿态跟踪 v/y 使用独立的记录格式，需单独执行")
     run(args)

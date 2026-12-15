@@ -46,6 +46,8 @@ namespace wheel
         unsigned predict_speed = 1;
         volatile uint32_t tick_cycle;
         uint32_t last_latch;
+        interrupt_sample stalls[8];
+        unsigned stall_count;
         void IRAM_ATTR record_tick(){tick_cycle = esp_cpu_get_cycle_count();}
 #endif
 
@@ -472,6 +474,26 @@ namespace wheel
             }
             if(slack<=0){++stats.cycle_late;}
 #ifdef SHIBO_SPEED_BENCH
+            // ESP32 level 3 的向量保存被抢占位置。只在写完比较值后记录。
+            if(budget<3600 || slack<=0)
+            {
+                unsigned i=0;
+                if(stall_count<8){i=stall_count++;}
+                else
+                {
+                    for(unsigned j=1;j<8;++j)
+                    {
+                        if(stalls[j].budget>stalls[i].budget){i=j;}
+                    }
+                }
+                if(!stalls[i].budget || int32_t(budget)<stalls[i].budget)
+                {
+                    uint32_t pc, ps;
+                    asm volatile("rsr.epc3 %0" : "=a"(pc));
+                    asm volatile("rsr.eps3 %0" : "=a"(ps));
+                    stalls[i]={pc,ps,sampled_cycles-tick_cycle,int32_t(budget),int32_t(elapsed)};
+                }
+            }
             // 相位反推装载点，跨整周期的晚进入不会被下一周期的正余量掩盖。
             const uint32_t latch = sampled_cycles + budget;
             const uint32_t interval_cycles = latch-last_latch;
@@ -548,6 +570,15 @@ namespace wheel
     }
 
 #ifdef SHIBO_SPEED_BENCH
+    // 只在驱动已关断后读取，下一段重新选最晚的八次。
+    unsigned bench_interrupts(interrupt_sample *out)
+    {
+        const auto n=stall_count;
+        for(unsigned i=0;i<n;++i){out[i]=stalls[i]; stalls[i]={};}
+        stall_count=0;
+        return n;
+    }
+
     void bench_rate(unsigned pi, unsigned prediction)
     {
         pi_div = 20 / foc_div / pi;

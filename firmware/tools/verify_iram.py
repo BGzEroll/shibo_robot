@@ -31,7 +31,7 @@ for key in keys+driver:
         raise SystemExit(f'IRAM 检查失败 {key} {names}')
     print(*names,sep='\n')
 for line in symbols:
-    if 'wheel::ripple_mV' in line or 'wheel::rack_mV' in line:
+    if 'wheel::ripple_mV' in line or 'wheel::rack_mV' in line or 'wheel::velocity_mV' in line:
         assert '.dram' in line
         print(line)
 calls=set()

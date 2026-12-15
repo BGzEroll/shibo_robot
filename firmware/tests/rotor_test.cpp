@@ -16,28 +16,33 @@ int main()
     assert(!sensor::predict(x, 15001).valid);
 
     struct frame { uint32_t words[24]; };
-    snapshot<frame> mailbox;
-    std::thread writer([&] {
-        frame f;
-        for(unsigned i=1; i<=100000; ++i)
+    auto check = [](auto &mailbox) {
+        std::thread writer([&] {
+            frame f;
+            for(unsigned i=1; i<=100000; ++i)
+            {
+                for(auto &word : f.words){word=i;}
+                mailbox.publish(f);
+            }
+        });
+        frame f{};
+        do
         {
-            for(auto &word : f.words){word=i;}
-            mailbox.publish(f);
-        }
-    });
-    frame f{};
-    do
-    {
-        auto previous = f;
-        if(!mailbox.read(f)){assert(!std::memcmp(&previous, &f, sizeof f));}
-        for(auto word : f.words){assert(word==f.words[0]);}
-    } while(f.words[0]!=100000);
-    writer.join();
-    uint32_t seq=0;
-    assert(mailbox.read(f,&seq) && seq==100000);
-    assert(mailbox.read(f,&seq) && f.words[0]==100000);
-    frame next{};
-    mailbox.publish(next);
-    assert(mailbox.read(f,&seq) && seq==100001 && !f.words[0]);
+            auto previous = f;
+            if(!mailbox.read(f)){assert(!std::memcmp(&previous, &f, sizeof f));}
+            for(auto word : f.words){assert(word==f.words[0]);}
+        } while(f.words[0]!=100000);
+        writer.join();
+        uint32_t seq=0;
+        assert(mailbox.read(f,&seq) && seq==100000);
+        assert(mailbox.read(f,&seq) && f.words[0]==100000);
+        frame next{};
+        mailbox.publish(next);
+        assert(mailbox.read(f,&seq) && seq==100001 && !f.words[0]);
+    };
+    snapshot<frame> pair;
+    snapshot<frame,4> ring;
+    check(pair);
+    check(ring);
     puts("rotor tests passed: prediction horizon, timestamps, concurrent publication");
 }

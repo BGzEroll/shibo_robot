@@ -7,6 +7,7 @@ namespace wheel
     #include "rack_ripple.inc"
 #ifdef SHIBO_SPEED_BENCH
     #include "wheel_ripple.inc"
+    #include "velocity_ripple.inc"
     static const int16_t (*active_table)[128]=ripple_mV;
     static int32_t proportional=30, integral_scale=2;
     static bool hold_phase;
@@ -55,6 +56,18 @@ namespace wheel
         const unsigned side_index = static_cast<unsigned>(motor);
         const int32_t kp = setup.kp[side_index];
         if(!setup.ripple){ripple = 0;}
+        if(setup.ripple>=2)
+        {
+            const auto &map=velocity_mV[side_index];
+            const auto lookup=[&](const int16_t *p) {
+                return (p[i]*(256-f)+p[(i+1)&127]*f+128)>>8;
+            };
+            ripple = lookup(map[0]);
+            if(setup.ripple==3)
+            {
+                ripple += lookup(map[1])*std::clamp<int32_t>(speed,-15000,15000)/15000;
+            }
+        }
 #else
         constexpr int32_t kp = proportional;
 #endif

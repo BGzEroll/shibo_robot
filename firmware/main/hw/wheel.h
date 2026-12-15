@@ -62,6 +62,12 @@ namespace wheel
     void set_velocity(speed_target l, speed_target r, int32_t bus_mV, int32_t limit_mV = INT32_MAX);
     void wait_tick();
 #ifdef SHIBO_SPEED_BENCH
+    struct interrupt_sample
+    {
+        uint32_t pc, ps, tick_age;
+        int32_t budget, compute;
+    };
+    unsigned bench_interrupts(interrupt_sample *out);
     void bench_rate(unsigned pi, unsigned prediction);
     bool bench_init(const config &settings, rates clock, bool shadow);
 #endif

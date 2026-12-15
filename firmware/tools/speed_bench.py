@@ -23,7 +23,7 @@ def wait_line(port, prefix, timeout=12):
         line = port.readline().decode(errors="replace").strip()
         if line.endswith("FAILED"):
             raise RuntimeError(line)
-        if line.startswith(("CPU ","PROFILE","ADC ","SENSOR ","SLACK ","ENTRY ","LATCH ","STOP ","BUS ")) or "STS center" in line or "AS5600 " in line or " direction " in line or line.startswith(prefix):
+        if line.startswith(("CPU ","PROFILE","ADC ","SENSOR ","SLACK ","ENTRY ","EPC ","LATCH ","STOP ","BUS ")) or "STS center" in line or "AS5600 " in line or " direction " in line or line.startswith(prefix):
             print(line, flush=True)
         if line.startswith(prefix):
             return line

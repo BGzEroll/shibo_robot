@@ -93,7 +93,7 @@ namespace
         for(int k=0; k<periods*samples; ++k)
         {
             const int i=k%samples;
-            const char trajectory=test=='v' ? 'f' : test=='z' ? "lsfre"[k/samples%5] : test;
+            const char trajectory=(test=='v' || test=='y') ? 'f' : test=='z' ? "lsfre"[k/samples%5] : test;
             wheel::wait_tick();
             const auto enc = sensor::get_encoders();
             const auto bus = battery::get();
@@ -137,6 +137,19 @@ namespace
                 static_cast<int16_t>(speed.left), static_cast<int16_t>(speed.right), int16_t(feedback.left_ref.mrad_s), int16_t(feedback.right_ref.mrad_s),
                 int16_t(u.applied_mV), int16_t(v.applied_mV), int16_t(u.requested_mV), int16_t(v.requested_mV),
                 uint16_t(supply), uint16_t(std::min(ceiling,wheel::linear_limit_mV(supply)))};
+            if(test=='y')
+            {
+                sensor::package p;
+                sensor::get_package(p);
+                const auto &imu=p.imu;
+                const auto t=sys_time::get_us_tick();
+                trace[i] = {uint32_t(t), count.left, count.right,
+                    imu.acceleration[0], imu.acceleration[1], imu.acceleration[2],
+                    milli(imu.rate[0]), milli(imu.rate[1]), milli(imu.rate[2]),
+                    int16_t(lroundf(imu.angle[1]*10000)),
+                    int16_t(imu.timestamp_us ? t-imu.timestamp_us : -1),
+                    uint16_t(bus.bus_mV), uint16_t(p.right_encoder.interval_us)};
+            }
             if(test=='v')
             {
                 trace[i].left_request = bus.frame_mV;
@@ -290,7 +303,7 @@ extern "C" void app_main()
         if(test=='?'){puts(header);continue;}
         if(test == 'q'){break;}
         if(test=='z' && mode!='S'){break;}
-        if(!test || !std::strchr("lsfdrabcexghijzmv",test)){continue;}
+        if(!test || !std::strchr("lsfdrabcexghijzmvy",test)){continue;}
         started=true;
         const auto before=sensor::get_counters();
         const auto adc_start = battery::get();
@@ -315,6 +328,14 @@ extern "C" void app_main()
         if(stats.updates)
         {
             vTaskDelay(pdMS_TO_TICKS(8));
+            wheel::interrupt_sample samples[8];
+            const auto count=wheel::bench_interrupts(samples);
+            for(unsigned i=0;i<count;++i)
+            {
+                const auto &s=samples[i];
+                printf("EPC %08lx %08lx %lu %ld %ld\n",s.pc,s.ps,s.tick_age,s.budget,s.compute);
+                vTaskDelay(pdMS_TO_TICKS(8));
+            }
             printf("LATCH gap=%lu early=%lu tick=%lu near=%lu worst_age=%lu\n",
                 stats.gaps,stats.early,stats.near_tick,stats.short_near_tick,stats.worst_tick_age);
             vTaskDelay(pdMS_TO_TICKS(12));

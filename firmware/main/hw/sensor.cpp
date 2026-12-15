@@ -472,6 +472,13 @@ namespace mpu6050
         if(!(packet[0]&1)){return false;}
         auto word=[](int i){return int16_t((uint16_t(packet[i])<<8)|packet[i+1]);};
         const float x=word(1)/16384.f, y=word(3)/16384.f, z=word(5)/16384.f;
+#ifdef SHIBO_SPEED_BENCH
+        for(int i=0;i<3;++i)
+        {
+            out.acceleration[i]=word(1+2*i);
+            out.rate[i]=word(9+2*i)*(0.01745329252f/16.4f);
+        }
+#endif
         const float gravity=atan2f(-x,sqrtf(y*y+z*z));
         static float offset, pitch;
         static unsigned n;
@@ -540,7 +547,7 @@ namespace sensor
         portMUX_TYPE package_lock = portMUX_INITIALIZER_UNLOCKED;
 
         package latest_package;
-        snapshot<encoders> rotors;
+        snapshot<encoders,4> rotors;
         counters events{};
         uint32_t max_right_gap_us = 0;
         uint32_t retries = 0, max_publish = 0;

@@ -1,0 +1,47 @@
+400843b8 l     F .iram0.text	000000d2 wheel::(anonymous namespace)::on_pwm_empty(mcpwm_timer_t*, mcpwm_timer_event_data_t const*, void*)
+40083874 l     F .iram0.text	00000b41 wheel::(anonymous namespace)::update(bool)
+4008381c g     F .iram0.text	00000048 sensor::read_encoders(sensor::encoders&)
+400846cc g     F .iram0.text	00000032 wheel::normalize_mV(long, long)
+400845c0 g     F .iram0.text	0000010c wheel::modulate(long, unsigned short)
+40084ac4 g     F .iram0.text	000000f3 wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long)
+4008474c g     F .iram0.text	0000023e wheel::speed_loop::request(wheel::speed_target, long, unsigned short, unsigned long)
+4008498c g     F .iram0.text	00000136 wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long)
+400834bc g     F .iram0.text	00000046 i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*)
+40084720 l     F .iram0.text	0000002a battery::(anonymous namespace)::done(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*)
+40084700 l     F .iram0.text	00000020 battery::(anonymous namespace)::lost(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*)
+4008e3bc g     F .iram0.text	000001a8 vTaskGenericNotifyGiveFromISR
+400834ac g     F .iram0.text	0000000f sys_time::get_us_tick()
+40089cb8 l     F .iram0.text	000002d2 i2c_master_isr_handler_default
+4008a09c l     F .iram0.text	00000107 s_i2c_send_command_async
+4008a1a4 l     F .iram0.text	00000373 s_i2c_start_end_command
+40089f8c l     F .iram0.text	0000010d s_i2c_read_command
+4008a518 l     F .iram0.text	00000162 s_i2c_write_command
+4008a7e8 g     F .iram0.text	00000016 i2c_hal_master_trans_start
+4008e0c0 g     F .iram0.text	000000e6 xQueueGenericSendFromISR
+4008e1a8 g     F .iram0.text	000000ac xQueueGiveFromISR
+4008e254 g     F .iram0.text	00000090 xQueueReceiveFromISR
+3ffc0f60 l     O .dram0.data	00000200 wheel::rack_mV
+3ffc0d60 l     O .dram0.data	00000200 wheel::ripple_mV
+3ffc0960 l     O .dram0.data	00000400 wheel::velocity_mV
+battery::(anonymous namespace)::done(adc_continuous_ctx_t*, adc_continuous_evt_data_t const*, void*) 调用 400834ac <sys_time::get_us_tick()>
+i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*) 调用 400834ac <sys_time::get_us_tick()>
+i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*) 调用 4008dd54 <_frxt_setup_switch>
+i2c::done_callback(i2c_master_dev_t*, i2c_master_event_data_t const*, void*) 调用 4008e80c <xTaskGenericNotifyFromISR>
+sensor::read_encoders(sensor::encoders&) 调用 4000c2c8 <memcpy>
+sys_time::get_us_tick() 调用 400831d8 <esp_timer_get_time>
+vTaskGenericNotifyGiveFromISR 调用 4008cadc <__assert_func>
+vTaskGenericNotifyGiveFromISR 调用 4008daa8 <vPortExitCritical>
+vTaskGenericNotifyGiveFromISR 调用 4008db50 <xPortEnterCriticalTimeout>
+vTaskGenericNotifyGiveFromISR 调用 4008e2e4 <prvIsYieldRequiredSMP>
+wheel::(anonymous namespace)::on_pwm_empty(mcpwm_timer_t*, mcpwm_timer_event_data_t const*, void*) 调用 40083874 <wheel::(anonymous namespace)::update(bool)>
+wheel::(anonymous namespace)::on_pwm_empty(mcpwm_timer_t*, mcpwm_timer_event_data_t const*, void*) 调用 4008e3bc <vTaskGenericNotifyGiveFromISR>
+wheel::(anonymous namespace)::update(bool) 调用 4000c2c8 <memcpy>
+wheel::(anonymous namespace)::update(bool) 调用 400834ac <sys_time::get_us_tick()>
+wheel::(anonymous namespace)::update(bool) 调用 4008381c <sensor::read_encoders(sensor::encoders&)>
+wheel::(anonymous namespace)::update(bool) 调用 400845c0 <wheel::modulate(long, unsigned short)>
+wheel::(anonymous namespace)::update(bool) 调用 400846cc <wheel::normalize_mV(long, long)>
+wheel::(anonymous namespace)::update(bool) 调用 40084ac4 <wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long)>
+wheel::(anonymous namespace)::update(bool) 调用 4009f130 <_iram_bss_end+0x5ad0>
+wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long) 调用 4008474c <wheel::speed_loop::request(wheel::speed_target, long, unsigned short, unsigned long)>
+wheel::dual_drive::step(wheel::axis, wheel::axis, unsigned long, long) 调用 4008498c <wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long)>
+wheel::speed_loop::commit(wheel::speed_output&, unsigned long, long) 调用 4000ca84 <__divdi3>

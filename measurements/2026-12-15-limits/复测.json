@@ -1,0 +1,13 @@
+{
+    "base": {},
+    "p1": {"pi": 1, "kl": 40, "kr": 44},
+    "p2": {"pi": 2, "kl": 45, "kr": 48},
+    "p5": {"pi": 5, "kl": 46, "kr": 49},
+    "p10": {"pi": 10, "kl": 47, "kr": 50},
+    "quant": {"observer": 5, "tau10": 75},
+    "combo": {"pi": 5, "kl": 46, "kr": 49, "observer": 5, "tau10": 75},
+    "feed": {"feed": 2},
+    "both": {"feed": 2, "ripple": 3},
+    "static": {"ripple": 2},
+    "dynamic": {"ripple": 3}
+}

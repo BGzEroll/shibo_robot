@@ -1,0 +1,185 @@
+SPEED READY
+profile {'out': PosixPath('../measurements/2026-12-15-limits/G10'), 'group': 'grid', 'port': '/dev/ttyUSB0', 'spin': True, 'foc': 10, 'imu': 0, 'radio': False, 'stats': False, 'reverse': False, 'select': None, 'tests': ['m']}
+AS5600 0 CONF=0300 STATUS=33 AGC=255 MAG=1530
+AS5600 1 CONF=0300 STATUS=33 AGC=255 MAG=1260
+STS center: L 2049 -> 2048, R 2047 -> 2048
+I (5469) wheel: GPIO 22 direction 1 zero 44400/65536
+I (8103) wheel: GPIO 12 direction -1 zero 47040/65536
+SPEED READY2 8.341 V
+GROUP p1k36i2 Tune(pi=1, kl=36, kr=36, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 3103803795
+multi
+ADC frames=1499 overflows=0 age=1031
+SENSOR l=9927 r=8355 imu=0 retry=0 leftmax=457 imumax=0 pub=210
+CPU elapsed=1499291 idle0=1433792 idle1=832976
+LATCH gap=0 early=0 tick=0 near=0 worst_age=43808
+ENTRY min=2733 short=5 worst=2733/1644 compute=2061 sync_total=4418601
+SLACK cycles=1089 late=0
+PROFILE p99=3296 p999=3360 sync=294 sync_max=546 missed=84 stale=0 pi=1499 heap=191996 stack=1736
+DATA 48000 1615952379 14989 0 3 132 2220 3881 900 202 937
+GROUP p2k36i2 Tune(pi=2, kl=36, kr=36, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 3466500963
+multi
+ADC frames=1499 overflows=0 age=1037
+SENSOR l=9929 r=8356 imu=0 retry=0 leftmax=457 imumax=0 pub=210
+CPU elapsed=1499277 idle0=1433543 idle1=828320
+LATCH gap=0 early=0 tick=0 near=0 worst_age=43808
+ENTRY min=2733 short=5 worst=2733/1644 compute=2221 sync_total=8825675
+SLACK cycles=1089 late=0
+PROFILE p99=3296 p999=3360 sync=294 sync_max=546 missed=153 stale=0 pi=4497 heap=191996 stack=1736
+DATA 48000 1317258493 29979 0 3 132 2240 3881 903 208 866
+GROUP p5k36i2 Tune(pi=5, kl=36, kr=36, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 3120984812
+multi
+ADC frames=1499 overflows=0 age=1027
+SENSOR l=9901 r=8331 imu=300 retry=0 leftmax=457 imumax=5343 pub=328
+CPU elapsed=1499824 idle0=1433895 idle1=816271
+LATCH gap=0 early=0 tick=0 near=0 worst_age=43808
+ENTRY min=2733 short=5 worst=2733/1644 compute=2231 sync_total=13241623
+SLACK cycles=1089 late=0
+PROFILE p99=3296 p999=3360 sync=294 sync_max=550 missed=216 stale=0 pi=11992 heap=191996 stack=1736
+DATA 48000 1786763185 44969 0 3 132 2276 4111 904 217 939
+GROUP p10k36i2 Tune(pi=10, kl=36, kr=36, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 3365072285
+multi
+ADC frames=1499 overflows=0 age=1008
+SENSOR l=9870 r=8306 imu=300 retry=0 leftmax=457 imumax=5343 pub=328
+CPU elapsed=1499140 idle0=1432342 idle1=809455
+LATCH gap=0 early=0 tick=0 near=0 worst_age=43808
+ENTRY min=2733 short=5 worst=2733/1644 compute=2231 sync_total=17619007
+SLACK cycles=1089 late=0
+PROFILE p99=3520 p999=3584 sync=293 sync_max=550 missed=267 stale=0 pi=26982 heap=191996 stack=1736
+DATA 48000 1984837758 59959 0 3 132 2333 4111 905 205 873
+GROUP p1k42i3 Tune(pi=1, kl=42, kr=42, il=3, ir=3, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 778979067
+multi
+ADC frames=1499 overflows=0 age=1034
+SENSOR l=9904 r=8334 imu=300 retry=0 leftmax=457 imumax=5343 pub=328
+CPU elapsed=1499164 idle0=1434512 idle1=820817
+LATCH gap=0 early=0 tick=0 near=0 worst_age=43808
+ENTRY min=2733 short=7 worst=2733/1644 compute=2231 sync_total=22017294
+SLACK cycles=1089 late=0
+PROFILE p99=3520 p999=3584 sync=293 sync_max=550 missed=332 stale=0 pi=28481 heap=191996 stack=1736
+DATA 48000 1424475436 74949 0 3 133 2311 4111 905 207 898
+GROUP p2k42i3 Tune(pi=2, kl=42, kr=42, il=3, ir=3, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 1508938763
+multi
+ADC frames=1500 overflows=0 age=1025
+SENSOR l=9923 r=8356 imu=300 retry=0 leftmax=457 imumax=5345 pub=328
+CPU elapsed=1500070 idle0=1433386 idle1=815847
+LATCH gap=0 early=0 tick=0 near=0 worst_age=44029
+ENTRY min=2583 short=10 worst=2583/1514 compute=2231 sync_total=26434291
+SLACK cycles=1069 late=0
+PROFILE p99=3520 p999=3584 sync=293 sync_max=553 missed=405 stale=0 pi=31479 heap=191996 stack=1736
+DATA 48000 2040573387 89939 0 3 133 2301 4111 905 224 940
+GROUP p5k42i3 Tune(pi=5, kl=42, kr=42, il=3, ir=3, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 761822596
+multi
+ADC frames=1500 overflows=0 age=1012
+SENSOR l=9903 r=8332 imu=300 retry=0 leftmax=457 imumax=5345 pub=328
+CPU elapsed=1500002 idle0=1433475 idle1=818831
+LATCH gap=0 early=0 tick=0 near=0 worst_age=44870
+ENTRY min=1551 short=11 worst=1551/1751 compute=2243 sync_total=30848191
+SLACK cycles=-200 late=1
+PROFILE p99=3520 p999=3584 sync=293 sync_max=553 missed=473 stale=0 pi=38974 heap=191996 stack=1736
+DATA 48000 3897210396 104929 1 -2 141 2308 4111 905 209 950
+GROUP p10k42i3 Tune(pi=10, kl=42, kr=42, il=3, ir=3, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 1610408693
+multi
+ADC frames=1499 overflows=0 age=997
+SENSOR l=9867 r=8316 imu=300 retry=0 leftmax=457 imumax=5345 pub=328
+CPU elapsed=1499951 idle0=1433177 idle1=813848
+LATCH gap=0 early=0 tick=0 near=0 worst_age=44870
+ENTRY min=1551 short=11 worst=1551/1751 compute=2243 sync_total=35211740
+SLACK cycles=-200 late=1
+PROFILE p99=3520 p999=3584 sync=293 sync_max=553 missed=524 stale=0 pi=53964 heap=191996 stack=1736
+DATA 48000 3794740493 119919 1 -2 141 2332 4111 905 204 871
+GROUP p1k48i2 Tune(pi=1, kl=48, kr=48, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2305482568
+multi
+ADC frames=1499 overflows=0 age=1012
+SENSOR l=9914 r=8342 imu=301 retry=0 leftmax=457 imumax=5345 pub=328
+CPU elapsed=1499870 idle0=1434834 idle1=822922
+LATCH gap=0 early=0 tick=0 near=0 worst_age=44870
+ENTRY min=1551 short=11 worst=1551/1751 compute=2243 sync_total=39608671
+SLACK cycles=-200 late=1
+PROFILE p99=3520 p999=3584 sync=293 sync_max=553 missed=561 stale=0 pi=55463 heap=191996 stack=1736
+DATA 48000 1067634477 134909 1 -2 141 2320 4111 905 211 939
+GROUP p2k48i2 Tune(pi=2, kl=48, kr=48, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 4277407160
+multi
+ADC frames=1499 overflows=0 age=1022
+SENSOR l=9933 r=8358 imu=300 retry=0 leftmax=457 imumax=5345 pub=328
+CPU elapsed=1499835 idle0=1432759 idle1=822868
+LATCH gap=0 early=0 tick=0 near=0 worst_age=44870
+ENTRY min=1551 short=11 worst=1551/1751 compute=2243 sync_total=44022499
+SLACK cycles=-200 late=1
+PROFILE p99=3520 p999=3584 sync=293 sync_max=553 missed=620 stale=0 pi=58461 heap=191996 stack=1736
+DATA 48000 790790950 149899 1 -2 141 2313 4111 905 224 867
+GROUP p5k48i2 Tune(pi=5, kl=48, kr=48, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 2322392119
+multi
+ADC frames=1499 overflows=0 age=998
+SENSOR l=9905 r=8329 imu=300 retry=0 leftmax=457 imumax=5345 pub=328
+CPU elapsed=1499815 idle0=1433765 idle1=818171
+LATCH gap=0 early=0 tick=0 near=0 worst_age=44870
+ENTRY min=1551 short=11 worst=1551/1751 compute=2243 sync_total=48437397
+SLACK cycles=-200 late=1
+PROFILE p99=3520 p999=3584 sync=293 sync_max=553 missed=683 stale=0 pi=65956 heap=191996 stack=1736
+DATA 48000 1894638081 164889 1 -2 141 2316 4111 905 202 931
+GROUP p10k48i2 Tune(pi=10, kl=48, kr=48, il=2, ir=2, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 4177034054
+multi
+ADC frames=1499 overflows=0 age=1012
+SENSOR l=9867 r=8319 imu=300 retry=0 leftmax=457 imumax=5345 pub=328
+CPU elapsed=1499764 idle0=1434224 idle1=816073
+LATCH gap=0 early=0 tick=0 near=0 worst_age=44870
+ENTRY min=1551 short=11 worst=1551/1751 compute=2243 sync_total=52804656
+SLACK cycles=-200 late=1
+PROFILE p99=3520 p999=3584 sync=293 sync_max=553 missed=724 stale=0 pi=80946 heap=191996 stack=1736
+DATA 48000 2708376826 179879 1 -2 141 2332 4111 905 224 879
+GROUP p1k48i3 Tune(pi=1, kl=48, kr=48, il=3, ir=3, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 1388039061
+multi
+ADC frames=1499 overflows=0 age=1019
+SENSOR l=9910 r=8331 imu=301 retry=0 leftmax=457 imumax=5345 pub=328
+CPU elapsed=1499659 idle0=1434334 idle1=817173
+LATCH gap=0 early=0 tick=0 near=0 worst_age=45685
+ENTRY min=774 short=12 worst=774/1460 compute=2243 sync_total=57210492
+SLACK cycles=-686 late=2
+PROFILE p99=3520 p999=3584 sync=293 sync_max=553 missed=786 stale=0 pi=82445 heap=191996 stack=1736
+DATA 48000 3042325247 194869 2 -4 141 2324 4111 905 224 958
+GROUP p2k48i3 Tune(pi=2, kl=48, kr=48, il=3, ir=3, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 623188325
+multi
+ADC frames=1499 overflows=0 age=1024
+SENSOR l=9914 r=8340 imu=300 retry=0 leftmax=457 imumax=5345 pub=328
+CPU elapsed=1499651 idle0=1434167 idle1=818811
+LATCH gap=0 early=0 tick=0 near=0 worst_age=45685
+ENTRY min=774 short=12 worst=774/1460 compute=2243 sync_total=61621008
+SLACK cycles=-686 late=2
+PROFILE p99=3520 p999=3584 sync=293 sync_max=553 missed=865 stale=0 pi=85443 heap=191996 stack=1736
+DATA 48000 3271457575 209859 2 -4 141 2319 4111 905 202 939
+GROUP p5k48i3 Tune(pi=5, kl=48, kr=48, il=3, ir=3, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 1371402474
+multi
+ADC frames=1499 overflows=0 age=1020
+SENSOR l=9902 r=8331 imu=300 retry=0 leftmax=457 imumax=5345 pub=328
+CPU elapsed=1499594 idle0=1433855 idle1=819954
+LATCH gap=0 early=0 tick=0 near=0 worst_age=45685
+ENTRY min=774 short=12 worst=774/1460 compute=2243 sync_total=66035261
+SLACK cycles=-686 late=2
+PROFILE p99=3520 p999=3584 sync=293 sync_max=553 missed=937 stale=0 pi=92938 heap=191996 stack=1736
+DATA 48000 4070506838 224849 2 -4 141 2321 4111 905 224 932
+GROUP p10k48i3 Tune(pi=10, kl=48, kr=48, il=3, ir=3, feed=0, aw=0, ripple=1, observer=0, tau10=90, predict=1, dob=0)
+CONFIG 589918107
+multi
+ADC frames=1499 overflows=0 age=1022
+SENSOR l=9869 r=8310 imu=299 retry=0 leftmax=457 imumax=5345 pub=328
+CPU elapsed=1499548 idle0=1433837 idle1=815139
+LATCH gap=0 early=0 tick=0 near=0 worst_age=45685
+ENTRY min=774 short=12 worst=774/1460 compute=2243 sync_total=70403949
+SLACK cycles=-686 late=2
+PROFILE p99=3520 p999=3584 sync=293 sync_max=553 missed=986 stale=0 pi=107928 heap=191996 stack=1736
+DATA 48000 2088301275 239839 2 -4 141 2332 4111 905 223 879
+SPEED DONE

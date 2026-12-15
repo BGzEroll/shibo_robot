@@ -21,6 +21,9 @@ namespace sensor
 
         float rate[3] = {}; // body angular velocity from the DMP FIFO gyro fields, rad/s
         float angle[3] = {};
+#ifdef SHIBO_SPEED_BENCH
+        int16_t acceleration[3] = {};
+#endif
     };
 
     struct encoders
