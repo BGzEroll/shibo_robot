@@ -271,7 +271,9 @@ namespace control
                 next.target_speed_m_s = (voltage.left_ref + voltage.right_ref) * 0.0005f * settings.balance.wheel_radius_m;
                 next.command_linear_m_s = actions.command.linear_vel;
                 next.command_yaw_rad_s = actions.command.yaw_rate;
-                next.bus_V = battery.voltage_V;
+                // 速度模式上报的是上一装载拍的实际分配，母线也取同一帧。
+                next.bus_V = voltage.velocity && coherent && actuator.bus_mV > 0 ?
+                    actuator.bus_mV * 0.001f : battery.voltage_V;
                 next.requested_left_V = voltage.requested_left_V;
                 next.requested_right_V = voltage.requested_right_V;
                 next.left_voltage_V = voltage.left_V;

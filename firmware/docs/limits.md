@@ -62,3 +62,27 @@ w07 起取消以单次估算车速 −0.32 m/s 判停。启动满 250 ms 后若�
 挪车不再传入 1350 mV 限制，仍以低速参考、方向和持续时间限制动作。速度模式和电压模式都取配置与实时母线线性调制范围的较小值。8.33 V 时相电压峰值约 4.81 V，线间峰值接近 8.33 V，比较寄存器保留端点各一拍。w07 左右轮最大分配 4769 / 4789 mV。[电压核对](../../measurements/2026-12-15-limits/电压利用.csv)用遥测同一行的母线近似，速度模式的反馈比当前 ADC 值早一拍，约 0.2% 的超出不代表实际超调制。
 
 [带载留出](../../measurements/2026-12-15-limits/带载留出.csv)用初版、早接管、早接管复测训练，不跨掉帧窗口、模式转换或限幅。100 Hz 闭环遥测加入共差模电压、积分和历史差分后，vA 下一拍轮速误差为 4.55 mm/s，高于轮速与目标的一阶回归 3.51 mm/s。50 ms 窗口对齐轮速与角速度时，加入实车平衡角估计后原参数残差 10.24 mm/s，重新拟合 12.92 mm/s。暂不替换旧模型。有效滞后包含机械相位、测量与滤波，不能辨认亚毫秒控制延迟。
+
+w08 加入按俯仰角余量匀减速的起身轨迹，试图减少直立前过早收轮。初版 energy 未通过带载轮程回归，未刷入。arc 限定接管阶段并在直立前退出，通过主机回归，但独立实机反向轮程 321 mm，仍回到后撑，故不保留该轨迹。补丁在数据目录。自 w08 起速度模式上报电压和母线来自同一装载拍。左右轮分别达到 4762 / 4762 和 4794 / 4794 mV。syncbus 镜像只保留同拍修正。
+
+## 复算
+
+在 firmware 下运行。Python 需安装 pyserial、NumPy、SciPy、Matplotlib 并提供中文字体。台架与普通固件的构建方法见 [rack](rack.md)。每个台架组的 run.log 记录配置、参数与真实执行顺序。limit_bench.py 默认关驱动，双轮固定悬空后才可加 --spin。例子为复测一组数据，输出目录需未使用。
+
+```sh
+d=../measurements/2026-12-15-limits
+python tools/limit_bench.py /tmp/disabled "$d/复测.json" --tests m l e --select base p5
+python tools/limit_report.py
+python tools/ripple_validation.py
+python tools/bus_step.py
+python tools/imu_step.py
+python tools/loaded_fit.py
+python tools/loaded_delay.py
+python tools/ground_candidate.py
+python tools/floor_limits.py
+python tools/voltage_use.py
+sh tests/run_host.sh
+python tests/ground_run_test.py
+```
+
+ground_candidate.py 默认只在临时目录编译并验证候选，显式传 --select p5 才会更新生产增益。ripple_validation.py 会重生成台架专用 velocity_ripple.inc。decode_epc.py 需要用对应构建的 ELF 和 IDF 工具链，旧二进制的地址不能用新镜像解释。地面时间序列同时归档遥控轴值、发送日志及顶摄红灯坐标，像素位移不等于真实地面里程。

@@ -1,0 +1,11 @@
+control tests passed: actions, manual camera, interruption, LQR, input edges
+safety tests passed: wheel directions, elapsed time, stale IMU, rearm, config lock, input loss, pitch, deadline, voltage limit
+safety tests passed: wheel directions, elapsed time, stale IMU, rearm, config lock, input loss, pitch, deadline, voltage limit
+leg tests passed: PID, geometry, pose limits, command deduplication, calibration
+motor tests passed: bus normalization, signed voltage, PWM clipping
+speed tests passed: angle interpolation, saturation, time integration, reset, acceleration
+悬空参数、非等间隔观测器与复位通过
+config tests passed: candidate import, atomic validation, persistence boundary
+sensor tests passed: parallel reads, wrap, pointer recovery, IMU timestamps
+UART tests passed: partial frames, checksum, resync, edges
+rotor tests passed: prediction horizon, timestamps, concurrent publication

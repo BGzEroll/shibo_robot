@@ -1,0 +1,1 @@
+speed_balance_test: tests/speed_balance_test.cpp:96: void run(plant, float, float, int, bool, int): Assertion `travel < 0.13f && fabsf(pitch) < 0.05f && fabsf(speed) < 0.05f' failed.
