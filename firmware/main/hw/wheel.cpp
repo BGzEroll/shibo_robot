@@ -649,9 +649,9 @@ namespace wheel
                           {},{},{left_mV,right_mV},bus_mV,std::min(ceiling,linear_limit_mV(bus_mV))});
     }
 
-    void IRAM_ATTR set_velocity(speed_target l, speed_target r, int32_t bus_mV, int32_t limit_mV)
+    void IRAM_ATTR set_velocity(speed_target l, speed_target r, int32_t bus_mV)
     {
         commands.publish({sys_time::get_us_tick(),mode::velocity,l,r,{},bus_mV,
-                          std::min({ceiling,limit_mV,linear_limit_mV(bus_mV)})});
+                          std::min(ceiling,linear_limit_mV(bus_mV))});
     }
 }

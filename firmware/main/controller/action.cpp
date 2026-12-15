@@ -17,7 +17,8 @@ namespace control::action
             mode current_mode = mode::STOP;
             uint8_t phase = 0;
             uint32_t timer_ms = 0;
-            uint32_t stable_ms = 0;
+            uint32_t stable_ms = 0, braking_ms = 0;
+            float braking_speed = 0;
 
             int8_t jump_linear = 0;
             int8_t jump_turn = 0;
@@ -132,11 +133,16 @@ namespace control::action
             // 固定腿离开支撑时轮子已在滚动。姿态回到可控范围就按零速制动，
             // 保持 BOOT 的起身保护，等车身稳定后才接受摇杆指令。
             const float tilt = measured.pitch_rad - config::get().balance.pitch_offset_rad;
-            // 后靠起身在角速度峰值附近交给速度环，避免恢复电压衰减后再加速。
-            const bool lifting = tilt < 0.0f && tilt > -0.38f && measured.pitch_rate > 2.6f &&
+            // 起身时一拍能转过约 0.03 rad。仅在离开后撑后看下一拍是否会越过接管点，
+            // 防止恢复电压先回落，再由速度环二次加速。保护与锁位仍使用实测量。
+            const float next_tilt = tilt + 0.001f*tick_ms*measured.pitch_rate;
+            const bool lifting = tilt < 0.0f && tilt > -0.42f && next_tilt > -0.38f &&
+                measured.pitch_rate > 2.6f &&
                 measured.speed_m_s < -0.15f;
             if(!board::drive_servos && (lifting || (fabsf(tilt) < 0.32f && fabsf(measured.speed_m_s) > 0.15f)))
             {
+                // 确认脱离支撑后才抬腿，只发送一次，避免在制动期间重复叠加。
+                if(value.phase != BRAKE){leg::nudge_fixed_pose(90);}
                 value.phase = BRAKE;
             }
             if(value.phase == BRAKE)
@@ -144,19 +150,28 @@ namespace control::action
                 command.mode = balance_mode::BALANCE;
                 command.yaw_feedback = true;
                 command.linear_feedback = false;
-                // 离开后撑时轮速包含俯仰运动。过直立点前先检查车身后退速度，
-                // 之后再检查轮速是否收住。阈值来自固定腿起身记录。
-                const bool retreat = tilt >= -0.10f && tilt < 0.04f && measured.body_speed_m_s < -0.32f;
-                const bool overspeed = value.timer_ms >= 250 && fabsf(measured.speed_m_s) > 0.60f;
-                if(retreat || overspeed){return stop().command;}
+                // 起身时轮速包含车身转动。越过峰值后仍在减速就继续接管，
+                // 只有持续高速且一段时间内没有实质减速才退出。
+                const float speed = fabsf(measured.speed_m_s);
+                if(value.timer_ms < 250 || speed < 0.60f){value.braking_ms = 0;}
+                else if(!value.braking_ms || speed < value.braking_speed - 0.04f)
+                {
+                    value.braking_speed = speed;
+                    value.braking_ms = tick_ms;
+                }
+                else
+                {
+                    value.braking_ms += tick_ms;
+                    if(value.braking_ms >= 100){return stop().command;}
+                }
             }
             const bool stable = fabsf(tilt) < 0.16f && fabsf(measured.pitch_rate) < 1.2f &&
                 (board::drive_servos || fabsf(measured.speed_m_s) < 0.16f);
             value.stable_ms = stable ? value.stable_ms + tick_ms : 0;
             if(value.stable_ms >= 140 && value.timer_ms >= 220)
             {
-                // STS3032 开扭矩时会保持当前位置，接管后单独下发抬腿目标。
-                if(!board::drive_servos){leg::nudge_fixed_pose(90);}
+                // 从直立静止启动时不会经过离地阶段。
+                if(!board::drive_servos && value.phase != BRAKE){leg::nudge_fixed_pose(90);}
                 command.linear_feedback = true;
                 command.reset_reference = value.phase != BRAKE;
                 enter(mode::BALANCE);

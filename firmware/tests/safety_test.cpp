@@ -133,9 +133,9 @@ namespace wheel
         return true;
     }
     void wait_tick(){vTaskDelayUntil(nullptr,1);}
-    void set_velocity(speed_target l, speed_target r, int32_t bus, int32_t limit)
+    void set_velocity(speed_target l, speed_target r, int32_t bus)
     {
-        if(limit == 1350)
+        if(tick_ms >= 6770 && tick_ms < 6790)
         {
             assert(l.mrad_s >= 0 && l.mrad_s <= 2200 && r.mrad_s >= 0 && r.mrad_s <= 2200);
             if(tick_ms < 6780){assert(r.mrad_s == 0);}
@@ -146,7 +146,7 @@ namespace wheel
         right_foc_mV=::settings.motor.right_wheel_direction*last.voltage.right.applied_mV;
         for(unsigned i=0; i<wheel::pi_khz; ++i)
         {
-            last.voltage=drive.step({l,sampled.left,0},{r,sampled.right,0},1000/wheel::pi_khz,std::min(limit,bus*18919/32768));
+            last.voltage=drive.step({l,sampled.left,0},{r,sampled.right,0},1000/wheel::pi_khz,bus*18919/32768);
         }
     }
     /**
@@ -651,7 +651,7 @@ int32_t main()
             action::step(input, {}, {}, false, 10);
             assert(leg_mode == 1 && fixed_lift == 0);
             feedback sample{};
-            sample.pitch_rad = sign * 0.39f;
+            sample.pitch_rad = sign * 0.419f;
             sample.pitch_rate = -sign * 3.238f;
             sample.speed_m_s = sign * 0.440f;
             auto step = action::step({}, sample, {}, false, 10);
@@ -660,6 +660,7 @@ int32_t main()
             sample.pitch_rate = -sign * 2.5f;
             step = action::step({}, sample, {}, false, 10);
             assert(step.command.mode == balance_mode::RECOVER);
+            sample.pitch_rad = sign * 0.40f;
             sample.pitch_rate = -sign * 3.356f;
             step = action::step({}, sample, {}, false, 10);
             assert(step.current_mode == mode::BOOT);
@@ -671,7 +672,7 @@ int32_t main()
             sample = {};
             sample.speed_m_s = sign * 0.4f;
             for(int i = 0; i < 22; ++i){step = action::step({}, sample, {}, false, 10);}
-            assert(step.current_mode == mode::BOOT && fixed_lift == 0);
+            assert(step.current_mode == mode::BOOT && fixed_lift == 90);
             for(int i = 0; i < 20; ++i){step = action::step({}, {}, {}, false, 10);}
             assert(step.current_mode == mode::BALANCE && !step.command.reset_reference);
             assert(step.command.linear_feedback);
@@ -681,21 +682,22 @@ int32_t main()
 
             action::step(input, {}, {}, false, 10);
             sample.speed_m_s = sign * 0.68f;
-            for(int i = 0; i < 24; ++i){step = action::step({}, sample, {}, false, 10);}
+            for(int i = 0; i < 33; ++i){step = action::step({}, sample, {}, false, 10);}
             assert(step.current_mode == mode::BOOT);
             step = action::step({}, sample, {}, false, 10);
             assert(step.current_mode == mode::STOP && leg_mode == 0);
 
-            // vA 接近直立时的估计车速可接管，vH 即使轮速未超限也要中止。
+            // 同样跨过 250 ms，只要高速段仍在减速，允许车身继续恢复。
             action::step(input, {}, {}, false, 10);
-            sample.pitch_rad = -0.075f;
-            sample.speed_m_s = -0.54f;
-            sample.body_speed_m_s = -0.295f;
-            step = action::step({}, sample, {}, false, 10);
-            assert(step.current_mode == mode::BOOT);
-            sample.body_speed_m_s = -0.373f;
-            step = action::step({}, sample, {}, false, 10);
-            assert(step.current_mode == mode::STOP && step.command.mode == balance_mode::OFF && leg_mode == 0);
+            for(int i = 0; i < 40; ++i)
+            {
+                sample.speed_m_s = sign * (0.81f - 0.01f*std::max(0, i-24));
+                step = action::step({}, sample, {}, false, 10);
+                assert(step.current_mode == mode::BOOT);
+            }
+            for(int i = 0; i < 15; ++i){step = action::step({}, {}, {}, false, 10);}
+            assert(step.current_mode == mode::BALANCE);
+            action::stop();
         }
     }
     assert(!control::begin_configuration()); // 启动校准期间不能重启保存。

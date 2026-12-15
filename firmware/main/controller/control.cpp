@@ -113,7 +113,6 @@ namespace control
                 const auto counts = coherent ? wheel::pair{actuator.left.count,actuator.right.count} :
                     wheel::forward_pair(snapshot.left_encoder.full_count,snapshot.right_encoder.full_count);
                 measured.speed_m_s = (speed.left + speed.right) * 0.0005f * settings.balance.wheel_radius_m;
-                measured.body_speed_m_s = latest.motion.body_speed;
                 measured.left_count = counts.left;
                 measured.right_count = counts.right;
                 measured.avg_leg_height = board::drive_servos ? legs.height_m : settings.balance.model_height_m;
@@ -299,8 +298,7 @@ namespace control
                 if(maintenance){next.enabled = false;}
                 if(next.enabled && velocity)
                 {
-                    wheel::set_velocity({l},{r},battery.bus_mV,
-                                        roll_start ? 1350 : INT32_MAX);
+                    wheel::set_velocity({l},{r},battery.bus_mV);
                 }
                 else wheel::set_target(l, r, next.enabled, battery.bus_mV);
                 latest = next;
