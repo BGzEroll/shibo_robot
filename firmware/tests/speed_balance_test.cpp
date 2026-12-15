@@ -57,7 +57,7 @@ static void run(plant m, float sign, float limit, int delay_ms, bool lifting, in
         }
         const int count = lroundf(position * 4096 / (0.0263f * 6.2831853f));
         const int w = lroundf(measured * 1000 / 0.0263f);
-        const auto u = sim.step(0.048f, angles[j] + rates[j] * (ms % 2) * 0.001f,
+        const auto u = sim.step(angles[j] + rates[j] * (ms % 2) * 0.001f,
             rates[j], measured, 0, 0.001f, command, limit, {count, count, w, w});
         // 假设标定的周期电压恰好抵消齿槽扰动。仅保留摩擦和反电动势。
         const auto ripple = [count](wheel::side side) {

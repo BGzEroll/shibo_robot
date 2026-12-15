@@ -8,7 +8,6 @@
 #include <cstdio>
 #include <cstring>
 #include <cmath>
-#include "hw/mpu6050_image.h"
 
 struct Bus {
     int address = 0;
@@ -28,16 +27,11 @@ namespace {
     uint32_t bits = 0;
     unsigned levels[40] = {}, rising[40] = {};
     int imu_reads = 0;
-    uint64_t fifo_start = 0;
-    unsigned fifo_index = 0, count_reads = 0;
-    size_t image_bytes = 0;
-    int fifo_resets = 0;
-    float last_pitch = 0;
-    uint8_t imu_reg = 0;
     bool missed_imu = false;
-    bool overflow = false;
     uint64_t imu_completed = 0;
     bool injected = false;
+    bool busy = false;
+    unsigned resets = 0;
     int selects = 0;
     void (*sampler)(void *);
     struct finished {};
@@ -88,6 +82,13 @@ int i2c_master_device_change_address(Bus *b, uint16_t address, int)
     b->address = address;
     return 0;
 }
+int i2c_master_bus_reset(Bus *b)
+{
+    assert(b==&buses[1] && I2C1.status_reg.bus_busy);
+    I2C1.status_reg.bus_busy=0;
+    ++resets;
+    return 0;
+}
 int i2c_master_transmit(Bus *b, const uint8_t *data, size_t size, int)
 {
     if(b->address==0x36)
@@ -98,21 +99,9 @@ int i2c_master_transmit(Bus *b, const uint8_t *data, size_t size, int)
         return 0;
     }
     assert(!b->due && b->address == 0x68);
-    if(!fifo_start)
-    {
-        if(data[0] == 0x6d){assert(size == 3 && ((data[1]<<8) | data[2]) == int(image_bytes));}
-        if(data[0] == 0x6f){
-            assert(!memcmp(data+1, dmp_image+image_bytes, size-1));
-            image_bytes += size-1;
-        }
-        if(data[0] == 0x6a && data[1] == 0xc0){fifo_start = clock_us;}
-        b->due = clock_us + 250;
-        return 0;
-    }
-    assert(data[0] == 0x6a && size == 2);
-    if(data[1] == 4){++fifo_resets;}
-    else{assert(data[1] == 0xc0); fifo_start = clock_us; fifo_index = 0;}
-    b->due = clock_us + 80;
+    if(data[0]==0x19){assert(size==5 && data[1]==1 && data[2]==1 && data[3]==0x18);}
+    if(data[0]==0x38){assert(size==2 && data[1]==1);}
+    b->due=clock_us+80;
     return 0;
 }
 int i2c_master_receive(Bus *b, uint8_t *data, size_t size, int)
@@ -142,17 +131,16 @@ int i2c_master_transmit_receive(Bus *b, const uint8_t *reg, size_t n, uint8_t *d
         return i2c_master_receive(b, data, size, 0);
     }
     assert(b == &buses[1]);
-    imu_reg = *reg;
-    assert((imu_reg == 0x72 && size == 2) || (imu_reg == 0x74 && size == 22));
+    assert(*reg==0x3a && size==15);
     b->data = data;
     b->length = size;
-    if(imu_reg == 0x74 && imu_reads == 7 && !missed_imu)
+    if(imu_reads == 7 && !missed_imu)
     {
         missed_imu = true;
         b->length = 0;
         return 0;
     }
-    b->due = clock_us + (imu_reg == 0x74 ? 570 : 120);
+    b->due = clock_us + 420;
     return 0;
 }
 void vTaskDelay(TickType_t ms){clock_us += ms*1000;}
@@ -177,15 +165,12 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
         assert(sample.right_encoder.speed_mrad_s > 0);
         // 左总线每 70 us 前进一码，连续跨圈后仍应收敛到物理换算值。
         assert(std::abs(sample.left_encoder.speed_mrad_s - 1533981.0 / 70) < 2);
-        assert(image_bytes == sizeof dmp_image && missed_imu && overflow && fifo_resets == 2);
-        assert(count_reads < unsigned(imu_reads)/4);
-        assert(std::abs(sample.imu.angle[1] - last_pitch) < 0.00001f);
-        // Independent of the generated attitude: verify signed XYZ and rad/s.
-        const float deg_s_to_rad_s = std::acos(-1.0f) / 180.0f;
-        assert(std::abs(sample.imu.rate[0] - 10 * deg_s_to_rad_s) < .00001f);
-        assert(std::abs(sample.imu.rate[1] + 20 * deg_s_to_rad_s) < .00001f);
-        assert(std::abs(sample.imu.rate[2] - 100 * deg_s_to_rad_s) < .00001f);
-        assert(selects == 3 && sensor::right_max_interval_us() >= 1000 && sensor::right_max_interval_us() < 2500);
+        assert(missed_imu && injected && selects>=3);
+        assert(resets==1 && sensor::get_counters().retries==3);
+        assert(sensor::right_max_interval_us()>=5000 && sensor::right_max_interval_us()<6000);
+        assert(std::abs(sample.imu.rate[1]-16*0.0174533f/16.4f)<.0001f);
+        assert(std::abs(sample.imu.rate[0])<.0001f);
+        assert(sample.imu.angle[1]>.005f && sample.imu.angle[1]<.02f);
         throw finished{};
     }
     uint64_t next = clock_us + timeout * 1000;
@@ -204,39 +189,31 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
                 b.length = 0;
                 continue; // emulate a NACK with no completion callback
             }
+            if(&b==&buses[1] && b.encoder_reads==100 && !busy)
+            {
+                busy=true;
+                b.selected=false;
+                b.length=0;
+                I2C1.status_reg.bus_busy=1;
+                continue;
+            }
             const unsigned raw = (4090 + b.encoder_reads++) % 4096;
             b.data[0] = raw >> 8;
             b.data[1] = raw & 255;
         }
         if(b.address == 0x68 && b.length)
         {
-            const unsigned available = (clock_us - fifo_start) / 4998 - fifo_index;
-            if(imu_reg == 0x72)
-            {
-                unsigned bytes = available*22;
-                if(imu_reads >= 100 && !overflow){bytes = 1024; overflow = true;}
-                b.data[0] = bytes>>8;
-                b.data[1] = bytes;
-                ++count_reads;
-            }
+            std::memset(b.data,0,b.length);
+            ++imu_reads;
+            b.data[0]=imu_reads==1010 ? 0 : 1;
+            b.data[5]=0x40;
+            b.data[10]=11;
+            b.data[12]=imu_reads<=500 ? 4 : 20;
+            if(b.data[0]){imu_completed=clock_us;}
             else
             {
-                assert(available >= 1 && available <= 2);
-                ++imu_reads;
-                ++fifo_index;
-                const float t = fifo_index * .005f;
-                last_pitch = .2f + .02f * std::sin(t);
-                const float cp = std::cos(last_pitch/2), sp = std::sin(last_pitch/2);
-                const float cy = std::cos(.2f*t), sy = std::sin(.2f*t);
-                const float q[4] = {cy*cp, -sy*sp, cy*sp, sy*cp};
-                for(unsigned i = 0; i < 4; ++i)
-                {
-                    const uint32_t v = int32_t(q[i] * (fifo_index%2 ? 1073741824.0f : -1073741824.0f));
-                    for(unsigned j = 0; j < 4; ++j){b.data[4*i+j] = v >> (24 - 8*j);}
-                }
-                const uint8_t gyro[] = {0x00,0xa4, 0xfe,0xb8, 0x06,0x68}; // +164, -328, +1640
-                std::memcpy(b.data + 16, gyro, sizeof gyro);
-                imu_completed = clock_us;
+                sensor::package p;
+                assert(sensor::get_package(p) && p.imu.timestamp_us==imu_completed);
             }
         }
         b.length = 0;
@@ -249,8 +226,6 @@ BaseType_t xTaskNotifyWait(uint32_t, uint32_t clear, uint32_t *notifications, Ti
 }
 int main()
 {
-    const uint8_t fifo_fields[] = {0xa3, 0xa3, 0xa3, 0xa3, 0xc4, 0xcc, 0xc6, 0xa3, 0xa3, 0xa3};
-    assert(std::memcmp(dmp_image + 2727, fifo_fields, sizeof fifo_fields) == 0);
     assert(sensor::init());
     try{sampler(nullptr);}
     catch(const finished &){puts("sensor tests passed: parallel reads, wrap, pointer recovery, IMU timestamps"); return 0;}

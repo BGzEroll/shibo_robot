@@ -9,12 +9,15 @@ struct sim_drive
     wheel::drive_output u{};
 
     void reset(){balance::reset(); drive.reset(); u={};}
-    balance::output step(float height, float pitch, float rate, float speed, float yaw,
-        float dt, const control::balance_command &cmd, float limit, balance::wheel_feedback p={})
+    struct axes { int left=0,right=0,left_mrad_s=0,right_mrad_s=0; };
+    struct volts { float left_V,right_V; balance::motion_state motion; };
+    volts step(float pitch,float rate,float speed,float yaw,float dt,const control::balance_command &cmd,
+               float limit,axes p)
     {
-        p.voltage=u;
-        auto out=balance::step(height,pitch,rate,speed,yaw,dt,cmd,limit,p);
-        if(!out.velocity){drive.reset(); u={}; return out;}
+        const auto out=balance::step(pitch,rate,speed,yaw,dt,cmd,
+            {p.left,p.right,(u.left.integral_mV+u.right.integral_mV)*.0005f,
+             u.left.saturated() || u.right.saturated()});
+        if(cmd.mode==control::balance_mode::OFF){drive.reset(); u={}; return {};}
         // 车身 1 ms 内保持测量和目标，以各次分配均值推进机械模型。
         // 下一拍控制器仍读取最后一次积分和分配。
         int left=0, right=0;
@@ -26,8 +29,6 @@ struct sim_drive
             left+=u.left.applied_mV;
             right+=u.right.applied_mV;
         }
-        out.left_V=left/(1000.f*wheel::pi_khz);
-        out.right_V=right/(1000.f*wheel::pi_khz);
-        return out;
+        return {left/(1000.f*wheel::pi_khz),right/(1000.f*wheel::pi_khz),out.motion};
     }
 };

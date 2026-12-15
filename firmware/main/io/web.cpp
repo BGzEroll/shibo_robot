@@ -154,10 +154,10 @@ namespace web
             cJSON_AddNumberToObject(json, "mode", static_cast<uint8_t>(state.mode));
             cJSON_AddNumberToObject(json, "phase", state.phase);
             cJSON_AddBoolToObject(json, "enabled", state.enabled);
-            cJSON_AddBoolToObject(json, "calibration_sent", state.calibration_sent);
+            cJSON_AddNumberToObject(json, "wheel_target_m_s", state.target_speed_m_s);
             cJSON_AddNumberToObject(json, "pitch_rad", state.measured.pitch_rad);
             cJSON_AddNumberToObject(json, "speed_m_s", state.measured.speed_m_s);
-            cJSON_AddNumberToObject(json, "height_m", state.measured.avg_leg_height);
+            cJSON_AddNumberToObject(json, "equilibrium_rad", state.motion.equilibrium);
             cJSON_AddNumberToObject(json, "requested_left_V", state.requested_left_V);
             cJSON_AddNumberToObject(json, "requested_right_V", state.requested_right_V);
             cJSON_AddNumberToObject(json, "left_voltage_V", state.left_voltage_V);

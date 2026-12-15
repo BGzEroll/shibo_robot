@@ -6,7 +6,6 @@
 #include "config.h"
 #include "board.h"
 #include "hw/wheel.h"
-#include "hw/wheel_math.h"
 #include "hw/sensor.h"
 #include "leg.h"
 #include "hw/battery.h"
@@ -88,7 +87,6 @@ namespace control
                 sensor::package snapshot;
                 const bool imu_ready = sensor::get_package(snapshot);
                 wheel::read_feedback(actuator);
-                const leg::package legs = board::drive_servos ? leg::get() : leg::package{};
                 const battery::state battery = battery::get();
                 const uint64_t sampled_us = sys_time::get_us_tick();
 
@@ -99,7 +97,6 @@ namespace control
                 feedback &measured = next.measured;
                 measured.pitch_rad = snapshot.imu.angle[1];
                 measured.pitch_rate = snapshot.imu.rate[1];
-                measured.yaw_angle = snapshot.imu.angle[2];
                 measured.yaw_rate = snapshot.imu.rate[2];
                 measured.roll_angle = snapshot.imu.angle[0];
                 // 与平均积分取同一装载帧。独立的 IMU/编码器看门狗仍检查原始完成时间。
@@ -113,7 +110,6 @@ namespace control
                 measured.speed_m_s = (speed.left + speed.right) * 0.0005f * settings.balance.wheel_radius_m;
                 measured.left_count = counts.left;
                 measured.right_count = counts.right;
-                measured.avg_leg_height = board::drive_servos ? legs.height_m : settings.balance.model_height_m;
 
                 const uint8_t stale = (!imu_ready || !fresh(snapshot.imu.timestamp_us, sampled_us, 15000)) |
                     (!fresh(snapshot.left_encoder.timestamp_us, sampled_us, 5000) << 1) |
@@ -122,9 +118,6 @@ namespace control
                 const bool sensors_ready = stale == 0 && std::isfinite(measured.pitch_rad) &&
                     std::isfinite(measured.pitch_rate) && std::isfinite(measured.yaw_rate);
 
-                const bool leg_ready = !board::drive_servos || (legs.left.valid && legs.right.valid &&
-                    fresh(legs.left.timestamp_us, sampled_us, 100000) && fresh(legs.right.timestamp_us, sampled_us, 100000) &&
-                    !legs.io_failed && legs.left.status_bits == 0 && legs.right.status_bits == 0);
                 const bool input_ready = input.fresh &&
                     (sampled_us - input.timestamp_us) <= 250000;
 
@@ -136,7 +129,7 @@ namespace control
                     std::min<uint64_t>((now - upright_since_us) / 1000, 100) : 0;
                 // Fixed front plate and folded rear legs both support the body at about 29 degrees.
                 const float pitch = measured.pitch_rad - settings.balance.pitch_offset_rad;
-                const bool resting = !board::drive_servos && actions.current_mode == mode::STOP &&
+                const bool resting = actions.current_mode == mode::STOP &&
                     sensors_ready && fabsf(pitch) >= 0.42f && fabsf(pitch) <= 0.57f &&
                     fabsf(measured.roll_angle) < 0.20f && fabsf(measured.pitch_rate) < 0.15f &&
                     fabsf(measured.speed_m_s) < 0.06f;
@@ -146,15 +139,14 @@ namespace control
                 // 后撑静止约 -0.51 rad。离开后撑时允许从该角度出发；
                 // 回到直立区后按实测倾角识别倒伏，快速转轮不代表车身倒下。
                 if(actions.current_mode != mode::BOOT || upright_now){departing = false;}
-                const float rear_limit = board::drive_servos ? settings.trip_pitch_rad :
-                    (departing ? 0.61f : std::min(0.50f, settings.trip_pitch_rad));
+                const float rear_limit = departing ? 0.61f : std::min(0.50f, settings.trip_pitch_rad);
                 const bool pitch_trip = pitch < -rear_limit || pitch > settings.trip_pitch_rad;
 
                 portENTER_CRITICAL(&lock);
                 const bool configuring = maintenance;
                 portEXIT_CRITICAL(&lock);
                 const bool monitoring_pitch = was_enabled || actions.current_mode == mode::BOOT;
-                const bool ready = !configuring && input_ready && sensors_ready && leg_ready &&
+                const bool ready = !configuring && input_ready && sensors_ready &&
                     battery.valid && !timed_out && !(monitoring_pitch && pitch_trip);
                 next.can_arm = actions.current_mode == mode::STOP && ready && !battery.low && (next.upright_ms == 100 || support_ready);
                 if(!ready && monitoring_pitch)
@@ -197,7 +189,7 @@ namespace control
                     }
                     if(ready && !faulted)
                     {
-                        actions = action::step(input, measured, legs, battery.low, tick_ms);
+                        actions = action::step(input, measured, battery.low, tick_ms);
                     }
                 }
 
@@ -209,79 +201,62 @@ namespace control
 
                 const bool enable = ready && !faulted && !pitch_trip &&
                     actions.command.mode != balance_mode::OFF && (was_enabled || next.upright_ms == 100 || departing);
-                balance::output voltage;
+                balance::output target{};
+                const auto &u = actuator.voltage;
                 if(enable)
                 {
-                    if(!board::drive_servos){actions.command.feedback_scale = departing ? 1.0f : 0.40f;}
-                    // Advance the last 200 Hz pitch sample to this 1 kHz control tick.
+                    actions.command.feedback_scale = departing ? 1.0f : 0.40f;
                     const float age_s = std::min<uint64_t>(sampled_us - snapshot.imu.timestamp_us, 5000) * 1e-6f;
                     const float pitch_now = measured.pitch_rad + measured.pitch_rate * age_s;
-                    const float limit_V = std::min(settings.motor.voltage_limit_V,
-                        wheel::linear_limit_mV(battery.bus_mV) * 0.001f);
-                    voltage = balance::step(measured.avg_leg_height, pitch_now, measured.pitch_rate,
-                        measured.speed_m_s, measured.yaw_rate, dt, actions.command, limit_V,
-                        {measured.left_count, measured.right_count, speed.left, speed.right, coherent ? actuator.voltage : wheel::drive_output{}});
-                    actions.command.reset_reference = false;
-                    if(!std::isfinite(voltage.requested_left_V) || !std::isfinite(voltage.requested_right_V))
-                    {
-                        faulted = true;
-                        fault_reason = arm_state::tripped_sensor;
-                        actions = action::stop();
-                        balance::reset();
-                        voltage = {};
-                    }
+                    const float integral = coherent ? (u.left.integral_mV+u.right.integral_mV)*.0005f : 0.f;
+                    target = balance::step(pitch_now, measured.pitch_rate, measured.speed_m_s, measured.yaw_rate,
+                        dt, actions.command, {counts.left, counts.right, integral,
+                            coherent && (u.left.saturated() || u.right.saturated())});
                 }
                 else{balance::reset();}
 
                 next.stale_sensors = faulted ? stale_at_trip : stale;
                 if(roll_start)
                 {
-                    const auto &u=actuator.voltage;
-                    const int32_t target=std::min<int32_t>(2200,(now-roll_start)/60);
+                    const int32_t crawl=std::min<int32_t>(2200,(now-roll_start)/60);
                     // 后支撑挪车仅减慢弯内轮，满舵时内轮零速，外轮仍按原斜坡限速。
-                    const int turn = lroundf(target * std::clamp(input.yaw / settings.max_yaw_rad_s, -1.0f, 1.0f));
-                    voltage={u.left.applied_mV*.001f,u.right.applied_mV*.001f,
-                             u.left.requested_mV*.001f,u.right.requested_mV*.001f,true,
-                             target-std::max(0,turn),target+std::min(0,turn)};
+                    const int turn = lroundf(crawl * std::clamp(input.yaw / settings.max_yaw_rad_s, -1.0f, 1.0f));
+                    target.left_ref = crawl-std::max(0,turn);
+                    target.right_ref = crawl+std::min(0,turn);
                     next.can_arm=false;
                 }
                 next.enabled = (enable || roll_start) && !faulted;
-                next.motion = voltage.motion;
-                next.target_speed_m_s = (voltage.left_ref + voltage.right_ref) * 0.0005f * settings.balance.wheel_radius_m;
+                next.motion = target.motion;
+                next.target_speed_m_s = (target.left_ref + target.right_ref) * 0.0005f * settings.balance.wheel_radius_m;
                 next.command_linear_m_s = actions.command.linear_vel;
                 next.command_yaw_rad_s = actions.command.yaw_rate;
                 // 速度模式上报的是上一装载拍的实际分配，母线也取同一帧。
-                next.bus_V = voltage.velocity && coherent && actuator.bus_mV > 0 ?
+                next.bus_V = coherent && actuator.bus_mV > 0 ?
                     actuator.bus_mV * 0.001f : battery.voltage_V;
-                next.requested_left_V = voltage.requested_left_V;
-                next.requested_right_V = voltage.requested_right_V;
-                next.left_voltage_V = voltage.left_V;
-                next.right_voltage_V = voltage.right_V;
+                if(next.enabled && coherent)
+                {
+                    next.requested_left_V = u.left.requested_mV*.001f;
+                    next.requested_right_V = u.right.requested_mV*.001f;
+                    next.left_voltage_V = u.left.applied_mV*.001f;
+                    next.right_voltage_V = u.right.applied_mV*.001f;
+                }
                 next.mode = actions.current_mode;
                 next.phase = departing && next.mode == mode::BOOT ? 2 : actions.phase;
-                next.calibration_sent = legs.calibration_sent;
 
                 if(faulted){next.state = fault_reason;}
                 else if(!input_ready){next.state = arm_state::wait_input;}
-                else if(!sensors_ready || !leg_ready){next.state = arm_state::wait_sensor;}
+                else if(!sensors_ready){next.state = arm_state::wait_sensor;}
                 else if(!battery.valid || battery.low){next.state = arm_state::low_battery;}
                 else if(next.enabled){next.state = arm_state::active;}
                 else if(actions.current_mode == mode::STOP){next.state = arm_state::stopped;}
                 else if(!upright_now){next.state = arm_state::wait_pitch;}
                 else{next.state = arm_state::arming;}
 
-                // 将浮点转换移出屏蔽中断的配置互锁区，保留使能和状态发布的一致性。
-                const bool velocity = voltage.velocity;
-                const int32_t l = velocity ? voltage.left_ref : lroundf(voltage.left_V * 1000);
-                const int32_t r = velocity ? voltage.right_ref : lroundf(voltage.right_V * 1000);
                 portENTER_CRITICAL(&lock);
                 next.can_arm = next.can_arm && next.mode == mode::STOP && !maintenance;
                 if(maintenance){next.enabled = false;}
-                if(next.enabled && velocity)
-                {
-                    wheel::set_velocity({l},{r},battery.bus_mV);
-                }
-                else wheel::set_target(l, r, next.enabled, battery.bus_mV);
+                if(next.enabled){wheel::set_velocity({target.left_ref},{target.right_ref},battery.bus_mV);}
+                else{wheel::disable();}
                 latest = next;
                 portEXIT_CRITICAL(&lock);
 

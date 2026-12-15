@@ -12,9 +12,7 @@ namespace control
         BOOT,
         BALANCE,
         SIT,
-        JUMP,
-        STOP,
-        MIDDLE_CALIBRATION
+        STOP = 4
     };
 
     enum class arm_state : uint8_t
@@ -40,11 +38,9 @@ namespace control
         float speed_m_s = 0.0f;
         int32_t left_count = 0, right_count = 0;
 
-        float yaw_angle = 0.0f;
         float yaw_rate = 0.0f;
 
         float roll_angle = 0.0f;
-        float avg_leg_height = 0.048f;
     };
 
     struct status
@@ -72,7 +68,6 @@ namespace control
         uint8_t stale_sensors = 0; // bit 0 = IMU, 1 = left encoder, 2 = right encoder
         bool enabled = false;
         bool can_arm = false;
-        bool calibration_sent = false;
     };
 
     // 固定腿上电对齐会主动转轮，姿态不能越过离地保护范围。

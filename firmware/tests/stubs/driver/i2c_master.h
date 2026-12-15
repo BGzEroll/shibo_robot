@@ -21,3 +21,4 @@ int i2c_master_device_change_address(Bus *, uint16_t, int);
 int i2c_master_transmit(Bus *, const uint8_t *, size_t, int);
 int i2c_master_receive(Bus *, uint8_t *, size_t, int);
 int i2c_master_transmit_receive(Bus *, const uint8_t *, size_t, uint8_t *, size_t, int);
+int i2c_master_bus_reset(Bus *);

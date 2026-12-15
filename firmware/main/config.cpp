@@ -32,12 +32,7 @@ namespace config
 #define FIELD(group, member, low, high) \
             if(!visitor(group, #member, value.member, low, high)){return false;}
             FIELD("balance", balance.wheel_radius_m, 0.005f, 0.1f)
-            FIELD("balance", balance.model_height_m, 0.01f, 0.2f)
-            FIELD("balance", balance.height_min_m, 0.01f, 0.2f)
-            FIELD("balance", balance.height_max_m, 0.01f, 0.2f)
             FIELD("balance", balance.pitch_offset_rad, -0.2f, 0.2f)
-            FIELD("balance", balance.voltage_scale, 0.001f, 2.0f)
-            FIELD("balance", balance.reference_filter_s, 0.001f, 1.0f)
             FIELD("balance", balance.linear_integral_limit_m, 0.001f, 3.0f)
             FIELD("balance", balance.yaw_integral_limit_rad, 0.001f, 3.0f)
 
@@ -50,12 +45,6 @@ namespace config
             FIELD("motion", battery_low_V, 6.0f, 8.4f)
             FIELD("motion", battery_recover_V, 6.0f, 8.4f)
 
-            FIELD("leg", roll_p, 0.0f, 100.0f)
-            FIELD("leg", roll_i, 0.0f, 100.0f)
-            FIELD("leg", roll_d, 0.0f, 10.0f)
-            FIELD("leg", roll_limit_count, 1.0f, 450.0f)
-            FIELD("leg", height_com_scale, 0.1f, 2.0f)
-            FIELD("leg", height_com_offset_m, -0.1f, 0.1f)
 #undef FIELD
 
             return true;
@@ -94,29 +83,7 @@ namespace config
             return true;
         }
 
-        /**
-         * @brief 读取指定长度的浮点数组并校验数值范围
-         *
-         * @param[in] json JSON 数组
-         * @param[out] out 浮点数组缓冲区
-         * @param[in] size 数组元素数量
-         * @param[in] bound 元素绝对值上限
-         *
-         * @return true 所有元素有效
-         * @return false 数组长度、类型或数值错误
-         */
-        bool read_array(const cJSON *json, float *out, uint32_t size, float bound)
-        {
-            if(!cJSON_IsArray(json) || cJSON_GetArraySize(json) != static_cast<int32_t>(size)){return false;}
-            for(uint32_t i = 0; i < size; i++)
-            {
-                const cJSON *item = cJSON_GetArrayItem(json, static_cast<int32_t>(i));
-                if(!cJSON_IsNumber(item) || !(fabs(item->valuedouble) <= bound)){return false;}
-                out[i] = static_cast<float>(item->valuedouble);
-            }
 
-            return true;
-        }
     }
 
     /**
@@ -130,7 +97,7 @@ namespace config
     {
         cJSON *json = cJSON_CreateObject();
         if(json == nullptr){return nullptr;}
-        for(const char *name : {"balance", "motor", "motion", "leg", "network"})
+        for(const char *name : {"balance", "motor", "motion", "network"})
         {
             cJSON_AddObjectToObject(json, name);
         }
@@ -145,22 +112,6 @@ namespace config
         cJSON *motor = cJSON_GetObjectItemCaseSensitive(json, "motor");
         cJSON_AddNumberToObject(motor, "left_wheel_direction", value.motor.left_wheel_direction);
         cJSON_AddNumberToObject(motor, "right_wheel_direction", value.motor.right_wheel_direction);
-
-        cJSON *balance = cJSON_GetObjectItemCaseSensitive(json, "balance");
-        cJSON *poly = cJSON_AddArrayToObject(balance, "gain_poly");
-        for(const auto &side : value.balance.gain_poly)
-        {
-            cJSON *rows = cJSON_CreateArray();
-            cJSON_AddItemToArray(poly, rows);
-            for(const auto &row : side)
-            {
-                cJSON_AddItemToArray(rows, cJSON_CreateFloatArray(row, 4));
-            }
-        }
-
-        cJSON *leg = cJSON_GetObjectItemCaseSensitive(json, "leg");
-        cJSON_AddBoolToObject(leg, "height_feedback", value.height_feedback);
-        cJSON_AddItemToObject(leg, "height_poly", cJSON_CreateFloatArray(value.height_poly, 4));
 
         cJSON *network = cJSON_GetObjectItemCaseSensitive(json, "network");
         cJSON_AddStringToObject(network, "wifi_ssid", value.wifi_ssid);
@@ -189,7 +140,7 @@ namespace config
         {
             return false;
         }
-        for(const char *name : {"balance", "motor", "motion", "leg", "network"})
+        for(const char *name : {"balance", "motor", "motion", "network"})
         {
             const cJSON *group = cJSON_GetObjectItemCaseSensitive(json, name);
             if(group != nullptr && !cJSON_IsObject(group)){return false;}
@@ -218,34 +169,6 @@ namespace config
         if(left != nullptr){next.motor.left_wheel_direction = static_cast<int8_t>(left->valuedouble);}
         if(right != nullptr){next.motor.right_wheel_direction = static_cast<int8_t>(right->valuedouble);}
 
-        const cJSON *poly = cJSON_GetObjectItemCaseSensitive(
-            cJSON_GetObjectItemCaseSensitive(json, "balance"), "gain_poly");
-        if(poly != nullptr)
-        {
-            if(!cJSON_IsArray(poly) || cJSON_GetArraySize(poly) != 2){return false;}
-            for(uint32_t side = 0; side < 2; side++)
-            {
-                const cJSON *rows = cJSON_GetArrayItem(poly, static_cast<int32_t>(side));
-                if(!cJSON_IsArray(rows) || cJSON_GetArraySize(rows) != 6){return false;}
-                for(uint32_t row = 0; row < 6; row++)
-                {
-                    if(!read_array(cJSON_GetArrayItem(rows, static_cast<int32_t>(row)),
-                        next.balance.gain_poly[side][row], 4, 1.0e6f)){return false;}
-                }
-            }
-        }
-
-        const cJSON *leg = cJSON_GetObjectItemCaseSensitive(json, "leg");
-        const cJSON *height = cJSON_GetObjectItemCaseSensitive(leg, "height_feedback");
-        if(height != nullptr)
-        {
-            if(!cJSON_IsBool(height)){return false;}
-            next.height_feedback = cJSON_IsTrue(height);
-        }
-
-        height = cJSON_GetObjectItemCaseSensitive(leg, "height_poly");
-        if(height != nullptr && !read_array(height, next.height_poly, 4, 1.0f)){return false;}
-
         const cJSON *network = cJSON_GetObjectItemCaseSensitive(json, "network");
         if(!read_string(network, "wifi_ssid", next.wifi_ssid, sizeof(next.wifi_ssid)) ||
            !read_string(network, "wifi_password", next.wifi_password, sizeof(next.wifi_password)))
@@ -253,10 +176,7 @@ namespace config
             return false;
         }
 
-        if(next.balance.height_min_m >= next.balance.height_max_m ||
-           next.balance.model_height_m < next.balance.height_min_m ||
-           next.balance.model_height_m > next.balance.height_max_m ||
-           next.arm_pitch_rad >= next.trip_pitch_rad ||
+        if(next.arm_pitch_rad >= next.trip_pitch_rad ||
            next.battery_low_V >= next.battery_recover_V){return false;}
 
         value = next;

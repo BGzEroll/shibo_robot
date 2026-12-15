@@ -4,7 +4,6 @@
 #include "balance.h"
 #include "control.h"
 #include "input.h"
-#include "leg.h"
 
 namespace control::action
 {
@@ -18,7 +17,6 @@ namespace control::action
     void init();
     output stop();
     output step(const control_input &input, const feedback &measured,
-        const leg::package &legs,
         bool battery_low, uint32_t tick_ms);
 }
 

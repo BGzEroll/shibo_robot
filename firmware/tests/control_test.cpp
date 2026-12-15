@@ -4,7 +4,6 @@
 #include "config.h"
 #include "hw/gamepad.h"
 #include "controller/leg.h"
-#include "hw/aux_servo.h"
 #include <cassert>
 #include <cmath>
 #include <cstdio>
@@ -15,14 +14,6 @@ namespace
 {
     config::settings settings;
     uint64_t clock_us = 1000000;
-    uint8_t leg_mode = 0;
-    int8_t height_direction = 0;
-    int8_t roll_direction = 0;
-    uint32_t calibrations = 0;
-    int16_t left_pose = 0;
-    int16_t right_pose = 0;
-    uint16_t camera = 0;
-    uint32_t camera_updates = 0;
     bool gamepad_connected = false;
     control::remote_input gamepad_input;
     control::remote_input host_input;
@@ -52,74 +43,6 @@ namespace sys_time
     {
         return clock_us;
     }
-}
-
-namespace leg
-{
-    /**
-     * @brief 记录测试中的腿部目标位置
-     *
-     * @param[in] left 左腿目标位置
-     * @param[in] right 右腿目标位置
-     */
-    void set_pose(int16_t left, int16_t right, uint16_t, uint8_t)
-    {
-        left_pose = left;
-        right_pose = right;
-    }
-
-    /**
-     * @brief 替代动作测试中的腿部 PID 状态复位
-     */
-    void reset()
-    {
-    }
-
-    /**
-     * @brief 记录动作传递的腿部调整方向
-     *
-     * @param[in] height 腿部伸缩调整方向
-     * @param[in] roll 横滚目标调整方向
-     */
-    void update(float, int8_t height, int8_t roll, bool, uint32_t)
-    {
-        height_direction = height;
-        roll_direction = roll;
-    }
-
-    /**
-     * @brief 记录测试中的腿部工作模式
-     *
-     * @param[in] mode 左右腿共同模式
-     */
-    void set_mode(uint8_t mode)
-    {
-        leg_mode = mode;
-    }
-
-    /**
-     * @brief 记录动作提交的独立校准请求
-     */
-    void calibrate_middle()
-    {
-        calibrations++;
-    }
-}
-
-namespace aux_servo
-{
-    /**
-     * @brief 记录摄像头角度及更新次数
-     *
-     * @param[in] value 目标角度，单位 °
-     */
-    void set_camera(uint16_t value)
-    {
-        camera = value;
-        camera_updates++;
-    }
-
-
 }
 
 namespace gamepad
@@ -176,177 +99,7 @@ int32_t main()
     static_assert(!control::alignment_pose(1.06f, 0.0f));
     static_assert(!control::alignment_pose(0.0f, -0.40f));
     using namespace control;
-    feedback measured;
     control_input input;
-    input.fresh = true;
-    leg::package legs;
-    legs.left.position_rad = 2088 * (6.28318530718f / 4096);
-    legs.right.position_rad = 2008 * (6.28318530718f / 4096);
-    bool battery_low = false;
-    action::output actions;
-    action::init();
-
-    const auto step = [&]()
-    {
-        clock_us += 10000;
-        actions = action::step(input, measured, legs, battery_low, 10);
-        input.pressed = 0;
-        return actions.command;
-    };
-    const auto advance = [&](uint32_t count)
-    {
-        for(uint32_t i = 0; i < count; i++){step();}
-    };
-    const auto start = [&]()
-    {
-        input.pressed = buttons::LB;
-        assert(step().mode == balance_mode::OFF);
-        assert(actions.current_mode == mode::BOOT && leg_mode == 1);
-        advance(60);
-        assert(actions.current_mode == mode::BALANCE);
-    };
-
-    assert(step().mode == balance_mode::OFF);
-    // One leg still at its crouched position: zero wheel voltage, then stop.
-    legs.right.position_rad = leg::LEG_RIGHT_CROUCH * (6.28318530718f / 4096);
-    input.pressed = buttons::LB;
-    step();
-    for(unsigned i = 0; i < 205; ++i){assert(step().mode == balance_mode::OFF);}
-    assert(actions.current_mode == mode::STOP && leg_mode == 0);
-    legs.right.position_rad = leg::LEG_RIGHT_MIN * (6.28318530718f / 4096);
-    // A delayed leg can still reach the target inside the two-second window.
-    input.pressed = buttons::LB;
-    step();
-    legs.left.position_rad = leg::LEG_LEFT_CROUCH * (6.28318530718f / 4096);
-    advance(80);
-    assert(actions.current_mode == mode::BOOT && actions.command.mode == balance_mode::OFF);
-    legs.left.position_rad = leg::LEG_LEFT_MIN * (6.28318530718f / 4096);
-    advance(16);
-    assert(actions.current_mode == mode::BOOT && actions.command.recover_blend < 1);
-    advance(8);
-    assert(actions.current_mode == mode::BALANCE);
-
-    // 腿部仅接收操作方向，SELECT 组合键不会调整腿部目标。
-    input.held = buttons::DOWN | buttons::RIGHT;
-    step();
-    assert(height_direction == 1 && roll_direction == 1);
-    input.held = buttons::UP | buttons::LEFT;
-    step();
-    assert(height_direction == -1 && roll_direction == -1);
-    input.held = buttons::UP | buttons::DOWN | buttons::LEFT | buttons::RIGHT;
-    step();
-    assert(height_direction == 0 && roll_direction == 0);
-    input.held = buttons::SELECT | buttons::DOWN | buttons::RIGHT;
-    step();
-    assert(height_direction == 0 && roll_direction == 0);
-    input.held = 0;
-
-    input.pressed = buttons::START;
-    assert(step().mode == balance_mode::OFF && leg_mode == 0);
-    assert(actions.current_mode == mode::STOP && actions.phase == 0);
-    advance(300);
-    assert(actions.current_mode == mode::STOP);
-
-    // 起身未稳定时等待超时必须停止。
-    input.pressed = buttons::LB;
-    step();
-    measured.pitch_rad = 0.3f;
-    advance(300);
-    assert(actions.current_mode == mode::STOP && leg_mode == 0);
-    measured.pitch_rad = 0;
-    start();
-
-    // 五种跳跃共用阶段流程，完成后回到平衡。
-    const uint16_t jump_buttons[] = {buttons::Y, buttons::A, buttons::X, buttons::B, buttons::RS};
-    const uint32_t push_ticks[] = {65, 70, 20, 20, 20};
-    for(uint32_t i = 0; i < 5; i++)
-    {
-        input.pressed = jump_buttons[i];
-        assert(step().reset_reference && actions.current_mode == mode::JUMP);
-        assert(left_pose == 2148 && right_pose == 1948);
-        advance(push_ticks[i]);
-        assert(left_pose == 2518 && right_pose == 1578 && actions.phase == 1);
-        advance(13);
-        assert(left_pose == 2148 && actions.phase == 2);
-        advance(61);
-        assert(actions.current_mode == mode::BALANCE);
-    }
-
-    // 跳跃伸展中停止，阶段和计时不能残留到下一次启动。
-    input.pressed = buttons::Y;
-    step();
-    advance(65);
-    input.pressed = buttons::START;
-    assert(step().mode == balance_mode::OFF);
-    assert(actions.current_mode == mode::STOP && actions.phase == 0 && leg_mode == 0);
-    start();
-
-    // 同时按下多个动作键时保留原有按键优先级。
-    input.pressed = buttons::B | buttons::RB;
-    step();
-    assert(actions.current_mode == mode::JUMP && step().yaw_rate < 0);
-    input.pressed = buttons::START;
-    step();
-    start();
-
-    input.pressed = buttons::RB;
-    step();
-    assert(actions.current_mode == mode::SIT);
-    const auto seated = step();
-    assert(seated.mode == balance_mode::DIRECT && leg_mode == 2);
-    assert(seated.direct_left_V == 0.77f && seated.direct_right_V == 0.77f);
-    measured.pitch_rad = 0.3f;
-    assert(step().mode == balance_mode::OFF && actions.phase == 2);
-    measured.pitch_rad = 0;
-
-    // 低电坐下后不响应起身，校准必须通过显式按键触发。
-    battery_low = true;
-    input.pressed = buttons::LB;
-    assert(step().mode == balance_mode::OFF && actions.current_mode == mode::SIT);
-    battery_low = false;
-    input.held = buttons::SELECT;
-    input.pressed = buttons::RB | buttons::LB;
-    step();
-    assert(actions.current_mode == mode::MIDDLE_CALIBRATION);
-    input.held = 0;
-    advance(200);
-    assert(actions.phase == 3 && leg_mode == 0 && calibrations == 1);
-    advance(10);
-    assert(calibrations == 1);
-    start();
-
-    const auto previous_camera = camera;
-    input.held = buttons::SELECT | buttons::UP;
-    step();
-    assert(camera > previous_camera && actions.current_mode == mode::BALANCE);
-    input.held = 0;
-
-    // 低电请求优先坐下，Start 始终执行停止清理。
-    battery_low = true;
-    input.pressed = buttons::Y;
-    step();
-    assert(actions.current_mode == mode::SIT);
-    input.pressed = buttons::START;
-    assert(step().mode == balance_mode::OFF && actions.phase == 0);
-    battery_low = false;
-
-    // 两轮共模俯仰、差模偏航、实际高度调度和电压限幅。
-    balance::init(settings.balance);
-    balance_command command;
-    command.mode = balance_mode::BALANCE;
-    command.yaw_feedback = true;
-    const auto low = balance::step(0.031f, 0.01f, 0, 0, 0, 0.001f, command, 3.85f);
-    balance::reset();
-    const auto high = balance::step(0.082f, 0.01f, 0, 0, 0, 0.001f, command, 3.85f);
-    assert(low.left_V == low.right_V && low.left_V > 0 && low.left_V != high.left_V);
-    balance::reset();
-    const auto turn = balance::step(0.048f, 0, 0, 0, 0.1f, 0.001f, command, 3.85f);
-    assert(turn.left_V > 0 && turn.right_V < 0 && fabsf(turn.left_V + turn.right_V) < 1e-7f);
-    const auto saturated = balance::step(0.048f, 1, 10, 10, 10, 0.001f, command, 3.85f);
-    assert(fabsf(saturated.left_V) <= 3.85f && fabsf(saturated.right_V) <= 3.85f);
-
-    assert(fabsf(saturated.requested_left_V) > fabsf(saturated.left_V));
-
     uint8_t report[16] = {};
     for(uint32_t i = 0; i < 4; i++){report[i * 2 + 1] = 128;}
     report[3] = 64;  // 左纵上推半程
@@ -369,7 +122,7 @@ int32_t main()
     gamepad_input.stream_id = 1;
     input_router::update(input);
     assert(input.fresh && input.pressed == 0);
-    assert(input.linear > 0.27f && input.linear < 0.30f && input.yaw < -0.9f && input.yaw > -1.0f);
+    assert(input.linear > 0.18f && input.linear < 0.20f && input.yaw < -0.9f && input.yaw > -1.0f);
     gamepad_input.press_count[8]++;
     input_router::update(input);
     assert(input.pressed == buttons::LB);
@@ -387,5 +140,5 @@ int32_t main()
     clock_us += 250001;
     input_router::update(input);
     assert(!input.fresh && input.pressed == 0);
-    puts("control tests passed: actions, manual camera, interruption, LQR, input edges");
+    puts("control tests passed: Xbox axes, reconnect, input edges and timeout");
 }

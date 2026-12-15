@@ -154,95 +154,47 @@ void vTaskDelayUntil(TickType_t *, TickType_t period)
     switch(tick_ms)
     {
         case 10:
-            assert(writes == 0 && torque_mode == 0);
-            leg::set_pose(leg::LEG_LEFT_MIN, leg::LEG_RIGHT_MIN, 450, 250);
-            leg::set_mode(1);
+            assert(!writes && !torque_mode);
+            leg::nudge_fixed_pose(0);
             fail_pose = true;
             break;
         case 20:
-            assert(writes == 0 && torque_mode == 0 && leg::get().io_failed);
+            assert(leg::get().io_failed && !torque_mode);
             fail_pose = false;
             break;
         case 30:
-            assert(writes == 1 && torque_mode == 1 && !leg::get().io_failed);
-            assert(left_target.position == 2088 && right_target.position == 2008);
-            leg::update(0, 1, 0, false, 10);
-            break;
-        case 40:
-            assert(left_target.position == 2129 && right_target.position == 1966);
-            leg::update(0, 0, 1, true, 10);
-            break;
-        case 50:
-            assert(left_target.position == 2134 && right_target.position == 1966);
-            leg::set_mode(0);
-            fail_mode = true;
-            break;
-        case 60:
-            assert(torque_mode == 1 && leg::get().io_failed);
-            fail_mode = false;
-            break;
-        case 70:
-            assert(torque_mode == 0 && !leg::get().io_failed);
-            leg::calibrate_middle();
-            break;
-        case 80:
-            assert(calibrations == 2 && leg::get().calibration_sent);
-            leg::set_pose(3000, 1000, 450, 250);
-            break;
-        case 90:
-            assert(calibrations == 2 && writes == 3);
-            leg::set_mode(1);
-            break;
-        case 100:
-            assert(left_target.position == 2518 && right_target.position == 1578);
-            assert(left_target.speed == 450 && right_target.acceleration == 250);
-            settings.height_feedback = true;
-            settings.height_poly[0] = settings.height_poly[1] = 0;
-            settings.height_poly[2] = 0.001f;
-            settings.height_poly[3] = 0.01f;
-            settings.height_com_scale = 2;
-            settings.height_com_offset_m = 0.003f;
-            assert(leg::get().height_m == settings.balance.model_height_m);
-            leg::reset();
-            leg::update(0, 0, 0, false, 10);
-            break;
-        case 110:
-            assert(left_target.position == 2132 && right_target.position == 1964);
-            assert(fabsf(leg::get().height_m - 0.103f) < 1e-6f);
-            settings.height_feedback = false;
-            settings.balance.model_height_m = 0.06f;
-            leg::set_mode(0);
-            leg::calibrate_middle();
-            break;
-        case 120:
-            assert(calibrations == 4 && leg::get().calibration_sent && torque_mode == 0);
-            assert(fabsf(leg::get().height_m - 0.103f) < 1e-6f);
-            break;
-        case 130:
-            assert(leg::get().height_m == 0.06f);
-            // 两侧静止读数不在中位，先接管再抬升，下一次启动重新以回读为准。
-            leg::nudge_fixed_pose(0);
-            break;
-        case 140:
-        case 170:
-            assert(torque_mode == 1 && left_target.position == 2088 && right_target.position == 2008);
+            assert(!leg::get().io_failed && torque_mode==1 && writes==1);
+            assert(left_target.position==2088 && right_target.position==2008);
             leg::nudge_fixed_pose(90);
             break;
-        case 150:
-            assert(left_target.position == 2178 && right_target.position == 1918);
-            leg::set_mode(0);
+        case 40:
+            assert(left_target.position==2178 && right_target.position==1918);
             break;
-        case 160:
+        case 50:
+            assert(writes==2);
+            leg::nudge_fixed_pose(600);
+            break;
+        case 60:
+            assert(left_target.position==leg::LEG_LEFT_MAX && right_target.position==leg::LEG_RIGHT_MAX);
+            leg::set_mode(0);
+            fail_mode=true;
+            break;
+        case 70:
+            assert(torque_mode==1 && leg::get().io_failed);
+            fail_mode=false;
+            break;
+        case 80:
+            assert(!torque_mode && !leg::get().io_failed);
             leg::nudge_fixed_pose(0);
             break;
-        case 180:
-            assert(left_target.position == 2178 && right_target.position == 1918);
+        case 90:
+            assert(torque_mode==1 && left_target.position==2088 && right_target.position==2008);
             throw finished{};
     }
 }
 
 /**
- * @brief 验证腿部 PID、几何、目标限幅和串口任务的序列去重
+ * @brief 验证固定腿校准、目标限幅和串口任务的序列去重
  *
  * @return 0 全部断言通过
  */
@@ -255,7 +207,6 @@ int32_t main()
     assert(leg::init());
     assert(calibrations == 2 && torque_mode == 0);
     calibrations = 0; // 后续只统计动作请求。
-    leg::reset();
     try
     {
         leg_task(nullptr);
@@ -263,5 +214,5 @@ int32_t main()
     catch(const finished &)
     {
     }
-    puts("leg tests passed: PID, geometry, pose limits, command deduplication, calibration");
+    puts("leg tests passed: fixed pose, pose limits, command deduplication, calibration");
 }

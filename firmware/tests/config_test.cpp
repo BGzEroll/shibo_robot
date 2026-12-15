@@ -100,29 +100,10 @@ int32_t main()
     config::settings copy;
     assert(config::from_json(json, copy));
     cJSON_Delete(json);
-    assert(copy.balance.gain_poly[0][0][3] == original.balance.gain_poly[0][0][3]);
+    assert(copy.trip_pitch_rad == original.trip_pitch_rad);
     assert(copy.motor.left_wheel_direction == -1 && copy.motor.right_wheel_direction == -1);
 
-    std::ifstream input("docs/gain_poly_candidate.json");
-    const std::string candidate{
-        std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>()};
-    json = cJSON_Parse(candidate.c_str());
-    assert(config::from_json(json, copy));
-    assert(copy.balance.voltage_scale == 1 && copy.balance.height_min_m == 0.031f);
-    for(uint32_t side = 0; side < 2; side++)
-    {
-        for(uint32_t row = 0; row < 6; row++)
-        {
-            for(uint32_t col = 0; col < 4; col++)
-            {
-                assert(copy.balance.gain_poly[side][row][col] ==
-                    original.balance.gain_poly[side][row][col]);
-            }
-        }
-    }
-    cJSON_Delete(json);
-
-    // 局部更新、错误矩阵和错误标量不会部分写入配置。
+    // 部分更新失败时不能修改其他字段。
     json = cJSON_Parse(
         "{\"version\":3,\"network\":{\"wifi_ssid\":\"robot\",\"wifi_password\":\"secret\"},"
         "\"balance\":{\"pitch_offset_rad\":0.01},"
@@ -135,12 +116,12 @@ int32_t main()
     const float previous = copy.balance.pitch_offset_rad;
     const char *invalid_configs[] =
     {
-        "{\"version\":3,\"balance\":{\"pitch_offset_rad\":0.1,\"gain_poly\":[1,2]}}",
+        "{\"version\":3,\"balance\":{\"pitch_offset_rad\":0.1,\"wheel_radius_m\":0}}",
         "{}",
         "{\"version\":1}",
         "{\"version\":3,\"motor\":{\"voltage_limit_V\":0}}",
-        "{\"version\":3,\"leg\":{\"height_feedback\":1}}",
-        "{\"version\":3,\"balance\":{\"height_min_m\":0.09,\"height_max_m\":0.04}}",
+        "{\"version\":3,\"motion\":{\"battery_recover_V\":6.2}}",
+        "{\"version\":3,\"motion\":{\"arm_pitch_rad\":0.25,\"trip_pitch_rad\":0.20}}",
         "{\"version\":3,\"motor\":{\"left_wheel_direction\":0}}",
         "{\"version\":3,\"motor\":{\"right_wheel_direction\":0.5}}",
         "{\"version\":3,\"motor\":{\"left_wheel_direction\":1.5}}",
@@ -168,12 +149,6 @@ int32_t main()
         assert(copy.balance.pitch_offset_rad == previous);
         cJSON_Delete(json);
 
-        json = cJSON_Parse("{\"version\":3,\"leg\":{\"height_poly\":[0,0,0,0]}}");
-        cJSON_SetNumberValue(cJSON_GetArrayItem(cJSON_GetObjectItem(cJSON_GetObjectItem(json, "leg"),
-            "height_poly"), 0), number);
-        assert(!config::from_json(json, copy));
-        assert(copy.balance.pitch_offset_rad == previous);
-        cJSON_Delete(json);
     }
 
     assert(config::save(copy));

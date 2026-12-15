@@ -39,7 +39,7 @@ static void run(int id, int mode, float sign, float mag, int release_ms = 2800)
         const int j = (ms / 2 * 2 + 16 - m.delay) % 16;
         const int count = lroundf(position * 4096 / (.0263f * 6.2831853f)),
                   w = lroundf(measured * 1000 / .0263f);
-        const auto u = sim.step(.048f, angles[j] + rates[j] * (ms % 2) * .001f, rates[j], measured, 0, .001f,
+        const auto u = sim.step(angles[j] + rates[j] * (ms % 2) * .001f, rates[j], measured, 0, .001f,
                                 command, 4.7f, {count, count, w, w});
         const auto ripple = [count](wheel::side s) {
             return wheel::speed_loop(s).step({}, 0, count, 1000, 4700).applied_mV;

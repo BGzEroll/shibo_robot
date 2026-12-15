@@ -2,11 +2,6 @@
 #include "snapshot.h"
 #include "esp_log.h"
 #include "esp_cpu.h"
-#ifdef SHIBO_SPEED_BENCH
-#include "freertos/FreeRTOS.h"
-#include "esp_freertos_hooks.h"
-#endif
-#include "xtensa_context.h"
 
 #include "hw/sensor.h"
 #include "hw/battery.h"
@@ -38,19 +33,9 @@ namespace wheel
         snapshot<timing> published_stats;
         snapshot<feedback> outputs;
         dual_drive drive;
-        unsigned foc_div = 20/rates{}.foc_khz, pi_div = rates{}.foc_khz/rates{}.pi_khz;
+        constexpr unsigned foc_div = 2, pi_div = 10 / pi_khz;
         int32_t ceiling;
         std::atomic<TaskHandle_t> waiter{nullptr};
-#ifdef SHIBO_SPEED_BENCH
-        bool shadow = false;
-        uint32_t histogram[401];
-        unsigned predict_speed = 1;
-        volatile uint32_t tick_cycle;
-        uint32_t last_latch;
-        interrupt_sample stalls[8];
-        unsigned stall_count;
-        void IRAM_ATTR record_tick(){tick_cycle = esp_cpu_get_cycle_count();}
-#endif
 
         struct context
         {
@@ -72,9 +57,8 @@ namespace wheel
         struct command
         {
             uint64_t timestamp_us;
-            mode active;
+            bool enabled;
             speed_target l, r;
-            pair voltage;
             int32_t bus_mV, limit_mV;
         };
 
@@ -328,8 +312,7 @@ namespace wheel
 
         rotor IRAM_ATTR forward(const sensor::encoder_data &x, sensor::rotor_state p, int sign)
         {
-            return {x.full_count*sign, p.speed_mrad_s*sign, x.accel_rad_s2*sign,
-                p.age_us, uint16_t(p.phase*sign)};
+            return {x.full_count*sign, p.speed_mrad_s*sign};
         }
 
         bool prepare()
@@ -365,7 +348,7 @@ namespace wheel
             static sensor::encoders enc;
             static uint32_t command_seq;
             static unsigned divider;
-            static mode previous;
+            static bool running;
             const uint64_t entry = sys_time::get_us_tick();
             mcpwm_timer_status_reg_t phase;
             const uint32_t sampled_cycles = esp_cpu_get_cycle_count();
@@ -378,77 +361,57 @@ namespace wheel
             const uint32_t cost = esp_cpu_get_cycle_count()-sync;
             auto lp = sensor::predict(enc.left_encoder, load);
             auto rp = sensor::predict(enc.right_encoder, load);
-#ifdef SHIBO_SPEED_BENCH
-            if(current.active == mode::velocity && !predict_speed)
-            {
-                lp.speed_mrad_s = enc.left_encoder.speed_mrad_s;
-                rp.speed_mrad_s = enc.right_encoder.speed_mrad_s;
-            }
-#endif
             const int ls=settings.left_wheel_direction*left.direction;
             const int rs=settings.right_wheel_direction*right.direction;
             // 命令写者与 ISR 均在 core 0，进入 ISR 后不会出现更新的任务命令。
             const uint64_t now = entry;
             uint32_t faults = 0;
-            if(current.active!=mode::disabled && now-current.timestamp_us > COMMAND_TIMEOUT_US){faults |= command_expired;}
+            if(current.enabled && now-current.timestamp_us > COMMAND_TIMEOUT_US){faults |= command_expired;}
             if(!lp.valid || !rp.valid){faults |= encoder_expired;}
-            if(current.active!=mode::disabled && current.bus_mV<=0){faults |= bus_invalid;}
-            if(current.active == mode::disabled || faults)
+            if(current.enabled && current.bus_mV<=0){faults |= bus_invalid;}
+            if(!current.enabled || faults)
             {
                 GPIO.out_w1tc = ENABLE_MASK;
                 left.enabled = right.enabled = false;
                 enable_after_us = last_commit_us = 0;
-                if(previous != mode::disabled)
+                if(running)
                 {
-                    if(current.active!=mode::disabled && faults){++stats.stale;}
+                    if(current.enabled && faults){++stats.stale;}
                     drive.reset();
-                    previous = mode::disabled;
+                    running = false;
                     published_stats.publish(stats);
                 }
                 if(publish)
                 {
                     outputs.publish({load,forward(enc.left_encoder,lp,ls),forward(enc.right_encoder,rp,rs),
-                        {},{},{},current.bus_mV,mode::disabled,faults});
+                        {},current.bus_mV,faults});
                 }
                 return false;
             }
             if(enable_after_us && now >= enable_after_us)
             {
-#ifdef SHIBO_SPEED_BENCH
-                if(!shadow)
-#endif
                 {GPIO.out_w1ts = ENABLE_MASK;}
                 left.enabled = right.enabled = true;
                 enable_after_us = 0;
             }
-            if(previous != current.active)
+            if(!running)
             {
-                drive.reset();
                 divider = 0;
                 last_pi = 0;
-                previous = current.active;
+                running = true;
             }
             const int32_t limit = current.limit_mV;
-            drive_output u;
-            if(current.active == mode::velocity)
+            uint32_t dt = 0;
+            if(!divider)
             {
-                uint32_t dt = 0;
-                if(!divider)
-                {
-                    dt = last_pi ? std::min<uint64_t>(load-last_pi, 2000) : pi_div*foc_div*PWM_PERIOD_US;
-                    last_pi = load;
-                    ++stats.pi_updates;
-                    divider = pi_div;
-                }
-                --divider;
-                u = drive.step({current.l,lp.speed_mrad_s*ls,uint16_t(lp.phase*ls)},
-                    {current.r,rp.speed_mrad_s*rs,uint16_t(rp.phase*rs)},dt,limit);
+                dt = last_pi ? std::min<uint64_t>(load-last_pi, 2000) : pi_div*foc_div*PWM_PERIOD_US;
+                last_pi = load;
+                ++stats.pi_updates;
+                divider = pi_div;
             }
-            else
-            {
-                const auto a = current.voltage.left, b = current.voltage.right;
-                u = {{a,std::clamp(a,-limit,limit),0,0},{b,std::clamp(b,-limit,limit),0,0}};
-            }
+            --divider;
+            const auto u = drive.step({current.l,lp.speed_mrad_s*ls,uint16_t(lp.phase*ls)},
+                {current.r,rp.speed_mrad_s*rs,uint16_t(rp.phase*rs)},dt,limit);
             const auto a = modulate(settings.left_wheel_direction*normalize_mV(u.left.applied_mV, current.bus_mV),
                 left.direction*POLE_PAIRS*lp.phase-left.zero_phase);
             const auto b = modulate(settings.right_wheel_direction*normalize_mV(u.right.applied_mV, current.bus_mV),
@@ -469,60 +432,8 @@ namespace wheel
                 stats.min_cycles=slack;
                 stats.worst_budget=budget;
                 stats.worst_compute=elapsed;
-                // ESP32 三级向量将被抢占的异常帧保存在 EXCSAVE3。
-                const XtExcFrame *frame;
-                asm volatile("rsr.excsave3 %0" : "=a"(frame));
-                stats.pc = frame->pc;
-                stats.caller = frame->a0;
-                stats.parent = reinterpret_cast<const uint32_t *>(frame->a1)[-4];
-#ifdef SHIBO_SPEED_BENCH
-                stats.worst_tick_age=sampled_cycles-tick_cycle;
-#endif
             }
             if(slack<=0){++stats.cycle_late;}
-#ifdef SHIBO_SPEED_BENCH
-            // ESP32 level 3 的向量保存被抢占位置。只在写完比较值后记录。
-            if(budget<3600 || slack<=0)
-            {
-                unsigned i=0;
-                if(stall_count<8){i=stall_count++;}
-                else
-                {
-                    for(unsigned j=1;j<8;++j)
-                    {
-                        if(stalls[j].budget>stalls[i].budget){i=j;}
-                    }
-                }
-                if(!stalls[i].budget || int32_t(budget)<stalls[i].budget)
-                {
-                    uint32_t pc, ps;
-                    asm volatile("rsr.epc3 %0" : "=a"(pc));
-                    asm volatile("rsr.eps3 %0" : "=a"(ps));
-                    // IDF 6.1.1 _xt_medint3 将异常帧基址保存在 EXCSAVE3。
-                    // 窗口 ABI 的上一层返回地址在被抢占 SP 下方的保存区。
-                    const XtExcFrame *frame;
-                    asm volatile("rsr.excsave3 %0" : "=a"(frame));
-                    const auto sp = reinterpret_cast<const uint32_t *>(frame->a1);
-                    stalls[i]={pc,ps,sampled_cycles-tick_cycle,uint32_t(frame->a0),sp[-4],
-                        int32_t(budget),int32_t(elapsed)};
-                }
-            }
-            // 相位反推装载点，跨整周期的晚进入不会被下一周期的正余量掩盖。
-            const uint32_t latch = sampled_cycles + budget;
-            const uint32_t interval_cycles = latch-last_latch;
-            const uint32_t expected = 12000*foc_div;
-            if(last_commit_us)
-            {
-                if(interval_cycles > expected+6000){++stats.gaps;}
-                if(interval_cycles < expected-6000){++stats.early;}
-            }
-            last_latch = latch;
-            if(sampled_cycles-tick_cycle < 6000)
-            {
-                ++stats.near_tick;
-                if(budget<3600){++stats.short_near_tick;}
-            }
-#endif
             const uint64_t committed = sys_time::get_us_tick();
             const int32_t margin = int32_t(load-committed);
             if(!left.enabled && !enable_after_us){enable_after_us = committed+PWM_PERIOD_US+1;}
@@ -535,14 +446,11 @@ namespace wheel
             if(elapsed>stats.max_compute){stats.max_compute=elapsed;}
             ++stats.updates;
             stats.sync_cycles += cost;
-            if(cost>stats.sync_cycles_max){stats.sync_cycles_max=cost;}
             if(margin<=0){++stats.late_updates;}
             if(publish)
             {
-                const bool velocity = current.active == mode::velocity;
                 outputs.publish({load,forward(enc.left_encoder,lp,ls),forward(enc.right_encoder,rp,rs),
-                    velocity ? current.l : speed_target{},
-                    velocity ? current.r : speed_target{},u,current.bus_mV,current.active,0});
+                    u,current.bus_mV,0});
                 published_stats.publish(stats);
             }
             return true;
@@ -554,7 +462,7 @@ namespace wheel
             static unsigned tick;
             if(!calibrated.load(std::memory_order_acquire)){return false;}
             if(++tick==20){tick=0;}
-            if(foc_div!=1 && (tick&1)){return false;}
+            if(tick&1){return false;}
             const bool active=update(!tick);
             BaseType_t woken = pdFALSE;
             if(!tick)
@@ -566,9 +474,6 @@ namespace wheel
                 const uint32_t cycles=esp_cpu_get_cycle_count()-start;
                 stats.total_cycles+=cycles;
                 if(cycles>stats.max_cycles){stats.max_cycles=cycles;}
-#ifdef SHIBO_SPEED_BENCH
-                ++histogram[std::min<uint32_t>((cycles+31)/32,400)];
-#endif
             }
             return woken==pdTRUE;
         }
@@ -582,62 +487,17 @@ namespace wheel
         return calibrated;
     }
 
-#ifdef SHIBO_SPEED_BENCH
-    // 只在驱动已关断后读取，下一段重新选最晚的八次。
-    unsigned bench_interrupts(interrupt_sample *out)
-    {
-        const auto n=stall_count;
-        for(unsigned i=0;i<n;++i){out[i]=stalls[i]; stalls[i]={};}
-        stall_count=0;
-        return n;
-    }
-
-    void bench_rate(unsigned pi, unsigned prediction)
-    {
-        pi_div = 20 / foc_div / pi;
-        predict_speed = prediction;
-    }
-
-    bool bench_init(const config &cfg, rates clock, bool dry)
-    {
-        ESP_ERROR_CHECK(esp_register_freertos_tick_hook_for_cpu(record_tick,0));
-        foc_div = 20/clock.foc_khz;
-        pi_div = clock.foc_khz/clock.pi_khz;
-        if(!dry){return init(cfg);}
-        shadow = true;
-        settings = cfg;
-        ceiling = int32_t(settings.voltage_limit_V*1000+0.5f);
-        left.direction = 1;
-        right.direction = -1;
-        calibrated = init_pwm();
-        return calibrated;
-    }
-#endif
 
     void wait_tick()
     {
         waiter.store(xTaskGetCurrentTaskHandle(),std::memory_order_release);
         ulTaskNotifyTake(pdTRUE,pdMS_TO_TICKS(6));
-#ifdef SHIBO_SPEED_BENCH
-        // 台架 app_main 还会读串口并在结束后删除自身，只在等待期间接收通知。
-        waiter.store(nullptr,std::memory_order_release);
-#endif
     }
 
     timing get_timing()
     {
         timing result{};
         published_stats.read(result);
-#ifdef SHIBO_SPEED_BENCH
-        // 台架端只在禁能后统计分位数。
-        uint64_t n=0;
-        for(unsigned i=0; i<=400; ++i)
-        {
-            n += histogram[i];
-            if(!result.p99_cycles && n*100>=result.updates*99ULL){result.p99_cycles=i*32;}
-            if(n*1000>=result.updates*999ULL){result.p999_cycles=i*32; break;}
-        }
-#endif
         return result;
     }
 
@@ -649,15 +509,11 @@ namespace wheel
                 settings.right_wheel_direction * right.direction * right_raw};
     }
 
-    void IRAM_ATTR set_target(int32_t left_mV, int32_t right_mV, bool enabled, int32_t bus_mV)
-    {
-        commands.publish({sys_time::get_us_tick(), enabled ? mode::voltage : mode::disabled,
-                          {},{},{left_mV,right_mV},bus_mV,std::min(ceiling,linear_limit_mV(bus_mV))});
-    }
+    void disable(){commands.publish({});}
 
     void IRAM_ATTR set_velocity(speed_target l, speed_target r, int32_t bus_mV)
     {
-        commands.publish({sys_time::get_us_tick(),mode::velocity,l,r,{},bus_mV,
+        commands.publish({sys_time::get_us_tick(),true,l,r,bus_mV,
                           std::min(ceiling,linear_limit_mV(bus_mV))});
     }
 }
