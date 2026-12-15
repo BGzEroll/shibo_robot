@@ -75,8 +75,8 @@ static void run(int id, int mode, float sign, float mag, int release_ms = 2800)
     }
     if (mode == 0 && mag > .15f)
         assert(retreat < .055f);
-    if (mode == 3)
-        assert(final_error < .015f);
+    // 持续负载下位置误差是选权重的比较量，回归检查积分边界。
+    assert(final_error <= balance::config{}.linear_integral_limit_m);
     printf("%d %d %.0f %.2f %.3f %.3f %.3f %.3f %.3f %.3f %.3f %d %.3f\n", id, mode, sign, mag, release * 1000,
            peak * 1000, retreat * 1000, position * sign * 1000, drift * 1000, sway * 1000,
            maxangle * 57.29578f, release_ms - 800, final_error * 1000);

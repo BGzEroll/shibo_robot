@@ -1,0 +1,12 @@
+control tests passed: Xbox axes, reconnect, input edges and timeout
+safety tests passed: wheel directions, elapsed time, stale IMU, rearm, config lock, input loss, pitch, deadline, voltage limit
+leg tests passed: fixed pose, pose limits, command deduplication, calibration
+motor tests passed: bus normalization, signed voltage, PWM clipping
+speed tests passed: angle interpolation, saturation, time integration, reset, acceleration
+config tests passed: candidate import, atomic validation, persistence boundary
+sensor tests passed: parallel reads, wrap, pointer recovery, IMU timestamps
+UART tests passed: partial frames, checksum, resync, edges
+rotor tests passed: prediction horizon, timestamps, concurrent publication
+五状态 LQI 增益、闭环极点和固件参数一致 [-78.7309+0.j      -0.9407+0.j      -8.9923+4.1857j  -8.9923-4.1857j
+Ran 9 tests in 5.956s
+OK

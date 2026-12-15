@@ -8,9 +8,9 @@ shibo_includes="-Imain -Imanaged_components/espressif__cjson/cJSON -Itests/stubs
 g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/control_test.cpp \
     main/controller/input.cpp main/hw/gamepad_report.cpp -o "$shibo_test_dir/control_test"
 "$shibo_test_dir/control_test"
-    g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/safety_test.cpp \
-        $shibo_sources main/controller/input.cpp main/controller/control.cpp -o "$shibo_test_dir/safety_test"
-    "$shibo_test_dir/safety_test"
+g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/safety_test.cpp \
+    $shibo_sources main/controller/input.cpp main/controller/control.cpp -o "$shibo_test_dir/safety_test"
+"$shibo_test_dir/safety_test"
 g++ -std=c++17 -Wall -Wextra -Werror $shibo_includes tests/leg_test.cpp \
     main/controller/leg.cpp -o "$shibo_test_dir/leg_test"
 "$shibo_test_dir/leg_test"

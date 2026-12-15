@@ -103,9 +103,7 @@ namespace balance
             g.position_target = distance+position_error;
             // 固定腿姿，含轮速 PI 积分电压的五状态反馈，输出轮缘线速度 (m/s)。
             const float integral = counts.integral_V;
-            // 车身低频速度补偿摩擦引起的往复运动，起身时额外轮速限制在 ±0.06 m/s。
-            const float damping = 1.20f * std::clamp(g.body_speed - linear_reference, -0.05f, 0.05f);
-            const float common = ref.wheel_speed + damping + wheel::pitch_gain * (angle - ref.pitch) +
+            const float common = ref.wheel_speed + wheel::pitch_gain * (angle - ref.pitch) +
                 wheel::rate_gain * (pitch_rate - ref.rate) + wheel::speed_gain * (speed - ref.wheel_speed) -
                 wheel::position_gain * position_error + wheel::integral_gain * integral;
 
