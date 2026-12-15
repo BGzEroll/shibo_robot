@@ -1,0 +1,7 @@
+40093ed8 00000129 T xQueueGenericSend
+400941bc 000000f5 T xQueueReceive
+40094344 0000010c T xQueueSemaphoreTake
+40094864 0000004b T vTaskPlaceOnEventList
+40094ae8 000000ab T xTaskCheckForTimeOut
+40095160 000001cb T xTaskRemoveFromEventList
+400da1f0 00000110 T uart_read_bytes

@@ -28,6 +28,7 @@ namespace wheel
         uint32_t cycle_late = 0;
         uint32_t min_budget = 0, max_compute = 0, entry_under_15us = 0;
         uint32_t worst_budget = 0, worst_compute = 0;
+        uint32_t pc = 0, caller = 0, parent = 0;
         uint64_t sync_cycles = 0;
 #ifdef SHIBO_SPEED_BENCH
         uint32_t gaps = 0, early = 0, near_tick = 0, short_near_tick = 0;

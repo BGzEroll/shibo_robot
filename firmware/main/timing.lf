@@ -1,0 +1,13 @@
+# IDF 6.1 ESP32。队列和互斥量代码中有屏蔽三级中断的区间。
+# 仅将热路径移入 IRAM，完整 FreeRTOS 超出当前片上空间。
+[mapping:wheel_timing]
+archive: libfreertos.a
+entries:
+    queue:xQueueSemaphoreTake (noflash_text)
+    queue:xQueueGenericSend (noflash_text)
+    queue:xQueueReceive (noflash_text)
+    tasks:vTaskPlaceOnEventList (noflash_text)
+    tasks:prvAddCurrentTaskToDelayedList (noflash_text)
+    tasks:pvTaskIncrementMutexHeldCount (noflash_text)
+    tasks:vTaskInternalSetTimeOutState (noflash_text)
+    tasks:xTaskCheckForTimeOut (noflash_text)

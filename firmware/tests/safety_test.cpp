@@ -77,7 +77,7 @@ namespace sensor
     {
         out = {};
         out.imu.timestamp_us = clock_us;
-        if((tick_ms >= 3500 && tick_ms < 3510) || tick_ms == 5050){out.imu.angle[1] = 0.6f;}
+        if((tick_ms >= 3500 && tick_ms < 3510) || tick_ms == 5050){out.imu.angle[1] = settings.trip_pitch_rad + 0.01f;}
         if(!board::drive_servos && tick_ms >= 6650){out.imu.angle[1] = -0.51f;}
         if(!board::drive_servos && settings.motor.left_wheel_direction == 1 && tick_ms >= 6830)
         {
@@ -86,7 +86,18 @@ namespace sensor
             if(elapsed < 128){out.imu.rate[1] = 4.0f;}
             if(elapsed >= 40 && elapsed <= 50){out.left_encoder.speed_mrad_s = -53000;}
         }
-        // Exercise successful lift-off and the stuck-support timeout on both sides.
+        // 两侧越过实际倒伏角；在边界以内的快速摆动与轮速峰值不能判倒。
+        if(!board::drive_servos && settings.motor.left_wheel_direction == -1 && tick_ms >= 6960)
+        {
+            out.imu.angle[1] = -0.70f;
+        }
+        if(!board::drive_servos && tick_ms >= 3850 && tick_ms < 3980)
+        {
+            out.imu.angle[1] = 0.51f;
+            out.imu.rate[1] = tick_ms < 3910 ? 5.f : -5.f;
+            out.left_encoder.speed_mrad_s = settings.motor.left_wheel_direction * 40000;
+            out.right_encoder.speed_mrad_s = -settings.motor.right_wheel_direction * 40000;
+        }
         if(!board::drive_servos && tick_ms >= 6650 && settings.motor.right_wheel_direction == 1)
         {
             out.imu.angle[1] = -out.imu.angle[1];
@@ -477,6 +488,10 @@ void vTaskDelayUntil(TickType_t *, TickType_t)
         input.buttons = control::buttons::LB;
     }
     if(tick_ms == 3640){input.buttons = 0;}
+    if(tick_ms == 3970 && !board::drive_servos)
+    {
+        assert(enabled && fabsf(current.measured.speed_m_s)>1.f);
+    }
     if(tick_ms == 4100){assert(enabled);}
     if(tick_ms == 4001)
     {
@@ -681,19 +696,13 @@ int32_t main()
             assert(leg_mode == 0);
 
             action::step(input, {}, {}, false, 10);
-            sample.speed_m_s = sign * 0.68f;
-            for(int i = 0; i < 33; ++i){step = action::step({}, sample, {}, false, 10);}
-            assert(step.current_mode == mode::BOOT);
-            step = action::step({}, sample, {}, false, 10);
-            assert(step.current_mode == mode::STOP && leg_mode == 0);
-
-            // 同样跨过 250 ms，只要高速段仍在减速，允许车身继续恢复。
-            action::step(input, {}, {}, false, 10);
-            for(int i = 0; i < 40; ++i)
+            // 过中位后轮速可以二次增大。只能在真正收住后交接位置。
+            for(int i = 0; i < 65; ++i)
             {
-                sample.speed_m_s = sign * (0.81f - 0.01f*std::max(0, i-24));
+                sample.pitch_rad = sign * (i<20 ? -0.12f : -0.25f);
+                sample.speed_m_s = sign * (i<20 ? 0.54f : i<50 ? 0.72f : 0.43f);
                 step = action::step({}, sample, {}, false, 10);
-                assert(step.current_mode == mode::BOOT);
+                assert(step.current_mode == mode::BOOT && !step.command.linear_feedback);
             }
             for(int i = 0; i < 15; ++i){step = action::step({}, {}, {}, false, 10);}
             assert(step.current_mode == mode::BALANCE);

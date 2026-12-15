@@ -17,8 +17,7 @@ namespace control::action
             mode current_mode = mode::STOP;
             uint8_t phase = 0;
             uint32_t timer_ms = 0;
-            uint32_t stable_ms = 0, braking_ms = 0;
-            float braking_speed = 0;
+            uint32_t stable_ms = 0;
 
             int8_t jump_linear = 0;
             int8_t jump_turn = 0;
@@ -150,20 +149,8 @@ namespace control::action
                 command.mode = balance_mode::BALANCE;
                 command.yaw_feedback = true;
                 command.linear_feedback = false;
-                // 起身时轮速包含车身转动。越过峰值后仍在减速就继续接管，
-                // 只有持续高速且一段时间内没有实质减速才退出。
-                const float speed = fabsf(measured.speed_m_s);
-                if(value.timer_ms < 250 || speed < 0.60f){value.braking_ms = 0;}
-                else if(!value.braking_ms || speed < value.braking_speed - 0.04f)
-                {
-                    value.braking_speed = speed;
-                    value.braking_ms = tick_ms;
-                }
-                else
-                {
-                    value.braking_ms += tick_ms;
-                    if(value.braking_ms >= 100){return stop().command;}
-                }
+                // 离地、越过直立点与制动期间只跟随轮程。轮速还高就留在制动阶段，
+                // 不因跨过某个速度值提前关断。倒伏与失联判断由控制层统一执行。
             }
             const bool stable = fabsf(tilt) < 0.16f && fabsf(measured.pitch_rate) < 1.2f &&
                 (board::drive_servos || fabsf(measured.speed_m_s) < 0.16f);

@@ -56,10 +56,8 @@ namespace control
             uint64_t action_time_us = previous_us;
             uint64_t upright_since_us = 0;
             uint64_t supported_since_us = 0;
-            uint64_t departure_us = 0, roll_start = 0;
-            float departure_pitch = 0.0f;
-            float toward_upright = 1.0f;
-            uint64_t overspeed_since_us = 0;
+            uint64_t roll_start = 0;
+            bool departing = false;
 
             bool faulted = false;
             uint8_t stale_at_trip = 0;
@@ -145,32 +143,18 @@ namespace control
                 if(!resting){supported_since_us = 0;}
                 else if(!supported_since_us){supported_since_us = now;}
                 const bool support_ready = supported_since_us && now - supported_since_us >= 100000;
-                if(actions.current_mode != mode::BOOT){departure_us = 0;}
-                if(departure_us)
-                {
-                    // Wheel acceleration biases accelerometer pitch while leaving the support.
-                    departure_pitch += toward_upright * measured.pitch_rate * dt;
-                    if(upright_now && fabsf(departure_pitch) < settings.arm_pitch_rad){departure_us = 0;}
-                }
-                // On lift-off the wheels can briefly exceed the stationary-support speed
-                // while the gyro measures the body rotating back towards upright.
-                const float departure_speed_limit = toward_upright * measured.pitch_rate > 1.0f ? 0.85f : 0.65f;
-                const bool pitch_trip = departure_us ?
-                    (departure_pitch < -0.61f || departure_pitch > settings.trip_pitch_rad || fabsf(measured.roll_angle) > 0.30f ||
-                     fabsf(measured.speed_m_s) > departure_speed_limit || now - departure_us > 350000 ||
-                     (now - departure_us > 150000 && departure_pitch < -0.44f)) :
-                    fabsf(pitch) > settings.trip_pitch_rad;
+                // 后撑静止约 -0.51 rad。离开后撑时允许从该角度出发；
+                // 回到直立区后按实测倾角识别倒伏，快速转轮不代表车身倒下。
+                if(actions.current_mode != mode::BOOT || upright_now){departing = false;}
+                const float rear_limit = board::drive_servos ? settings.trip_pitch_rad :
+                    (departing ? 0.61f : std::min(0.50f, settings.trip_pitch_rad));
+                const bool pitch_trip = pitch < -rear_limit || pitch > settings.trip_pitch_rad;
 
                 portENTER_CRITICAL(&lock);
                 const bool configuring = maintenance;
                 portEXIT_CRITICAL(&lock);
                 const bool monitoring_pitch = was_enabled || actions.current_mode == mode::BOOT;
-                const bool overspeed = !board::drive_servos && was_enabled &&
-                    fabsf(actions.command.linear_vel) < 0.01f && fabsf(measured.speed_m_s) > 0.85f;
-                if(!overspeed){overspeed_since_us = 0;}
-                else if(!overspeed_since_us){overspeed_since_us = now;}
-                const bool speed_trip = overspeed_since_us && now - overspeed_since_us >= 60000;
-                const bool ready = !speed_trip && !configuring && input_ready && sensors_ready && leg_ready &&
+                const bool ready = !configuring && input_ready && sensors_ready && leg_ready &&
                     battery.valid && !timed_out && !(monitoring_pitch && pitch_trip);
                 next.can_arm = actions.current_mode == mode::STOP && ready && !battery.low && (next.upright_ms == 100 || support_ready);
                 if(!ready && monitoring_pitch)
@@ -204,12 +188,7 @@ namespace control
                         const bool can_start = next.can_arm && !maintenance && !(input.pressed & (buttons::START | buttons::RB));
                         if(can_start)
                         {
-                            if(support_ready)
-                            {
-                                departure_us = now;
-                                toward_upright = pitch < 0.0f ? 1.0f : -1.0f;
-                                departure_pitch = -fabsf(pitch);
-                            }
+                            departing = support_ready;
                             faulted = false;
                             latest.mode = mode::BOOT;
                         }
@@ -229,11 +208,11 @@ namespace control
                 }
 
                 const bool enable = ready && !faulted && !pitch_trip &&
-                    actions.command.mode != balance_mode::OFF && (was_enabled || next.upright_ms == 100 || departure_us);
+                    actions.command.mode != balance_mode::OFF && (was_enabled || next.upright_ms == 100 || departing);
                 balance::output voltage;
                 if(enable)
                 {
-                    if(!board::drive_servos){actions.command.feedback_scale = departure_us ? 1.0f : 0.40f;}
+                    if(!board::drive_servos){actions.command.feedback_scale = departing ? 1.0f : 0.40f;}
                     // Advance the last 200 Hz pitch sample to this 1 kHz control tick.
                     const float age_s = std::min<uint64_t>(sampled_us - snapshot.imu.timestamp_us, 5000) * 1e-6f;
                     const float pitch_now = measured.pitch_rad + measured.pitch_rate * age_s;
@@ -279,7 +258,7 @@ namespace control
                 next.left_voltage_V = voltage.left_V;
                 next.right_voltage_V = voltage.right_V;
                 next.mode = actions.current_mode;
-                next.phase = departure_us && next.mode == mode::BOOT ? 2 : actions.phase;
+                next.phase = departing && next.mode == mode::BOOT ? 2 : actions.phase;
                 next.calibration_sent = legs.calibration_sent;
 
                 if(faulted){next.state = fault_reason;}

@@ -19,6 +19,7 @@ idf_component_register(SRCS "${app_entry}" "config.cpp"
                              "controller/action.cpp" "controller/input.cpp"
                              "io/web.cpp" "io/remote_uart.cpp" "hw/gamepad_report.cpp"
                              "io/monitor.cpp"
+                    LDFRAGMENTS "timing.lf"
                     INCLUDE_DIRS "."
                     REQUIRES esp_adc esp_driver_gpio esp_driver_i2c esp_driver_uart
                              esp_driver_mcpwm esp_driver_ledc

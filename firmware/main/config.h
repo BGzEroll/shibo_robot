@@ -17,7 +17,8 @@ namespace config
         float max_yaw_rad_s = 2.0f;
 
         float arm_pitch_rad = 0.15f;
-        float trip_pitch_rad = 0.5f;
+        // 固定腿前侧无挡板。后撑位置另由控制层按实测角度区分。
+        float trip_pitch_rad = board::drive_servos ? 0.50f : 0.66f;
 
         float battery_low_V = 7.4f;
         float battery_recover_V = 7.5f;

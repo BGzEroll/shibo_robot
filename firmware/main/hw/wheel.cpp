@@ -5,8 +5,8 @@
 #ifdef SHIBO_SPEED_BENCH
 #include "freertos/FreeRTOS.h"
 #include "esp_freertos_hooks.h"
-#include "xtensa_context.h"
 #endif
+#include "xtensa_context.h"
 
 #include "hw/sensor.h"
 #include "hw/battery.h"
@@ -469,6 +469,12 @@ namespace wheel
                 stats.min_cycles=slack;
                 stats.worst_budget=budget;
                 stats.worst_compute=elapsed;
+                // ESP32 三级向量将被抢占的异常帧保存在 EXCSAVE3。
+                const XtExcFrame *frame;
+                asm volatile("rsr.excsave3 %0" : "=a"(frame));
+                stats.pc = frame->pc;
+                stats.caller = frame->a0;
+                stats.parent = reinterpret_cast<const uint32_t *>(frame->a1)[-4];
 #ifdef SHIBO_SPEED_BENCH
                 stats.worst_tick_age=sampled_cycles-tick_cycle;
 #endif
